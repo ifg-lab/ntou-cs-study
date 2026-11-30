@@ -218,9 +218,9 @@ function bindLab(element, lab) {
     if(modeChanged)stop();
     syncControls();
   });
-  const paint = (animate=false) => {
+  const paint = (animate=false,previous) => {
     const step = timeline.steps[position];
-    paintVisual(step,{animate});
+    paintVisual(step,{animate,previous});
     find("position").textContent = "步驟 "+(position+1)+" / "+timeline.steps.length;
     find("stepbar").textContent=(position+1)+" / "+timeline.steps.length;
     find("title").textContent = step.title;
@@ -240,7 +240,7 @@ function bindLab(element, lab) {
   const move = (index,animate=true) => {
     const previous=position;
     position = Math.max(0,Math.min(timeline.steps.length-1,index));
-    paint(animate&&Math.abs(position-previous)===1);
+    paint(animate&&Math.abs(position-previous)===1,{step:timeline.steps[previous],backward:position<previous});
     if (position===timeline.steps.length-1) stop();
   };
   const start = () => {
@@ -1749,11 +1749,54 @@ const gridTraversal = {
     return {steps,pseudo,mount:visual=>{
       visual.innerHTML='<div class="alg-map-grid alg-map-trace" aria-hidden="true">'+mapCells.map(cell=>
         '<span data-map-point="'+cell+'"><strong></strong><small></small></span>').join("")+
-        '</div><section class="alg-frontier alg-'+(breadth?"queue":"stack")+'-model" aria-label="'+(breadth?"佇列":"堆疊")+'"></section>';
+        '<div class="alg-map-route"></div></div><section class="alg-frontier alg-'+(breadth?"queue":"stack")+'-model" aria-label="'+(breadth?"佇列":"堆疊")+'"></section>';
       const cells=[...visual.querySelectorAll("[data-map-point]")];
-      const frontier=mountFrontier(visual.querySelector(".alg-frontier"),breadth);
+      const bin=visual.querySelector(".alg-frontier");
+      const frontier=mountFrontier(bin,breadth);
+      const path=visual.querySelector(".alg-map-route");
       const markers={wall:"牆",path:"路線",active:"處理",waiting:"待處理",visited:"已走訪"};
+      const card=id=>bin.querySelector('[data-frontier-cell="'+id+'"]');
+
+      function showRoute(points, animate, retract) {
+        path.replaceChildren();
+        if (points.length<2) return;
+        const field=path.getBoundingClientRect();
+        if (!field.width || !field.height) return;
+        const ends=points.map(id=>{
+          const rect=cells[id].getBoundingClientRect();
+          return [(rect.x+rect.width/2-field.left)/field.width*100,
+            (rect.y+rect.height/2-field.top)/field.height*100];
+        });
+        const pace=Math.min(48,240/ends.length);
+        for (let i=1;i<ends.length;i++) {
+          const [x,y]=ends[i-1],[dx,dy]=[ends[i][0]-x,ends[i][1]-y];
+          const vertical=dx===0;
+          const reverse=vertical ? dy<0 : dx<0;
+          const edge=document.createElement("i");
+          edge.dataset.routeSegment="";
+          edge.style.left=(x+Math.min(0,dx))+"%";
+          edge.style.top=(y+Math.min(0,dy))+"%";
+          edge.style[vertical ? "height" : "width"]=Math.abs(vertical ? dy : dx)+"%";
+          edge.classList.toggle("is-vertical",vertical);
+          edge.style.transformOrigin=vertical ? (reverse ? "center bottom" : "center top") : (reverse ? "right center" : "left center");
+          path.append(edge);
+          if (animate) {
+            const collapsed={transform:vertical ? "scaleY(0)" : "scaleX(0)"};
+            const drawn={transform:"none"};
+            const motion=StudyMotion.run(edge,retract ? [drawn,collapsed] : [collapsed,drawn],210,
+              (retract ? ends.length-i-1 : i-1)*pace);
+            if (retract) {
+              if (motion) motion.finished.then(()=>edge.remove(),()=>edge.remove());
+              else edge.remove();
+            }
+          }
+        }
+      }
       return (step,options)=>{
+        const motion=options.animate && !StudyPreferences.motionReduced();
+        const before=options.previous?.step;
+        const reverse=Boolean(motion && options.previous?.backward);
+        const departed=reverse && before?.added?.length ? before.added.map(id=>[id,card(id)?.getBoundingClientRect()]) : [];
         cells.forEach((element,cell)=>{
           const endpoint=cell===map.start?"起點":cell===map.target?"終點":"";
           const phase=map.walls.includes(cell)?"wall":step.path.includes(cell)?"path":cell===step.active?"active":
@@ -1763,6 +1806,26 @@ const gridTraversal = {
           element.lastElementChild.textContent=phase==="active"?markers.active:endpoint||markers[phase]||"";
         });
         frontier(step,options);
+        StudyMotion.clearTransfers(visual);
+        const retract=reverse && before?.path.length>0 && !step.path.length;
+        showRoute(retract ? before.path : step.path,motion,retract);
+        if (!motion) return;
+        if (reverse) {
+          for (const [id,from] of departed) {
+            StudyMotion.transfer(visual,mapLabel(id),from,cells[id].getBoundingClientRect(),{reverse:true});
+          }
+          if (before?.taken!==undefined) {
+            const id=before.taken;
+            StudyMotion.transfer(visual,mapLabel(id),cells[id].getBoundingClientRect(),card(id)?.getBoundingClientRect(),{reverse:true});
+          }
+        } else if (step.taken!==undefined) {
+          const id=step.taken;
+          StudyMotion.transfer(visual,mapLabel(id),bin.querySelector(".alg-dock-card").getBoundingClientRect(),
+            cells[id].getBoundingClientRect(),{delay:120,duration:310});
+        } else {
+          step.added?.forEach((id,i)=>StudyMotion.transfer(visual,mapLabel(id),cells[id].getBoundingClientRect(),
+            card(id)?.getBoundingClientRect(),{delay:i*55,duration:330}));
+        }
       };
     }};
   }

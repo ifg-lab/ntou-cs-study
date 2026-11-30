@@ -16,7 +16,7 @@
   <meta property="og:image:alt" content="海洋大學計算機概論網站的計算機與電路插畫">
   <title>海洋大學計算機概論｜課程複習站</title>
   <link rel="icon" type="image/svg+xml" href="assets/study-icon.svg">
-  <link rel="stylesheet" href="assets/site.css?v=quiz3-2026">
+  <link rel="stylesheet" href="assets/site.css?v=study-motion">
   <link rel="stylesheet" href="assets/community.css?v=department-picker">
   <link rel="stylesheet" href="assets/preferences.css?v=announcement">
   <link rel="stylesheet" href="assets/search.css?v=1">
@@ -31,7 +31,9 @@
   <script defer src="assets/community.js?v=otp-six"></script>
   <script defer src="assets/exam-coverage.js?v=programming-languages"></script>
   <script defer src="assets/exam-drafts.js?v=ink-backup"></script>
-  <script defer src="assets/site.js?v=path-and-loop"></script>
+  <script defer src="assets/motion.js?v=1"></script>
+  <script defer src="assets/site-art.js?v=1"></script>
+  <script defer src="assets/site.js?v=study-motion"></script>
   <script defer src="assets/search.js?v=exam-results"></script>
   <script defer src="assets/traffic.js?v=3"></script>
   <script defer src="assets/announcements.js?v=5"></script>
@@ -126,12 +128,7 @@
     <div class="home-shell" id="home">
       <div class="home-intro">
         <section class="home-hero" aria-labelledby="home-title">
-          <div class="home-art" aria-hidden="true">
-            <img class="home-cover" src="assets/study-cover-720.jpg"
-              srcset="assets/study-cover-720.jpg 720w, assets/study-cover-1200.jpg 1200w"
-              sizes="(max-width: 680px) 100vw, 65vw"
-              width="1200" height="800" fetchpriority="high" decoding="async" alt="">
-          </div>
+          <div class="home-art" aria-hidden="true"><canvas id="home-board" width="880" height="600"></canvas></div>
           <div class="home-copy">
             <div class="home-type">
               <p class="home-kicker">海洋大學課程複習站</p>

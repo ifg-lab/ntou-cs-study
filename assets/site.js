@@ -392,7 +392,8 @@ const StudySite = (() => {
     }
     const summary = document.querySelector("#course-index-summary");
     if (summary) summary.textContent = `${entries.length} 章 · ${publishedCourses.length} 章已上架`;
-    document.querySelector("#course-list").innerHTML = entries.map(entry => {
+    const courseList = document.querySelector("#course-list");
+    courseList.innerHTML = entries.map(entry => {
       const progress = saved[entry.id];
       const resumed = hasReadingProgress(entry, progress);
       const to = (...path) => courseLink(entry.id, ...path);
@@ -400,6 +401,7 @@ const StudySite = (() => {
       const completed = Math.min(entry.pages ?? 0, progress?.done.length ?? 0);
       return `<li class="course-entry${entry.pending ? "" : " is-published"}">
         <a class="course-card" href="${to("overview")}" aria-labelledby="${id}-label ${id}-name">
+          <canvas class="course-art" data-art-chapter="${entry.number}" width="168" height="100" aria-hidden="true"></canvas>
           <span id="${id}-label" class="course-label" lang="en">${escape(entry.label)}</span>
           <div class="course-card-name">
             <h3 id="${id}-name">${escape(entry.title)}</h3>
@@ -417,6 +419,7 @@ const StudySite = (() => {
         </div>`}
       </li>`;
     }).join("");
+    StudyArt.observe(courseList);
   }
 
   function showPlaceholder(entry, move) {
@@ -479,16 +482,16 @@ const StudySite = (() => {
   const loadCourseData = entry => loadResource(`assets/${entry.id}/data.js?v=${courseDataVersions[entry.id] ?? "chapters"}`);
 
   async function loadActivities(entry) {
-    const version = ["lecture-06","lecture-07"].includes(entry.id) ? "path-and-loop" : entry.id === "lecture-05" ? "chapters" : "study-edition";
+    const version = ["lecture-06","lecture-07"].includes(entry.id) ? "study-motion" : entry.id === "lecture-05" ? "chapters" : "study-edition";
     await Promise.all([
       loadResource("assets/activity-guides.js?v=1"),
       loadResource("assets/activities.js?v=programming-languages"),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/compiler.js?v=programming-challenges"),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/challenges.js?v=3")
         .then(() => loadResource("assets/lecture-07/tree-exam.js?v=1")),
-      entry.id === "lecture-07" && loadResource("assets/lecture-07/trace-labs.js?v=2"),
+      entry.id === "lecture-07" && loadResource("assets/lecture-07/trace-labs.js?v=study-motion"),
       entry.id === "lecture-06" && loadResource("assets/lecture-06/counterexample.js?v=1"),
-      entry.id === "lecture-06" && loadResource("assets/lecture-06/bfs-practice.js?v=1"),
+      entry.id === "lecture-06" && loadResource("assets/lecture-06/bfs-practice.js?v=study-motion"),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/pseudocode-lab.js?v=1")
     ]);
     await loadResource(`assets/${entry.id}/activities.js?v=${version}`);
@@ -509,9 +512,9 @@ const StudySite = (() => {
       entry.study && loadResource(`assets/${entry.id}/study.js?v=answer-conditions`),
       !indexOnly && entry.reading && loadResource(`assets/${entry.id}/reading.js?v=source-audit`),
       !indexOnly && entry.translations && loadResource(`assets/${entry.id}/translations.js?v=${entry.translations}`),
-      examPractice && loadResource("assets/lecture-07/labs.css?v=path-and-loop", true),
+      examPractice && loadResource("assets/lecture-07/labs.css?v=study-motion", true),
       examPractice && loadResource("assets/lecture-07/review.js?v=2"),
-      !indexOnly && entry.id === "lecture-06" && loadResource("assets/lecture-06/labs.css?v=guided-labs", true),
+      !indexOnly && entry.id === "lecture-06" && loadResource("assets/lecture-06/labs.css?v=study-motion", true),
       !indexOnly && entry.id === "lecture-06" && loadResource("assets/exam-figures.js?v=quiz3-2026"),
       entry.activities && loadActivities(entry)
     ]);
@@ -702,13 +705,13 @@ const StudySite = (() => {
     loading.innerHTML = `<p class="site-message" role="status">正在載入 ${escape(entry.label)}…</p>`;
     try {
       await Promise.all([
-        loadResource("assets/lecture.css?v=random-practice", true),
+        loadResource("assets/lecture.css?v=study-motion", true),
         Promise.all([
-          loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=inline-ink")),
+          loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=study-motion")),
           loadResource("assets/slide-text.js?v=source-tables"), loadResource("assets/concept-checks.js?v=1"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=programming-languages"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=path-and-loop")),
+        ]).then(() => loadResource("assets/lecture.js?v=study-motion")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;
@@ -938,7 +941,11 @@ const StudySite = (() => {
         clamp((viewport - listTop + 28) / Math.min(310, viewport * .36)));
       const coverOffset = `${headerBottom}px`;
       if (home.style.getPropertyValue("--cover-offset") !== coverOffset) home.style.setProperty("--cover-offset", coverOffset);
-      home.style.setProperty("--cover-progress", coverProgress.toFixed(3));
+      const position = coverProgress.toFixed(3);
+      if (home.style.getPropertyValue("--cover-progress") !== position) {
+        home.style.setProperty("--cover-progress", position);
+        StudyArt.paintCover(coverProgress);
+      }
       home.style.setProperty("--catalog-progress", catalogProgress.toFixed(3));
     }
 

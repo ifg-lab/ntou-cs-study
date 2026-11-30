@@ -31,14 +31,14 @@ const Chapter6TraceLabs = (() => {
     const frames = [];
     const states = [];
     const reference = kind==="reference";
-    function step(line,title,detail,{motion="",handoff,quiz}={}) {
-      states.push({line,title,detail,motion,handoff,quiz,frames:frames.map(frame=>({
+    function step(line,title,detail,{handoff,quiz}={}) {
+      states.push({line,title,detail,handoff,quiz,frames:frames.map(frame=>({
         ...frame,variables:frame.variables.map(variable=>[...variable])
       }))});
     }
     const main = {name:"main",returnLine:0,variables:[]};
     frames.push(main);
-    step(14,"進入 main","main 的框架先進入堆疊。暫時還沒有區域變數。",{motion:"push"});
+    step(14,"進入 main","main 的框架先進入堆疊。暫時還沒有區域變數。");
     let mainX = initial;
     main.variables.push(["x",mainX,"區域變數"]);
     step(15,"建立 main 的 x","main 的 x 初始值是 "+initial+"。");
@@ -48,7 +48,7 @@ const Chapter6TraceLabs = (() => {
     const f = {name:"f",returnLine:16,variables:[param()]};
     frames.push(f);
     step(9,"推入 f 的框架",reference ? "f 的 x 是 main.x 的別名。這兩個名稱指向同一份資料。" :
-      "f 的 x 複製了 main.x 的值。兩個框架各有自己的 x。",{motion:"push",quiz:[
+      "f 的 x 複製了 main.x 的值。兩個框架各有自己的 x。",{quiz:[
       "下一行 ++x 執行後，main.x 會是多少？",[String(initial),String(initial+1)],Number(reference),
       reference ? "f 經由別名寫到 main.x。" : "f 的 x 是副本，main.x 維持 "+initial+"。"
     ]});
@@ -59,7 +59,7 @@ const Chapter6TraceLabs = (() => {
     step(11,"準備呼叫 g","f 的第 11 行等著接 g 的答案。");
     const g = {name:"g",returnLine:11,variables:[["x",param()[1],"參數副本"]]};
     frames.push(g);
-    step(2,"推入 g 的框架","g 接收一個整數副本。此刻 g 位於堆疊頂端。",{motion:"push"});
+    step(2,"推入 g 的框架","g 接收一個整數副本。此刻 g 位於堆疊頂端。");
     let inner = 9;
     g.variables.push(["x",inner,"內層區塊","active"]);
     step(4,"內層 x 遮蔽參數","第 4 行建立新的 x。留在同一區塊的 ++x 會先找到這份變數。",{quiz:[
@@ -69,7 +69,7 @@ const Chapter6TraceLabs = (() => {
     g.variables[1][1] = ++inner;
     step(5,"只修改內層 x","內層 x 變成 "+inner+"。g 的參數 x 仍是 "+g.variables[0][1]+"。");
     g.variables.pop();
-    step(6,"離開內層區塊","區塊的 x 離開作用域。後續的 x 會解析成 g 的參數。",{motion:"pop"});
+    step(6,"離開內層區塊","區塊的 x 離開作用域。後續的 x 會解析成 g 的參數。");
     const gResult = g.variables[0][1] * 2;
     step(7,"計算 g 的回傳值","g 的第 7 行讀到參數 x = "+g.variables[0][1]+"，算出 "+gResult+"。",{quiz:[
       "g 回傳後，哪一行接到這個值？",["g 的第 6 行","f 的第 11 行","main 的第 17 行"],1,
@@ -77,15 +77,15 @@ const Chapter6TraceLabs = (() => {
     ]});
     frames.pop();
     f.variables.push(["value",gResult,"g 的回傳值"]);
-    step(11,"回到 f 的呼叫處","g 的框架已退出。f 的第 11 行收到 "+gResult+"，完成 value 的初始化。",{motion:"pop",handoff:["g","f",gResult,11]});
+    step(11,"回到 f 的呼叫處","g 的框架已退出。f 的第 11 行收到 "+gResult+"，完成 value 的初始化。",{handoff:["g","f",gResult,11]});
     const fResult = gResult+param()[1];
     step(12,"計算 f 的回傳值","f 的 value 加自己的 x，得到 "+fResult+"。");
     frames.pop();
     main.variables.push(["answer",fResult,"f 的回傳值"]);
-    step(16,"回到 main 的呼叫處","f 的框架已退出。main 在第 16 行把回傳值存進 answer。",{motion:"pop",handoff:["f","main",fResult,16]});
+    step(16,"回到 main 的呼叫處","f 的框架已退出。main 在第 16 行把回傳值存進 answer。",{handoff:["f","main",fResult,16]});
     step(17,"輸出結果","輸出 "+mainX+" "+fResult+"。兩個情境的 answer 相同，main.x 取決於 f 的參數寫法。");
     frames.pop();
-    step(18,"main 結束","所有框架都已退出。本次輸出為 "+mainX+" "+fResult+"。",{motion:"pop"});
+    step(18,"main 結束","所有框架都已退出。本次輸出為 "+mainX+" "+fResult+"。");
     return states;
   }
 
@@ -139,14 +139,25 @@ const Chapter6TraceLabs = (() => {
         const next = lab.querySelector('[data-c6-action="stack-next"]');
         const selections = new Map();
         let states, index;
-        function paint() {
+        function paint(previous) {
           const state = states[index];
+          StudyMotion.clearTransfers(lab);
+          const motion=previous!==undefined && !StudyPreferences.motionReduced();
+          const backward=previous>index;
+          const from=motion ? states[previous] : undefined;
+          const earlierLine=from && listing.children[from.line-1].getBoundingClientRect();
+          const snapshot=new Map();
+          lab.querySelectorAll("[data-stack-ghost]").forEach(ghost=>{StudyMotion.cancel(ghost);ghost.remove();});
+          if (motion) for (const frame of frameView.querySelectorAll("[data-stack-frame]")) {
+            StudyMotion.cancel(frame);
+            snapshot.set(frame.dataset.stackFrame,{frame,rect:frame.getBoundingClientRect()});
+          }
           position.textContent = (index+1)+" / "+states.length+" · 第 "+state.line+" 行";
           eventView.innerHTML = `<h4>${esc(state.title)}</h4><p>${esc(state.detail)}</p>
             ${state.handoff ? `<p class="c6-stack-return" data-c6-return><code>${state.handoff[0]}</code><span>→ 回傳 ${state.handoff[2]} →</span><code>${state.handoff[1]} · 第 ${state.handoff[3]} 行</code></p>` : ""}`;
           const frames = [...state.frames].reverse();
           frameView.innerHTML = frames.length ? `<ol class="c6-stack-frames">${frames.map((frame,position)=>
-            `<li class="c6-stack-frame" data-motion="${position===0 ? state.motion : ""}">
+            `<li class="c6-stack-frame" data-stack-frame="${frame.name}">
               <div><strong><code>${frame.name}</code></strong><span>${position===0 ? "執行中 · 堆疊頂端" : "等待回傳"}</span></div>
               ${frame.returnLine ? `<p>回到第 ${frame.returnLine} 行</p>` : ""}
               <dl>${frame.variables.map(([name,value,note,active])=>
@@ -156,6 +167,42 @@ const Chapter6TraceLabs = (() => {
           const line = listing.children[state.line-1];
           line.setAttribute("aria-current","step");
           listing.scrollTop = line.offsetTop - listing.clientHeight/2 + line.offsetHeight/2;
+          if (motion) {
+            const rows=[...frameView.querySelectorAll("[data-stack-frame]")];
+            for (const frame of rows) {
+              const old=snapshot.get(frame.dataset.stackFrame);
+              if (old) {
+                const offset=old.rect.top-frame.getBoundingClientRect().top;
+                if (Math.abs(offset)>1) StudyMotion.run(frame,[{transform:"translateY("+offset+"px)"},{transform:"none"}]);
+              } else {
+                frame.dataset.stackEntering="";
+                StudyMotion.enter(frame,-13);
+              }
+            }
+            const departing=[...snapshot].find(([name])=>!state.frames.some(frame=>frame.name===name));
+            if (departing && typeof lab.animate==="function") {
+              const [name,{frame,rect}]=departing;
+              const area=lab.getBoundingClientRect();
+              const ghost=frame.cloneNode(true);
+              ghost.removeAttribute("data-stack-frame");
+              ghost.dataset.stackGhost=name;
+              ghost.setAttribute("aria-hidden","true");
+              Object.assign(ghost.style,{
+                left:(rect.left-area.left)+"px",top:(rect.top-area.top)+"px",width:rect.width+"px"
+              });
+              lab.append(ghost);
+              const slide=StudyMotion.run(ghost,[{opacity:.75,transform:"none"},{opacity:0,transform:"translateY(-21px) scale(.97)"}],240);
+              if (slide) slide.finished.then(()=>ghost.remove(),()=>ghost.remove());
+              else ghost.remove();
+            }
+            const handoff=backward ? from.handoff : state.handoff;
+            if (handoff) {
+              const [sender,,value]=handoff;
+              const source=backward ? earlierLine : snapshot.get(sender)?.rect;
+              const target=backward ? rows.find(row=>row.dataset.stackFrame===sender)?.getBoundingClientRect() : line.getBoundingClientRect();
+              StudyMotion.transfer(lab,String(value),source,target,{reverse:backward,trace:true});
+            }
+          }
           if (state.quiz) {
             const [question,choices,correct,reason] = state.quiz;
             const chosen = selections.get(index);
@@ -186,8 +233,9 @@ const Chapter6TraceLabs = (() => {
             prediction.querySelector(`[data-c6-stack-choice="${c6StackChoice}"]`).focus({preventScroll:true});
           } else if (c6Action==="stack-reset") reset();
           else if (c6Action==="stack-back" || c6Action==="stack-next") {
+            const previous=index;
             index += c6Action==="stack-back" ? -1 : 1;
-            paint();
+            paint(previous);
             if (control.disabled) (c6Action==="stack-back" ? next : back).focus({preventScroll:true});
           }
         });

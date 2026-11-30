@@ -513,3 +513,17 @@ html[data-reduce-motion="true"] .alg-lab *::after { animation: none !important; 
 @media(prefers-reduced-motion:reduce) {
   .alg-lab *, .alg-lab *::before, .alg-lab *::after { animation: none !important; transition: none !important; }
 }
+
+/* Queue and grid movement follow the current search step. */
+.alg-visual:has(.alg-map-trace) {position:relative;}
+.alg-map-trace {position:relative;}
+.alg-map-route {position:absolute;inset:0;pointer-events:none;}
+.alg-map-route i {
+  position:absolute;height:3px;z-index:1;display:block;translate:0 -50%;
+  background:#245c52;border-radius:5px;box-shadow:0 0 0 1px #bcf9dd;
+}
+.alg-map-route i.is-vertical {width:3px;translate:-50% 0;}
+.alg-map-trace > span :is(strong,small) {position:relative;z-index:2;}
+.alg-map-trace > span[data-map-tile="path"] :is(strong,small) {
+  padding:0 2px;border-radius:3px;background:#a8edd1;
+}

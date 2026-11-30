@@ -25,6 +25,7 @@ const StudySlideViewer = (() => {
   let width = 0, height = 0, scale = 1, x = 0, y = 0;
   let opener;
   let pages = [], index = 0, comparing = false;
+  let pageDirection = 0;
   let textLayer, textRequest;
   const onText = event => event.target.closest(".slide-text-layer span");
   const esc = StudySite.escape;
@@ -232,12 +233,17 @@ const StudySlideViewer = (() => {
     status.textContent = "";
     fit();
     if (textLayer) textLayer.hidden = false;
+    completeTurn(true);
   });
   image.addEventListener("error", () => {
-    if (dialog.open) status.textContent = "投影片載入失敗。可點「原圖」重新開啟。";
+    if (dialog.open) {
+      status.textContent = "投影片載入失敗。可點「原圖」重新開啟。";
+      completeTurn(false);
+    }
   });
   dialog.addEventListener("close", () => {
     if (dialog.open) return;
+    completeTurn(false);
     ink.setEnabled(false);
     inkToggle.setAttribute("aria-pressed", "false");
     points.clear();
@@ -277,15 +283,31 @@ const StudySlideViewer = (() => {
   }
   inkToggle.addEventListener("click", () => setWriting(!ink.enabled));
 
-  function showPage(next) {
+  function completeTurn(animate) {
+    const direction=pageDirection;
+    pageDirection=0;
+    dialog.removeAttribute("data-turn-pending");
+    translated.inert=false;
+    if (!animate || !direction || ink.enabled) return;
+    StudyMotion.run(stage,[{opacity:.53},{opacity:1}],245);
+    if (!translated.hidden) StudyMotion.enter(translated.firstElementChild,direction*8);
+    StudyMotion.run(title,[{opacity:.48},{opacity:1}],245);
+  }
+
+  function showPage(next,turning=false) {
     const source = pages[next];
     if (!source) return;
+    StudyMotion.cancel(stage);
+    StudyMotion.cancel(title);
+    pageDirection=turning && !ink.enabled && !StudyPreferences.motionReduced() ? Math.sign(next-index) : 0;
     index = next;
     clearText();
     points.clear();
     x = y = width = height = 0;
     scale = 1;
     applyViewMode(source);
+    dialog.toggleAttribute("data-turn-pending",Boolean(pageDirection));
+    translated.inert=Boolean(pageDirection && !translated.hidden);
     pageField.value = String(source.page);
     lesson.href = source.lesson;
     for (const button of pageButtons) button.disabled = !pages[index + Number(button.dataset.viewerPage)];
@@ -312,12 +334,12 @@ const StudySlideViewer = (() => {
     image.src = original.href;
   }
 
-  for (const button of pageButtons) button.addEventListener("click", () => showPage(index + Number(button.dataset.viewerPage)));
+  for (const button of pageButtons) button.addEventListener("click", () => showPage(index + Number(button.dataset.viewerPage),true));
   pageForm.addEventListener("submit", event => {
     event.preventDefault();
     const next = pages.findIndex(({ page }) => page === pageField.valueAsNumber);
     if (next === -1) pageStatus.textContent = "這個頁碼沒有可用的投影片。";
-    else if (next !== index) showPage(next);
+    else if (next !== index) showPage(next,true);
   });
   lesson.addEventListener("click", event => {
     if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) dialog.close();

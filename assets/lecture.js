@@ -21,6 +21,7 @@ let confirmReset = false;
 let examPage = 1;
 const compactLayout = window.matchMedia("(max-width: 650px)");
 const readingPositions = new WeakMap();
+let stopReadingStory;
 const inkPreviewRequests = new WeakMap();
 const examReadingLinks = indexExamReadingLinks([studyMidterm2026, ...studyPastExams]);
 const singleQuestion = section => {
@@ -39,6 +40,7 @@ const reviewLessonHref = question => href("learn", question.unit, question.page,
 const wrongQuestionsPath = () => href("practice", "all", "wrong");
 const courseActivities = () => typeof StudyActivities === "undefined" ? [] : StudyActivities.list(course.id);
 const hasTemplates = () => course.id === "lecture-06" && typeof Lecture06Templates !== "undefined";
+const hasBfsStory = page => course.id === "lecture-06" && page === 42 && !route[3];
 const link = (path, label, style = "secondary") =>
   `<a class="btn ${style}" href="${path}">${esc(label)}</a>`;
 const termPath = (name, page) => page ? href("terms", name, page) : href("terms", name);
@@ -140,7 +142,9 @@ function overviewDiagram() {
       </div></div>`;
     }
     case "lecture-07":
-      return flow([["Source","原始碼"],["Tokens","詞彙"],["Tree","語法樹"],["Code","目標碼"]]);
+      return `<div class="cover-diagram cover-flow cover-compiler" aria-hidden="true">
+        ${[["Source","原始碼"],["Tokens","詞彙"],["Tree","語法樹"],["Code","目標碼"]].map(([title,label])=>
+          `<span class="cover-node"><strong>${title}</strong><small>${label}</small></span>`).join("")}</div>`;
     default:
       return "";
   }
@@ -406,6 +410,7 @@ function slideCard(slide) {
     ${route[4] && !route[3] ? reviewReturn(questionFor(route[4])) : ""}
     ${comparisonCard(slide.page)}
     ${conceptCheck(slide.page)}
+    ${hasBfsStory(slide.page) ? StudyBfsPractice.renderStory() : ""}
     ${courseActivities().filter(activity => activity.page === slide.page).map(activity => {
       const returnQuestion = activity.concept === route[3] && route[4];
       return `${StudyActivities.card(activity)}${returnQuestion ? reviewReturn(questionFor(returnQuestion)) : ""}`;
@@ -443,6 +448,9 @@ function changeLessonPane(control, { focusPosition = true } = {}) {
     const remembered = positions.get(target);
     if (remembered === undefined) reading.scrollIntoView({ block:"start", behavior:"instant" });
     else window.scrollTo({ top:remembered, behavior:"instant" });
+    StudyMotion.enter(reading.querySelector({
+      notes:".lesson-commentary",original:".original-figure",translation:".lesson-mobile-translation"
+    }[target]));
   }
 }
 
@@ -485,6 +493,7 @@ function learn() {
       <div class="reader-heading-tools">
         <span class="reader-page-position">p.${slide.page} <span>/ ${course.slides.at(-1).page}</span></span>
         ${reviewButton("page", String(slide.page), slide.title, slide.page)}
+        ${hasBfsStory(slide.page) ? '<button class="btn secondary" type="button" data-open-bfs-story>看 BFS 圖解 ↓</button>' : ""}
       </div>
     </header>
     <button type="button" class="reader-ai-launch" data-page-study="ask" aria-haspopup="dialog">
@@ -1525,7 +1534,7 @@ function playCorrectSound() {
 }
 
 function celebrate(option, feedback) {
-  if (StudyPreferences.get("confetti") === "off" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (StudyPreferences.get("confetti") === "off" || StudyPreferences.motionReduced()) return;
   const selected = option.getBoundingClientRect();
   const origin = selected.bottom > 30 && selected.top < window.innerHeight - 36
     ? selected : feedback.getBoundingClientRect();
@@ -1676,12 +1685,15 @@ function handlePracticeAnswer(control, action, id) {
   }
   if (action === "retry") practiceFeedback.delete(id);
   else practiceFeedback.add(id);
+  const readingTop=card.getBoundingClientRect().top;
   card.outerHTML = questionCard(question);
   const replacement = main.querySelector(`[data-question="${id}"]`);
+  const scrollShift=replacement.getBoundingClientRect().top-readingTop;
+  if (Math.abs(scrollShift)>1) window.scrollBy({top:scrollShift,behavior:"instant"});
   const feedback = replacement.querySelector(".feedback");
   if (feedback) {
     feedback.focus({ preventScroll: true });
-    feedback.scrollIntoView({ block: "nearest" });
+    StudyMotion.enter(feedback,6);
     if (newlyCorrect) celebrate(replacement.querySelector(".option.is-correct"), feedback);
   } else {
     replacement.querySelector("input").focus({ preventScroll: true });
@@ -2025,6 +2037,8 @@ function bindPageNote(slide) {
 
 function render(move = true, previousPage, examReturn) {
   clearInterval(examClock);
+  stopReadingStory?.();
+  stopReadingStory=undefined;
   StudySlideViewer.close();
   StudyPageTools.close();
   paintNavigation();
@@ -2035,6 +2049,8 @@ function render(move = true, previousPage, examReturn) {
   let activityTarget;
   if (section === "learn") {
     const lesson = main.querySelector(".lesson");
+    const story=lesson.querySelector("[data-bfs-story]");
+    if (story) stopReadingStory=StudyBfsPractice.bindStory(story);
     refreshWritingRating();
     if (compactLayout.matches && StudyPreferences.get("slides") === "open" && route[5] !== "exam-writing" && !examReturn) {
       const original = lesson.querySelector('[data-lesson-pane="original"]');
@@ -2198,6 +2214,13 @@ main.addEventListener("click", event => {
   if (!control) return;
   if (control.dataset.lessonPane) {
     changeLessonPane(control);
+    return;
+  }
+  if (control.hasAttribute("data-open-bfs-story")) {
+    const title=main.querySelector("#bfs-story-heading");
+    title.tabIndex=-1;
+    title.focus({preventScroll:true});
+    main.querySelector("[data-bfs-story]").scrollIntoView({block:"start",behavior:StudyPreferences.motionReduced() ? "instant" : "smooth"});
     return;
   }
   if (control.matches(".lesson-exam-links a") && !event.defaultPrevented && event.button === 0 &&

@@ -32,6 +32,114 @@ const StudyBfsPractice = (() => {
   const button=(label,action,primary=false)=>`<button type="button" class="c6-control${primary ? " c6-primary" : ""}" data-bfs-action="${action}">${label}</button>`;
   const showDistance=value=>value===Infinity ? "∞" : value;
 
+  function graphDrawing(map, path, { tracing=false, queue=[], current, distances={} }={}) {
+    const traversed=new Set(path);
+    return map.edges.map(([a,b])=>{
+      const position=path.findIndex((id,i)=>i>0 && (id===a && path[i-1]===b || id===b && path[i-1]===a));
+      const isNew=tracing && position>0 && position===path.length-1;
+      const from=isNew ? path[position-1] : a;
+      const to=from===a ? b : a;
+      const [x,y]=map.nodes[from], [endX,endY]=map.nodes[to];
+      const dx=endX-x,dy=endY-y;
+      return `<span class="bfs-graph-edge" style="--x:${x}%;--y:${y}%;--length:${Math.hypot(dx,dy)}%;--angle:${Math.atan2(dy,dx)}rad"${position>0 ? " data-path-edge" : ""}${isNew ? " data-trace-edge" : ""} aria-hidden="true"></span>`;
+    }).join("")+Object.keys(map.nodes).map(id=>{
+      const [x,y]=map.nodes[id];
+      const kind=distances[id]!==undefined ? "距離 "+distances[id] : id===map.start ? "起點" : id===map.end ? "終點" : "";
+      const state=id===current ? ' data-story-node="current"' : queue.includes(id) ? ' data-story-node="queued"' : "";
+      return `<div class="bfs-graph-node" style="--x:${x}%;--y:${y}%"${traversed.has(id) ? " data-path-node" : ""}${state}>
+        <strong>${id}</strong>${kind ? `<small>${kind}</small>` : ""}</div>`;
+    }).join("");
+  }
+
+  const story = [
+    {title:"從 A 開始",text:"先將 A 放進 queue（佇列），把起點距離記成 0。", queue:["A"], distances:{A:0}},
+    {title:"取出 A，發現 B 和 C",text:"檢查 A 的鄰點。B、C 都離 A 一條邊，所以距離記成 1，前驅都記成 A。", queue:["B","C"], current:"A", distances:{A:0,B:1,C:1}},
+    {title:"先取 B，再輪到 C",text:"取出 B 時發現 D，將 D 排到隊尾。C 比 D 先進入佇列，所以仍然先處理 C。", queue:["C","D"], current:"B", distances:{A:0,B:1,C:1,D:2}},
+    {title:"處理 C，接著處理 D",text:"C 找到距離 2 的 E。接著輪到 D，D 第一次發現 F，把 F 的距離記成 3。", queue:["E","F"], current:"D", distances:{A:0,B:1,C:1,D:2,E:2,F:3}},
+    {title:"從 F 沿前驅倒推",text:"這次 F 是從 D 發現的。由 F 回到 D、B、A，反向讀就是 A → B → D → F，共 3 步。", queue:[],path:["F","D","B","A"],distances:{A:0,B:1,C:1,D:2,E:2,F:3}}
+  ];
+
+  function renderStory() {
+    return `<section class="c6-lab bfs-story" aria-labelledby="bfs-story-heading" data-bfs-story>
+      <div class="c6-top"><h3 id="bfs-story-heading">看懂 BFS 怎麼一層一層走</h3></div>
+      <div class="bfs-story-layout">
+        <div class="bfs-story-visual">
+          <div class="bfs-graph" data-story-graph aria-hidden="true"></div>
+          <div class="bfs-story-queue" aria-label="佇列"><strong>佇列</strong><div data-story-queue></div></div>
+          <div class="bfs-story-controls">
+            <button type="button" class="c6-control" data-story-move="-1">← 上一步</button>
+            <span data-story-position></span>
+            <button type="button" class="c6-control c6-primary" data-story-move="1">下一步 →</button>
+          </div>
+        </div>
+        <ol class="bfs-story-steps">${story.map(({title,text},i)=>`<li data-story-step="${i}" data-story-number="${i+1}">
+          <h4>${title}</h4><p>${text}</p>
+        </li>`).join("")}</ol>
+      </div>
+    </section>`;
+  }
+
+  function bindStory(root) {
+    const graph=root.querySelector("[data-story-graph]");
+    const queue=root.querySelector("[data-story-queue]");
+    const steps=[...root.querySelectorAll("[data-story-step]")];
+    const position=root.querySelector("[data-story-position]");
+    const controls=[...root.querySelectorAll("[data-story-move]")];
+    const layout=window.matchMedia("(min-width: 1100px) and (min-height: 700px)");
+    const abort=new AbortController();
+    let active=-1,frame=0;
+
+    function choose(index,animate) {
+      if (index<0 || index>=story.length || index===active) return;
+      const oldCards=[...queue.querySelectorAll("[data-story-card]")];
+      const previous=animate ? new Map(oldCards.map(card=>[card.textContent,card.getBoundingClientRect()])) : null;
+      const before=active;
+      active=index;
+      const step=story[index];
+      graph.innerHTML=graphDrawing(maps[0],step.path ?? [],step);
+      queue.innerHTML=step.queue.length ? step.queue.map(id=>`<span data-story-card>${id}</span>`).join("") : "<small>倒推已完成</small>";
+      position.textContent=(index+1)+" / "+story.length;
+      steps.forEach((row,i)=>{
+        if (i===index) row.setAttribute("aria-current","step");
+        else row.removeAttribute("aria-current");
+      });
+      controls[0].disabled=index===0;
+      controls[1].disabled=index===story.length-1;
+      if (!animate || StudyPreferences.motionReduced()) return;
+      for (const card of queue.querySelectorAll("[data-story-card]")) {
+        const old=previous.get(card.textContent);
+        const target=card.getBoundingClientRect();
+        const distance=old ? old.left-target.left : index>before ? 15 : -15;
+        StudyMotion.run(card,[{transform:"translateX("+distance+"px)",opacity:old ? 1 : .35},{transform:"none",opacity:1}]);
+      }
+      StudyMotion.enter(graph.querySelector('[data-story-node="current"] strong'),5);
+    }
+
+    function track() {
+      frame=0;
+      if (!layout.matches || !root.getClientRects().length) return;
+      const host=root.getBoundingClientRect();
+      if (host.top>innerHeight || host.bottom<0) return;
+      const line=innerHeight*.54;
+      const latest=steps.findLastIndex(row=>row.getBoundingClientRect().top<=line);
+      choose(Math.max(0,latest),true);
+    }
+    function schedule() { if (!frame && layout.matches) frame=requestAnimationFrame(track); }
+    for (const control of controls) control.addEventListener("click",()=>{
+      choose(active+Number(control.dataset.storyMove),true);
+      if (layout.matches) {
+        const line=innerHeight*.54;
+        window.scrollTo({top:scrollY+steps[active].getBoundingClientRect().top-line+12,behavior:"instant"});
+      }
+      if (control.disabled) controls.find(button=>!button.disabled)?.focus({preventScroll:true});
+    });
+    window.addEventListener("scroll",schedule,{passive:true,signal:abort.signal});
+    window.addEventListener("resize",schedule,{signal:abort.signal});
+    choose(0,false);
+    schedule();
+    return ()=>{abort.abort();cancelAnimationFrame(frame);};
+  }
+
   function render() {
     return `<div class="c6-lab bfs-practice" data-bfs-practice>
       <div class="c6-top"><div><h3>BFS 最短路徑挑戰</h3></div>
@@ -69,19 +177,8 @@ const StudyBfsPractice = (() => {
     const pathContent=lab.querySelector("[data-bfs-path-content]");
     let map, model, path, parentChoice;
 
-    function paintGraph() {
-      const traversed = new Set(path);
-      graph.innerHTML = map.edges.map(([a,b])=>{
-        const [x,y]=map.nodes[a], [endX,endY]=map.nodes[b];
-        const dx=endX-x,dy=endY-y;
-        const onPath=path.some((id,index)=>index>0 && (id===a && path[index-1]===b || id===b && path[index-1]===a));
-        return `<span class="bfs-graph-edge" style="--x:${x}%;--y:${y}%;--length:${Math.hypot(dx,dy)}%;--angle:${Math.atan2(dy,dx)}rad"${onPath ? " data-path-edge" : ""} aria-hidden="true"></span>`;
-      }).join("")+model.nodes.map(id=>{
-        const [x,y]=map.nodes[id];
-        const kind=id===map.start ? "起點" : id===map.end ? "終點" : "";
-        return `<div class="bfs-graph-node" style="--x:${x}%;--y:${y}%"${traversed.has(id) ? " data-path-node" : ""}>
-          <strong>${id}</strong>${kind ? `<small>${kind}</small>` : ""}</div>`;
-      }).join("");
+    function paintGraph(tracing=false) {
+      graph.innerHTML=graphDrawing(map,path,{tracing});
       graphRepeat.hidden=path.length===0;
       if (path.length) graphRepeat.innerHTML=graph.innerHTML;
     }
@@ -184,7 +281,7 @@ const StudyBfsPractice = (() => {
           return;
         }
         path.push(bfsPrev);
-        paintGraph();
+        paintGraph(true);
         paintPath();
         const focus=pathContent.querySelector("button") ?? pathBox.querySelector("h4");
         focus.tabIndex=focus.matches("button") ? 0 : -1;
@@ -198,6 +295,6 @@ const StudyBfsPractice = (() => {
     page:42,concept:"bfs-shortest-path",title:"BFS 最短路徑挑戰",
     intro:"在等長邊的無向圖上，用距離與前驅表還原一條最短路。",
     starter:["先從起點填 0。依序找一步、兩步、三步能到達的新點。","前驅必須相鄰，且距離剛好少一。如果有兩個都符合，可以任選。","用前驅從終點一路往回走，反過來就是一條最短路。"],
-    scene:{render,bind}
+    renderStory,bindStory,scene:{render,bind}
   };
 })();
