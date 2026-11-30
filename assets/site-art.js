@@ -307,7 +307,7 @@ const StudyArt = (() => {
 
   const visibility="IntersectionObserver" in window ? new IntersectionObserver(entries=>{
     for (const {target,isIntersecting} of entries) {
-      if (!isIntersecting || !motionReady.matches || replayed.has(target.dataset.artChapter)) continue;
+      if (!isIntersecting || !motionReady.matches || motionOff() || replayed.has(target.dataset.artChapter)) continue;
       replayed.add(target.dataset.artChapter);
       play(target);
     }
@@ -344,10 +344,11 @@ const StudyArt = (() => {
       heroDrawing(ctx,motionOff() ? 0 : progress,small.matches);
     });
   };
+  const coverPosition=()=>Number(cover?.closest("#home").style.getPropertyValue("--cover-progress")) || 0;
 
   function refresh() {
+    paintCover(coverPosition());
     if (!motionOff()) return;
-    paintCover(0);
     for (const [canvas,{frame}] of observed) {
       cancelAnimationFrame(frame);
       paintThumbnail(canvas,.8);
@@ -355,7 +356,7 @@ const StudyArt = (() => {
   }
   document.addEventListener("study-preferences",refresh);
   reduced.addEventListener("change",refresh);
-  if (cover && "ResizeObserver" in window) new ResizeObserver(()=>paintCover(Number(cover.closest("#home").style.getPropertyValue("--cover-progress")) || 0)).observe(cover);
+  if (cover && "ResizeObserver" in window) new ResizeObserver(()=>paintCover(coverPosition())).observe(cover);
   paintCover(0);
 
   return {observe,paintCover};
