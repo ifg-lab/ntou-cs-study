@@ -81,9 +81,9 @@ const glossary = {
 const concepts = {
   paradigms: "程式設計典範", types: "型別與聚合資料",
   "array-layout": "列優先陣列定位", "loop-control": "迴圈控制",
-  "parameter-passing": "傳值與傳參考", "compiler-pipeline": "編譯器工作台",
+  "parameter-passing": "傳值與傳參考", "compiler-pipeline": "編譯器工作台", "debug-challenge": "編譯除錯挑戰",
   "build-linking": "跨平台建置與連結", "virtual-machine": "直譯與 JIT",
-  "cfg-tree": "運算式的文法推導", "dangling-else": "巢狀條件的 else",
+  "cfg-tree": "運算式的文法推導", "cfg-challenge": "自己畫語法樹", "dangling-else": "巢狀條件的 else",
   "object-state": "物件與封裝", "thread-lock": "執行緒交錯與互斥",
   "resolution-proof": "解析法與矛盾", "prolog-query": "Prolog 規則查詢"
 };
@@ -97,10 +97,10 @@ const activityLinks = {
   39:["build-linking"],40:["build-linking"],41:["build-linking"],42:["build-linking"],43:["build-linking"],44:["build-linking"],
   46:["virtual-machine"],48:["virtual-machine"],49:["build-linking"],50:["compiler-pipeline"],51:["compiler-pipeline"],
   52:["compiler-pipeline"],53:["compiler-pipeline"],54:["compiler-pipeline"],55:["compiler-pipeline"],
-  56:["cfg-tree"],57:["compiler-pipeline","cfg-tree"],58:["cfg-tree","compiler-pipeline"],59:["cfg-tree"],60:["cfg-tree"],61:["dangling-else"],
-  62:["cfg-tree"],63:["cfg-tree"],65:["cfg-tree","compiler-pipeline"],67:["cfg-tree"],68:["cfg-tree"],69:["cfg-tree"],70:["cfg-tree"],
-  71:["compiler-pipeline"],72:["compiler-pipeline"],73:["compiler-pipeline"],74:["compiler-pipeline"],75:["compiler-pipeline"],
-  76:["compiler-pipeline"],77:["compiler-pipeline"],78:["compiler-pipeline"],79:["compiler-pipeline"],
+  56:["cfg-tree"],57:["compiler-pipeline","debug-challenge","cfg-tree"],58:["cfg-tree","compiler-pipeline"],59:["cfg-tree"],60:["cfg-tree","cfg-challenge"],61:["dangling-else"],
+  62:["cfg-tree","cfg-challenge"],63:["cfg-tree","cfg-challenge"],65:["cfg-tree","cfg-challenge","compiler-pipeline"],67:["cfg-tree"],68:["cfg-tree"],69:["cfg-tree"],70:["cfg-tree"],
+  71:["compiler-pipeline"],72:["compiler-pipeline"],73:["compiler-pipeline"],74:["compiler-pipeline"],75:["compiler-pipeline","debug-challenge"],
+  76:["compiler-pipeline"],77:["compiler-pipeline","debug-challenge"],78:["compiler-pipeline"],79:["compiler-pipeline"],
   80:["compiler-pipeline"],81:["compiler-pipeline"],82:["compiler-pipeline"],83:["compiler-pipeline","object-state"],
   85:["object-state"],86:["object-state"],87:["object-state"],88:["object-state"],89:["object-state"],90:["object-state"],
   91:["thread-lock"],92:["thread-lock"],94:["resolution-proof"],95:["resolution-proof"],96:["resolution-proof"]

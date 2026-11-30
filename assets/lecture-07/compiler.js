@@ -76,7 +76,7 @@ const Chapter6Compiler = (() => {
     }
   }
 
-  function compile(source) {
+  function compile(source, inputs = symbols) {
     const result = {tokens:[],identifiers:[],ir:[],folded:[],instructions:[],trace:[]};
     try {
       tokenize(source,result.tokens);
@@ -128,7 +128,11 @@ const Chapter6Compiler = (() => {
       }
       emit(result.optimized.right);
       result.instructions.push({name:"STORE",value:result.tree.left.value});
-      const memory = {...symbols}, stack = [];
+      const memory = {...symbols};
+      for (const name of Object.keys(symbols)) {
+        if (Object.hasOwn(inputs,name)) memory[name] = inputs[name];
+      }
+      const stack = [];
       for (const instruction of result.instructions) {
         const {name,value,operator,position} = instruction;
         if (name === "PUSH") stack.push(Number(value));

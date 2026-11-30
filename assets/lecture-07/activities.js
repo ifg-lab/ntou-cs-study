@@ -37,9 +37,10 @@ const table = (headings,rows) => `<div class="c6-table-wrap" tabindex="0"><table
 const stage = (title, body, explanation) => ({title,body,explanation});
 const cases = (...items) => items;
 
-function treeMarkup(root) {
+function treeMarkup(root,active = null) {
   function branch(node) {
-    return `<li><span class="c6-node ${node.children?.length ? "c6-branch" : ""}">${esc(node.value)}</span>${node.children?.length ? `<ul>${node.children.map(branch).join("")}</ul>` : ""}</li>`;
+    const marker = node===active ? ' data-c6-active aria-label="'+esc(node.value+"，目前節點")+'"' : node.pending ? ' data-c6-pending' : "";
+    return `<li><span class="c6-node ${node.children?.length ? "c6-branch" : ""}"${marker}>${esc(node.value)}</span>${node.children?.length ? `<ul>${node.children.map(branch).join("")}</ul>` : ""}</li>`;
   }
   return `<div class="c6-tree-wrap" role="region" aria-label="語法樹，可橫向捲動" tabindex="0"><ul class="c6-tree">${branch(root)}</ul></div>`;
 }
@@ -532,14 +533,18 @@ const prolog = walkthrough(cases(["ana","grandparent(ana, Who)"],["di","grandpar
 },name=>["這個查詢會找到幾個 Who？",["0 個","1 個","2 個"],{cy:0,di:1,ana:2}[name],
   ["先在事實裡找 X 的直接子女。","每個符合的直接子女都可當 Y，再查有沒有符合 Y 的子女。"],"把兩段符合的 parent 關係串起來，就是祖孫關係。"]);
 
+const challenges = Chapter6Challenges.create({button,code,treeMarkup,useCases});
+
 const activities = [
   ["array-layout",12,"列優先陣列定位","ARRAY · MEMORY","用 2025 原題的位移 87，猜它在哪一列，再用圖找欄。","方格裡是元素位置。最後才代入題目指定的值公式。","C 陣列資料依列優先排列，每列 20 格。可切換另一道原題或換列邊界。","87 位於 data[4][7]，原題讀出的值是 174。",arrayLayout],
   ["loop-control",19,"迴圈走到哪一步","CONTROL FLOW","先猜本體會跑幾次，再按下一步。","Count、sum 和判斷次數會各自更新。","for 依圖使用 Count 從 1 到 3。while 和 do–while 都比較初始條件為假的情況。","for 本體執行三次，判斷四次。初始條件為假時，while 零次，do–while 一次。",loopControl],
   ["parameter-passing",25,"追蹤傳值與傳參考","CALLER · CALLEE","從 n = 5 開始，分別試 int x 和 int& x。","兩邊數字相同時，仍要看欄位代表兩份資料或同一份資料。","C++ 呼叫相同的 bump(n)，函式本體只做 ++x。","傳值結束後 n 是 5，傳參考結束後 n 是 6。",parameters],
   ["compiler-pipeline",28,"編譯器工作台","SOURCE · EXECUTION","先算預設程式，從詞彙走到執行。再試一個會出錯的範例。","同一行程式一路換表示。找第一次停住的階段，並查看原始碼標記。","在瀏覽器執行有限的教學指令集。可改一個整數指派的文字，並逐步看分析或堆疊的結果。","預設式子把 14 寫進 x。@、缺運算元、名稱未宣告以及除零，分別在詞彙、語法、語意、執行時停下。",{render:compilerRender,bind:bindCompiler}],
+  ["debug-challenge",28,"編譯除錯挑戰","DIAGNOSE · REPAIR","先找最早出錯的階段，再修改程式，跑兩組測試。","光看最初的錯誤位置還不夠。也要對照不同輸入的預期與實得。","使用編譯器工作台的教學語言。每一關的目標與測試輸入都先給你。","依序練習詞彙、語法、語意和執行期錯誤。兩組測試皆達到預期才通關。",challenges.diagnose],
   ["build-linking",43,"在哪裡建置，在哪裡執行","HOST · TARGET","切換交叉編譯和共享庫缺少兩個情境，追到載入器。","觀察 host、target 和函式庫的角色各在哪一步派上用場。","教學程式呼叫外部函式 print_number，第三方函式庫可靜態合入或動態提供。","交叉編譯產物要在相容 target 執行。動態連結保留環境需要滿足的函式庫依賴。",linking],
   ["virtual-machine",47,"從直譯走到 JIT","BYTECODE · NATIVE CODE","切換呼叫兩次與五次，找出何時生成本機碼。","執行方式變了，twice(n) 的結果仍為 2n。","用固定次數示範熱路徑。這是教學模型，實際 JVM 的經驗法則因實作而異。","五次情境從第 4 次開始用本機碼。位元組碼仍是共用的輸入。",virtualMachine],
   ["cfg-tree",64,"沿文法展開一棵樹","GRAMMAR · PARSE TREE","先用 x + y * z 找根，接著換 2025 原題重畫。","依箭頭辨認 Expression、Term 和 Factor。最後由左至右讀葉節點。","採用圖示規則與原題規則的同一分組結構，保留考題要求的非終結符。","兩種情境最外層都是加法。葉節點須和給定式子的 token 順序一致。",cfg],
+  ["cfg-challenge",64,"自己畫語法樹","GRAMMAR · BUILD A TREE","從 2025 年原題開始，逐一為每個節點選產生式。","看目前節點涵蓋哪些字元。交卷時比對葉節點的順序。","保留原題的 Expression、Term、Factor、OP1、OP2 規則。另有講義式和右遞迴延伸題。","原題根節點是 Expression。它以 OP1 產生加號，左右各有一個乘法項。",challenges.derive],
   ["dangling-else",66,"把 else 配回正確的 if","GRAMMAR · BRANCH", "用 B1 為假比較兩種 else 歸屬，猜 S2 會不會執行。","B1 為假時內層不會被判斷，先找出把 S2 放到哪一層。","用明確的大括號強制表示投影片的兩種樹。","B1 為假時，只有配給外層的 else 會執行 S2。",dangling],
   ["object-state",84,"兩個物件各自有狀態","CLASSES · INSTANCES","先呼叫 A.increment()，再改用 B。最後試直接碰 private 欄位。","同一個方法由不同實例接收時，會更新不同欄位。","建構 A(0) 和 B(10)。這兩個實例的計數欄位都受到類別介面保護。","對 A 加一時，B 仍為 10。直接從外部改 private 欄位會被拒絕。",objects],
   ["thread-lock",93,"重現遺失更新","THREADS · LOCKS","先讓 A 與 B 都讀到舊值，再各自做完。重做時加上鎖。","誰讀到了哪個值？誰真正把值寫回共享 count？","可任意選擇下一步由 A 或 B 執行。用讀、改、寫的教學模型示範交錯。","先各讀到 0 可讓最後只留下 1。用同一把鎖保護整段，會留下 2。",scheduleScene],
