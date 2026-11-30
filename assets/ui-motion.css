@@ -1,0 +1,96 @@
+
+/* Shared motion for navigation and everyday controls. */
+.site-header::after {
+  content:"";
+  position:absolute;
+  inset:auto 0 -1px;
+  height:1px;
+  box-shadow:0 4px 12px 2px color-mix(in srgb,var(--navy) 29%,transparent);
+  opacity:0;
+  pointer-events:none;
+}
+.site-header[data-ui-scrolled]::after {opacity:1;}
+.site-header .top-nav {position:relative;}
+.top-nav[data-ui-nav-mark] a[aria-current="page"] {box-shadow:none;}
+.top-nav::after {
+  content:"";
+  position:absolute;
+  top:0;
+  left:0;
+  width:1px;
+  height:2px;
+  transform:var(--ui-nav-transform,none);
+  transform-origin:0 50%;
+  background:var(--accent);
+  opacity:0;
+  pointer-events:none;
+}
+.top-nav[data-ui-nav-mark]::after {opacity:1;}
+@media (min-width:651px) and (max-width:790px), (min-width:1211px) {
+  .site-header .top-nav {overflow:clip;overflow-clip-margin:6px;}
+}
+
+.feedback > strong:has(.ui-practice-mark) {
+  display:flex;
+  align-items:baseline;
+  gap:.42em;
+  text-wrap:pretty;
+}
+.ui-practice-mark {
+  display:inline-grid;
+  flex:none;
+  place-items:center;
+  width:1.22em;
+  height:1.22em;
+  border:1px solid currentColor;
+  border-radius:50%;
+  font-weight:800;
+  line-height:1;
+  transform-origin:center;
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-reduce-motion="true"]) .site-header::after {
+    transition:opacity 170ms ease-out;
+  }
+  :root:not([data-reduce-motion="true"]) .top-nav::after {
+    transition:opacity 140ms ease-out,transform 205ms cubic-bezier(.2,.72,.24,1);
+  }
+
+  :root:not([data-reduce-motion="true"]) dialog:is(#search-dialog,#preferences-dialog,#records-dialog)[open] {
+    animation:ui-dialog-enter 175ms cubic-bezier(.2,.72,.24,1) both;
+  }
+  :root:not([data-reduce-motion="true"]) dialog:is(#search-dialog,#preferences-dialog,#records-dialog)[open]::backdrop {
+    animation:ui-backdrop-enter 150ms ease-out both;
+  }
+
+  :root:not([data-reduce-motion="true"]) :where(.btn,.utility,.settings-trigger) {
+    transition:transform 115ms cubic-bezier(.2,.72,.24,1);
+  }
+  :root:not([data-reduce-motion="true"]) :where(.btn,.utility,.settings-trigger):not(:disabled,[aria-disabled="true"]):active {
+    transform:scale(.975);
+  }
+  :root:not([data-reduce-motion="true"]) :is(.course-arrow,.home-study-routes a > span:last-child,.home-text-link > span,#browse-courses > span) {
+    transition:transform 160ms cubic-bezier(.2,.72,.24,1);
+  }
+  :root:not([data-reduce-motion="true"]) :is(.course-card:focus-visible .course-arrow,.home-study-routes a:focus-visible > span:last-child,.home-text-link:focus-visible > span) {
+    transform:translateX(3px);
+  }
+  :root:not([data-reduce-motion="true"]) #browse-courses:focus-visible > span {transform:translateY(2px);}
+}
+
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  :root:not([data-reduce-motion="true"]) :is(.course-card:hover .course-arrow,.home-study-routes a:hover > span:last-child,.home-text-link:hover > span) {
+    transform:translateX(3px);
+  }
+  :root:not([data-reduce-motion="true"]) #browse-courses:hover > span {transform:translateY(2px);}
+}
+
+@keyframes ui-dialog-enter {
+  from {opacity:.68;transform:translateY(6px) scale(.987);}
+  to {opacity:1;transform:none;}
+}
+@keyframes ui-backdrop-enter {
+  from {opacity:0;}
+  to {opacity:1;}
+}

@@ -1157,7 +1157,8 @@ function questionFeedback(question, chosen) {
   const cleared = correct && !route[2] && !inRandomPractice() && practiceFilter.scope === "wrong";
   const moreWrong = cleared && course.practice.some(matchesPracticeFilters);
   return `<div class="feedback ${correct ? "good" : "bad"}" tabindex="-1">
-    <strong>${cleared ? "✓ 答對了，已從待回練的錯題移除" : correct ? "✓ 答對了" : `答錯了 · 正確答案 ${labels[index]}`}</strong>
+    <strong><span class="ui-practice-mark" aria-hidden="true">${correct ? "✓" : "×"}</span>
+      <span>${cleared ? "答對了，已從待回練的錯題移除" : correct ? "答對了" : `答錯了 · 正確答案 ${labels[index]}`}</span></strong>
     <ul>${question.options.map((option, i) => `<li><b>${labels[i]} ${option.correct ? "正確" : "不適用"}。</b> ${esc(option.explanation)}</li>`).join("")}</ul>
     ${correct ? `<div class="feedback-actions">
       <a href="${lessonHref(question.page)}">回教材 p.${question.page}</a>
@@ -1697,7 +1698,8 @@ function handlePracticeAnswer(control, action, id) {
   const feedback = replacement.querySelector(".feedback");
   if (feedback) {
     feedback.focus({ preventScroll: true });
-    StudyMotion.enter(feedback,6);
+    StudyMotion.enter(feedback,0);
+    if (action === "check") StudyUiMotion.answer(feedback);
     if (newlyCorrect) celebrate(replacement.querySelector(".option.is-correct"), feedback);
   } else {
     replacement.querySelector("input").focus({ preventScroll: true });

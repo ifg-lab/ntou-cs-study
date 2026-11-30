@@ -229,7 +229,10 @@ const StudySite = (() => {
     pendingLessonExam = origin;
   }
 
-  const catalogNavigation = current => `<a href="#courses">課程目錄</a><a href="#past-exams" ${current === "past-exams" ? 'aria-current="page"' : ""}>考古題</a><a href="#past-exams/mock" ${current === "mock" ? 'aria-current="page"' : ""}>模擬小考</a>${current === "home" ? '<a href="#updates">更新日誌</a>' : ""}`;
+  const catalogNavigation = (current, section) => `<a href="#courses"${section === "courses" ? ' aria-current="location"' : ""}>課程目錄</a>
+    <a href="#past-exams"${current === "past-exams" ? ' aria-current="page"' : ""}>考古題</a>
+    <a href="#past-exams/mock"${current === "mock" ? ' aria-current="page"' : ""}>模擬小考</a>
+    ${current === "home" ? `<a href="#updates"${section === "updates" ? ' aria-current="location"' : ""}>更新日誌</a>` : ""}`;
 
   function findReview(courseId, type, id) {
     return saved[courseId]?.review.find(item => item.type === type && item.id === id);
@@ -653,8 +656,11 @@ const StudySite = (() => {
           await loadResource("assets/past-exams.js?v=reading-layout");
         }
         const origin = history.state?.examFromLesson;
-        if (revision === routing) StudyPastExams.show(content, examSegments, examLecture,
-          origin?.destination === location.hash ? origin : undefined);
+        if (revision === routing) {
+          StudyPastExams.show(content, examSegments, examLecture,
+            origin?.destination === location.hash ? origin : undefined);
+          if (move && !/^\d+$/.test(questionView ?? "")) StudyUiMotion.page(pastExams);
+        }
       } catch (error) {
         if (revision !== routing) return;
         content.innerHTML = '<div class="site-message"><p role="status">考古題載入失敗。</p><button class="btn secondary" type="button">重試</button></div>';
@@ -679,6 +685,7 @@ const StudySite = (() => {
       if (move) {
         review.querySelector("h1").focus({ preventScroll: true });
         window.scrollTo(0, 0);
+        StudyUiMotion.page(review);
       }
       return;
     }
@@ -690,7 +697,7 @@ const StudySite = (() => {
       home.hidden = false;
       document.documentElement.dataset.view = "home";
       document.title = "海洋大學計算機概論｜課程複習站";
-      topNav.innerHTML = catalogNavigation("home");
+      topNav.innerHTML = catalogNavigation("home", id);
       paintHomeCourses();
       if (id === "courses" || id === "updates" || (id === "home-progress" && !homeProgress.hidden)) {
         const heading = document.getElementById(`${id}-title`);
@@ -725,7 +732,7 @@ const StudySite = (() => {
           loadResource("assets/slide-text.js?v=source-tables"), loadResource("assets/concept-checks.js?v=1"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=programming-languages"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=reading-layout")),
+        ]).then(() => loadResource("assets/lecture.js?v=ui-motion")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;
