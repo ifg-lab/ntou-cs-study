@@ -15,8 +15,8 @@ const StudyActivities = (() => {
   function activityGuide(activity) {
     const guide = studyActivityGuides[activity.concept];
     if (!activity.starter) return guide;
-    const [task, observation] = activity.starter;
-    return { ...guide, task, observation };
+    const [task, observation, check = guide?.check] = activity.starter;
+    return { ...guide, task, observation, check };
   }
 
   function indexCards(activities, course, linkFor, query = "") {

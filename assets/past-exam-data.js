@@ -254,12 +254,12 @@ const studyPastExams = [
 6:37|Binary-search trace|Trace a binary search for Oliver in a sorted list of names. Record the surviving interval at each step.|先固定區間慣例，例如閉區間。比較中點後，排除不可能的一半並更新界線；每一步記錄剩下的索引或姓名範圍。
 |Josephus circle|Number 100 people in a circle. Starting at 1, repeatedly remove every second person. Which starting label survives?|J(n,2)=2(n−2^⌊log₂n⌋)+1，所以 J(100,2)=73。用程式模擬時，刪除後的索引已指向下一位，記得取模。
 6:45|Minimum spanning tree|Find a minimum spanning tree for the weighted graph in the paper.|Kruskal 從小到大挑選邊，略過會成環的邊，連通後應有 V−1 條。也可用 Prim 從一點擴張。
-6:28,7|While and do–while loops|Compare pre-test and post-test loops.|while 先檢查條件，可能一次也不做；do–while 先執行一次，再檢查是否繼續。
-7|Compiler stages|Describe what a lexer, parser and code generator produce.|Lexer 把字元分成 token；parser 依文法建立語法結構；code generator 把中間表示轉成目標程式碼。
-7|Cross-compilation|Explain what cross-compiling means.|編譯器執行的平台和輸出的程式所要執行的平台不同，例如在 x86 電腦上產生給 ARM 裝置執行的程式。
-8|Row-major array layout|Use row-major order to relate an index into a flat integer sequence to a position in a C two-dimensional array.|每列有 c 個元素時，索引 k 對應第 ⌊k/c⌋ 列和第 k mod c 欄。實際作答仍需依題目的陣列尺寸與初始化方式。
-7|Context-free grammar parse tree|Use the supplied context-free grammar to parse x * y + x * z.|以加法作外層 Expression，左右各是乘法 Term；x、y、z 落在對應的 Factor。依原文法的遞迴方向展開各分支。
-7,5:88|Is HTML a programming language?|Explain how HTML is used and what it can express by itself.|HTML 標記內容的結構和語意。可以用 HTML 描述連結、資料表和表單，程式控制流程及一般運算通常由其他語言提供。
+6:28,7:17|While and do–while loops|Compare pre-test and post-test loops.|while 先檢查條件，可能一次也不做；do–while 先執行一次，再檢查是否繼續。
+7:28|Compiler stages|Describe what a lexer, parser and code generator produce.|Lexer 把字元分成 token；parser 依文法建立語法結構；code generator 把中間表示轉成目標程式碼。
+7:32|Cross-compilation|Explain what cross-compiling means.|編譯器執行的平台和輸出的程式所要執行的平台不同，例如在 x86 電腦上產生給 ARM 裝置執行的程式。
+7:12|Row-major array layout|Use row-major order to relate an index into a flat integer sequence to a position in a C two-dimensional array.|每列有 c 個元素時，索引 k 對應第 ⌊k/c⌋ 列和第 k mod c 欄。實際作答仍需依題目的陣列尺寸與初始化方式。
+7:64|Context-free grammar parse tree|Use the supplied context-free grammar to parse x * y + x * z.|以加法作外層 Expression，左右各是乘法 Term；x、y、z 落在對應的 Factor。依原文法的遞迴方向展開各分支。
+7:7,5:88|Is HTML a programming language?|Explain how HTML is used and what it can express by itself.|HTML 標記內容的結構和語意。可以用 HTML 描述連結、資料表和表單，程式控制流程及一般運算通常由其他語言提供。
 |Minimum number of tests|Identify one poisoned bottle among 1000 using a single round of independent binary outcomes.|每個案例可以用結果位元唯一識別，需最小 k 滿足 2ᵏ≥1000，所以 k=10。按瓶號的二進位編號分配每組測試。
 |Course staff bonus|The bonus asked students to recall the names of the teaching assistants for that offering.|這題依該學期的課務資訊作答。|課堂專屬加分題。
 ` },
@@ -270,8 +270,8 @@ const studyPastExams = [
 4:30|Virtual memory|Explain how address translation and paging provide a virtual address space.|頁表把虛擬頁對到實體頁框，頁內偏移保留。若頁不在 RAM，缺頁處理會安排載入並更新映射。
 5:30|Ethernet contention and hidden terminals|Explain CSMA/CD and how wireless LANs mitigate hidden-terminal collisions.|半雙工共享乙太網可偵測碰撞並退避。隱藏終端是兩發送端互相聽不到但會在接收端衝突，無線網以 CSMA/CA 與可選的 RTS/CTS 降低機率。
 1:24,6:65|Maximum-search strategy|Explain when a direct maximum scan is suitable and when a sorted structure could help.|求單一最大值用線性掃描即可。若其他查詢需要有序資料、範圍查詢或頻繁插入，才依工作量評估資料結構與維護成本。
-7|Lexing, parsing and code generation|Describe the role of the three translation stages.|把字元切成 token，依文法建立語法結構，再把程式的表示轉成目標指令。
-8|Flattened C array indexing|Read positions in a C two-dimensional array using row-major order.|用索引除以欄數找列、取餘數找欄，再依初始化規則取值。此處保留題意與通用解法。
+7:28|Lexing, parsing and code generation|Describe the role of the three translation stages.|把字元切成 token，依文法建立語法結構，再把程式的表示轉成目標指令。
+7:12|Flattened C array indexing|Read positions in a C two-dimensional array using row-major order.|用索引除以欄數找列、取餘數找欄，再依初始化規則取值。此處保留題意與通用解法。
 8|Selection in a relation|Relation A(L,M,N) has rows (X,P,1), (Y,Q,7) and (Z,R,6). Relation B(X,Y) has rows (9,7) and (4,3). Select from B where X equals 9, then from A where L equals Z.|B 的結果是 (9,7)，A 的結果是 (Z,R,6)。選擇依條件篩列，保留原來的欄位。
 8,5:52|CAP theorem|Explain consistency, availability and partition tolerance, including the trade-off during a partition.|發生分區時，若仍要每個可達節點回應，部分回應可能看不到最新提交；若堅持一致性，系統可拒絕或延後某些請求。CAP 的可用性有特定定義。
 8|Hash indexing with seven buckets|Group 9, 12, 5, 2, 88, 23, 55, 72, 21, 67, 22, 7, 13 and 4 by their remainder modulo 7, using separate chaining.|0:21,7；1:22；2:9,2,23,72；3:空；4:88,67,4；5:12,5；6:55,13。用餘數決定桶，依插入順序列出同桶項目。

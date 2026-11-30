@@ -139,6 +139,8 @@ function overviewDiagram() {
           `<span style="left:${x}%;top:${y}%" data-tree-node="${value}">${value}</span>`).join("")}
       </div></div>`;
     }
+    case "lecture-07":
+      return flow([["Source","原始碼"],["Tokens","詞彙"],["Tree","語法樹"],["Code","目標碼"]]);
     default:
       return "";
   }

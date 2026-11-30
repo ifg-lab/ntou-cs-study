@@ -27,8 +27,7 @@ const studyCatalog = [
     bonusPoints: 10
   },
   {"id":"lecture-06","number":"06","title":"演算法","english":"Algorithms","pages":91,"questions":46,"activities":21,"study":true,"reading":true,"translations":"algorithm-direct-translation","examPoints":0,"bonusPoints":0},
-  pendingChapter(7, "程式語言", "Programming Languages",
-    "http://www.deepsea9.taipei/wp-content/uploads/2021/12/Lecture-7-Programming-Languages-Distribute.pdf"),
+  {"id":"lecture-07","number":"07","title":"程式語言","english":"Programming Languages","pages":97,"questions":43,"activities":12,"translations":"programming-languages","examPoints":0,"bonusPoints":0},
   pendingChapter(8, "資料抽象", "Data Abstraction",
     "http://www.deepsea9.taipei/wp-content/uploads/2024/12/Lecture-9-Data-Abstratction-Distribute.pdf")
 ].map(entry => {

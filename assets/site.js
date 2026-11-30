@@ -130,7 +130,7 @@ const StudySite = (() => {
     if (!record(courses)) return courses;
     const review = id => Array.isArray(courses[id]?.review) ? courses[id].review : [];
     const programming = new Set(["2025-quiz3/5", "2025-quiz3/6", "2025-quiz3/7",
-      "2025-quiz3/9", "2025-quiz3/10", "2025-final/5"]);
+      "2025-quiz3/8", "2025-quiz3/9", "2025-quiz3/10", "2025-final/5", "2025-final/6"]);
     const isProgramming = item => item?.type === "exam" && typeof item.id === "string" &&
       programming.has(item.id.split("/").slice(0, 2).join("/"));
     const current = review("lecture-08");
@@ -463,7 +463,7 @@ const StudySite = (() => {
 
   async function loadExamSources() {
     await Promise.all([
-      loadResource("assets/past-exam-data.js?v=quiz3-2026"),
+      loadResource("assets/past-exam-data.js?v=programming-languages"),
       loadResource("assets/exam-transcripts.js?v=2"),
       loadResource("assets/midterm-2026.js?v=answer-conditions")
     ]);
@@ -475,14 +475,15 @@ const StudySite = (() => {
     return StudySlideInk;
   }
 
-  const courseDataVersions = { "lecture-02": "answer-conditions", "lecture-05": "packet-lab", "lecture-06": "algorithm-practice" };
+  const courseDataVersions = { "lecture-02": "answer-conditions", "lecture-05": "packet-lab", "lecture-06": "algorithm-practice", "lecture-07": "programming-languages" };
   const loadCourseData = entry => loadResource(`assets/${entry.id}/data.js?v=${courseDataVersions[entry.id] ?? "chapters"}`);
 
   async function loadActivities(entry) {
-    const version = entry.id === "lecture-06" ? "guided-labs" : entry.id === "lecture-05" ? "chapters" : "study-edition";
+    const version = entry.id === "lecture-07" ? "programming-languages" : entry.id === "lecture-06" ? "guided-labs" : entry.id === "lecture-05" ? "chapters" : "study-edition";
     await Promise.all([
       loadResource("assets/activity-guides.js?v=1"),
-      loadResource("assets/activities.js?v=guided-labs")
+      loadResource("assets/activities.js?v=programming-languages"),
+      entry.id === "lecture-07" && loadResource("assets/lecture-07/compiler.js?v=programming-languages")
     ]);
     await loadResource(`assets/${entry.id}/activities.js?v=${version}`);
     if (entry.id === "lecture-05") {
@@ -501,6 +502,7 @@ const StudySite = (() => {
       entry.study && loadResource(`assets/${entry.id}/study.js?v=answer-conditions`),
       !indexOnly && entry.reading && loadResource(`assets/${entry.id}/reading.js?v=source-audit`),
       !indexOnly && entry.translations && loadResource(`assets/${entry.id}/translations.js?v=${entry.translations}`),
+      !indexOnly && entry.id === "lecture-07" && loadResource("assets/lecture-07/labs.css?v=programming-languages", true),
       !indexOnly && entry.id === "lecture-06" && loadResource("assets/lecture-06/labs.css?v=guided-labs", true),
       !indexOnly && entry.id === "lecture-06" && loadResource("assets/exam-figures.js?v=quiz3-2026"),
       entry.activities && loadActivities(entry)
@@ -696,9 +698,9 @@ const StudySite = (() => {
         Promise.all([
           loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=inline-ink")),
           loadResource("assets/slide-text.js?v=source-tables"), loadResource("assets/concept-checks.js?v=1"),
-          loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=quick-note"),
+          loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=programming-languages"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=random-practice-all")),
+        ]).then(() => loadResource("assets/lecture.js?v=programming-languages")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;

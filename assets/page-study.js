@@ -289,7 +289,9 @@ const StudyPageTools = (() => {
         const data = await response.json();
         if (pending !== request || activeDialog !== dialog) return;
         if (!response.ok) {
-          status.textContent = errors[data.error] ?? errors.unavailable;
+          status.textContent = data.error === "invalid_range"
+            ? "這個範圍的 AI 教材尚待同步。可以先看逐頁詳解或做本章選擇練習。"
+            : errors[data.error] ?? errors.unavailable;
           return;
         }
         status.textContent = "";
