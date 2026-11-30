@@ -1939,6 +1939,7 @@ const puzzles = [traversal,prefixQuery,differenceArray,chain,river,coins];
 const activity = ({page,concept,title,intro},scene)=>({page,concept,title,intro,scene,starter:starterGuides[concept]});
 StudyActivities.register("lecture-06",[
   StudyBinaryCounterexample,
+  StudyBfsPractice,
   ...labs.map(lab=>activity(lab,{render:()=>renderLab(lab),bind:element=>bindLab(element,lab)})),
   ...puzzles.map(puzzle=>activity(puzzle,{render:()=>renderPuzzle(puzzle),bind:element=>bindPuzzle(element,puzzle)}))
 ]);

@@ -80,7 +80,7 @@ const glossary = {
 
 const concepts = {
   paradigms: "程式設計典範", types: "型別與聚合資料",
-  "array-layout": "列優先陣列定位", "loop-control": "迴圈控制",
+  "array-layout": "列優先陣列定位", "loop-control": "迴圈控制", "pseudocode-cpp": "從虛擬碼寫成 C++",
   "parameter-passing": "傳值與傳參考", "call-stack":"函式呼叫堆疊", "hand-output":"手算程式輸出", "compiler-pipeline": "編譯器工作台", "debug-challenge": "編譯除錯挑戰",
   "build-linking": "跨平台建置與連結", "virtual-machine": "直譯與 JIT",
   "cfg-tree": "運算式的文法推導", "cfg-challenge": "自己畫語法樹", "cfg-exam":"語法樹原題作答", "tree-compare":"剖析樹與 AST 對照", "dangling-else": "巢狀條件的 else",
@@ -90,7 +90,7 @@ const concepts = {
 
 const activityLinks = {
   8:["loop-control"],9:["compiler-pipeline"],11:["array-layout"],12:["array-layout"],14:["loop-control"],
-  15:["dangling-else"],16:["dangling-else"],17:["loop-control"],18:["loop-control"],
+  15:["dangling-else"],16:["dangling-else"],17:["loop-control","pseudocode-cpp"],18:["loop-control"],
   22:["call-stack","parameter-passing"],23:["parameter-passing"],24:["call-stack","parameter-passing"],25:["call-stack","hand-output"],26:["call-stack","hand-output","parameter-passing"],27:["call-stack","parameter-passing"],
   29:["compiler-pipeline"],30:["build-linking","virtual-machine"],31:["build-linking"],32:["build-linking"],
   33:["virtual-machine"],34:["virtual-machine"],35:["virtual-machine"],36:["compiler-pipeline"],37:["virtual-machine"],38:["virtual-machine"],

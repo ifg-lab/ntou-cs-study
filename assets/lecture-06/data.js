@@ -158,7 +158,7 @@ const concepts = {
   "sequential-search":"循序搜尋", "insertion-sort":"插入排序", "binary-search":"二元搜尋","recursive-binary":"遞迴二元搜尋",
   "binary-counterexample":"二元搜尋反例", "mst":"Kruskal 與 Prim", "maze":"完美迷宮", "complexity":"時間與空間複雜度", "prefix-average":"前綴平均",
   "fibonacci":"費波那契遞迴樹", "growth":"漸近成長率", "invariant":"迴圈不變量", correctness:"正確性",
-  "spanning-tree":"生成樹", "grid-traversal":"網格走訪 BFS 與 DFS", "prefix-query":"前綴和與區間查詢",
+  "bfs-shortest-path":"BFS 最短路徑挑戰", "spanning-tree":"生成樹", "grid-traversal":"網格走訪 BFS 與 DFS", "prefix-query":"前綴和與區間查詢",
   "difference-updates":"差分陣列與區間加值", "two-pointers":"雙指標找兩數和",
   "max-count":"最大值操作計數", "chain-payment":"七節金鍊", "river-puzzle":"狼羊菜渡河",
   "soldier-ferry":"士兵渡河", "fake-coin":"找較輕的硬幣"
@@ -169,7 +169,7 @@ const activityLinks = {
   27:["loop-trace"],29:["loop-trace"],30:["loop-trace"],32:["insertion-sort"],
   33:["recursive-binary","fibonacci"],34:["binary-search"],35:["recursive-binary"],
   37:["binary-counterexample"],38:["recursive-binary","binary-search","binary-counterexample"],39:["recursive-binary"],40:["recursive-binary","binary-counterexample"],
-  41:["spanning-tree","grid-traversal"],43:["mst"],44:["mst"],46:["mst"],47:["mst"],48:["maze"],49:["maze"],50:["maze"],
+  41:["spanning-tree","grid-traversal","bfs-shortest-path"],43:["mst"],44:["mst"],46:["mst"],47:["mst"],48:["maze"],49:["maze"],50:["maze"],
   53:["insertion-sort","growth"],58:["growth"],59:["max-count","growth"],64:["max-count"],65:["max-count"],
   66:["max-count"],67:["max-count"],69:["max-count"],70:["growth"],71:["growth"],72:["growth"],
   73:["growth"],77:["growth"],79:["insertion-sort","growth"],80:["growth"],81:["binary-search","growth"],

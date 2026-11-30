@@ -539,10 +539,12 @@ const challenges = Chapter6Challenges.create({button,code,treeMarkup,useCases});
 const traceLabs = Chapter6TraceLabs.create({button,styledCode,treeMarkup,useCases});
 
 const treeExam = Chapter6TreeExam.create({button,code,treeMarkup});
+const pseudocodeLab = Chapter6PseudocodeLab.create({button,code,useCases});
 
 const activities = [
   ["array-layout",12,"列優先陣列定位","ARRAY · MEMORY","用 2025 原題的位移 87，猜它在哪一列，再用圖找欄。","方格裡是元素位置。最後才代入題目指定的值公式。","C 陣列資料依列優先排列，每列 20 格。可切換另一道原題或換列邊界。","87 位於 data[4][7]，原題讀出的值是 174。",arrayLayout],
   ["loop-control",19,"迴圈走到哪一步","CONTROL FLOW","先猜本體會跑幾次，再按下一步。","Count、sum 和判斷次數會各自更新。","for 依圖使用 Count 從 1 到 3。while 和 do–while 都比較初始條件為假的情況。","for 本體執行三次，判斷四次。初始條件為假時，while 零次，do–while 一次。",loopControl],
+  ["pseudocode-cpp",19,"從虛擬碼寫成 C++","PSEUDOCODE · C++","先讀循序搜尋的虛擬碼，再補上 for 的條件與更新式。","用空陣列和最後一項命中的情況，找出哪一步多做或少做一次。","完成循序搜尋、陣列加總與反向搜尋的 C++ 迴圈，然後逐步追蹤測資。","每組都會比對預期輸出與實際結果。失敗時會顯示錯在哪一組，以及對應的步驟。",pseudocodeLab],
   ["call-stack",23,"函式呼叫堆疊","CALL STACK · SCOPE","逐行追蹤 main、f 和 g，猜 ++x 修改誰的值。","注意堆疊頂端的函式，以及回傳值的目的行。切換 f 的參數寫法比較輸出。","用同一個 C++ 程式比較傳值與傳參考。g 的內層區塊還有一個同名變數。","g 先回到 f 的第 11 行，f 再回到 main 的第 16 行。兩種寫法輸出 4 15 和 5 15。",traceLabs.callStack],
   ["hand-output",23,"手算程式輸出","TRACE · WRITE THE OUTPUT","先填兩個中途的值和完整輸出，再核對作答。","看 f 的 x 是副本或別名，再追 g 在第 6 行退出內層區塊後讀到哪個 x。","三題共用同一個 C++ 程式結構，可切換初值與參數寫法。","第一個有差異的答案會對到實際行號。打開堆疊即可逐行核對。",traceLabs.handOutput],
   ["parameter-passing",25,"追蹤傳值與傳參考","CALLER · CALLEE","從 n = 5 開始，分別試 int x 和 int& x。","兩邊數字相同時，仍要看欄位代表兩份資料或同一份資料。","C++ 呼叫相同的 bump(n)，函式本體只做 ++x。","傳值結束後 n 是 5，傳參考結束後 n 是 6。",parameters],
