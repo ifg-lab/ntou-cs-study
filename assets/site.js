@@ -421,8 +421,10 @@ const StudySite = (() => {
       }
       if (stored) {
         paintStudyPlan(reviewEntries);
+        const fallback = root.querySelector("select, button") ?? root.querySelector("h2");
+        if (!fallback.matches("select, button")) fallback.tabIndex = -1;
         (root.querySelector(`[data-work-plan="${action}"][data-index="${Math.min(index, ordered.length - 1)}"]:not(:disabled)`)
-          ?? root.querySelector("select, button")).focus({ preventScroll: true });
+          ?? fallback).focus({ preventScroll: true });
       } else root.querySelector("[role=status]").textContent = "無法儲存，請檢查瀏覽器儲存空間。";
     };
   }
