@@ -582,3 +582,60 @@
 }
 @media (prefers-reduced-motion:reduce) {.c6-stack-return,.c6-stack-frame[data-motion="push"] {animation:none;}}
 :root[data-reduce-motion="true"] :is(.c6-stack-return,.c6-stack-frame[data-motion="push"]) {animation:none;}
+
+/* Exam practice in Chapters 5 and 6 */
+.ce-task {margin:0;color:var(--c6-soft);}
+.ce-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.75rem;}
+.ce-grid h4 {margin-block-end:.42rem;}
+.ce-form {display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:.55rem;}
+.ce-form > .c6-challenge-actions {grid-column:1/-1;margin-top:0;}
+[data-ce-message] {margin:0;color:var(--c6-soft);}
+.ce-code {
+  margin:0;padding:.45rem 0;list-style:none;
+  border-radius:.55rem;background:#1e1e1e;color:#e4f0f0;counter-reset:ce-lines;
+}
+.ce-code li {
+  display:flex;align-items:baseline;gap:.45rem;counter-increment:ce-lines;
+  padding:.17rem .58rem;border-inline-start:3px solid transparent;
+}
+.ce-code li::before {content:counter(ce-lines);font-size:.75rem;color:#b9c6cb;min-width:1em;}
+.ce-code li[aria-current="step"] {border-color:#81dec5;background:#23463f;}
+.ce-code code {font:.81rem/1.5 Consolas,"Cascadia Mono",monospace;overflow-wrap:anywhere;white-space:pre-wrap;}
+.ce-board {display:grid;grid-template-columns:repeat(auto-fit,minmax(3.2rem,1fr));gap:.34rem;}
+.ce-board > div {
+  display:grid;justify-items:center;align-content:start;gap:.06rem;min-width:0;
+  padding:.34rem .22rem;border:1px solid var(--c6-border);border-radius:.45rem;
+  background:var(--c6-panel);overflow-wrap:anywhere;
+}
+.ce-board small {color:var(--c6-soft);font-size:.74rem;}
+.ce-board [data-state="candidate"] {border-color:var(--c6-action);}
+.ce-board [data-state="compare"],.ce-board [data-state="answer"],[data-ce-result="counterexample"] {
+  background:var(--c6-active);border-color:var(--c6-action);color:var(--c6-active-ink);
+}
+.ce-board [data-state="lost"] {background:var(--c6-error-bg);border-color:var(--c6-error);color:var(--c6-error);}
+.ce-board [data-state="lost"] small {color:inherit;}
+.ce-board [data-state="outside"] {background:var(--c6-chip);}
+[data-ce-position] {font-size:.79rem;color:var(--c6-soft);}
+.c6-hand-inputs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem;}
+.c6-hand [data-c6-hand-code] {max-height:25rem;}
+.c6-hand [data-c6-hand-trace] > .c6-lab {margin:0;box-shadow:none;}
+.c6-hand [data-c6-hand-trace] .c6-top {padding:.8rem;}
+.c6-fixed-stack-kind {margin:.25rem 0 0;color:#b5e4cd;font-size:.85rem;}
+:is(.c6-exam-tree,.c6-challenge) a.c6-control {display:inline-flex;align-items:center;text-decoration:none;}
+.ce-select {
+  display:block;min-height:44px;max-width:100%;margin:.32rem 0;padding:.4rem .6rem;
+  border:1px solid var(--c6-border);border-radius:.45rem;background:var(--c6-panel);color:var(--c6-ink);
+}
+[data-tree-exam-choices] {margin-top:.6rem;}
+[data-tree-exam-progress] {margin-top:.6rem;}
+.c6-exam-checks {margin:.55rem 0;padding:0;list-style:none;display:grid;gap:.4rem;}
+.c6-exam-checks p {margin:.25rem 0 0;}
+.c6-exam-tree [data-tree-exam-report] h4 {scroll-margin-block-start:9rem;}
+@media(max-width:700px) {
+  .ce-grid,.c6-hand-inputs {grid-template-columns:minmax(0,1fr);}
+  .ce-form {grid-template-columns:minmax(0,2fr) minmax(0,1fr);}
+  .c6-hand [data-c6-hand-code] {max-height:16rem;}
+}
+@media(max-width:360px) {
+  .ce-form {grid-template-columns:minmax(0,1fr);}
+}

@@ -1,9 +1,18 @@
 "use strict";
 
-const Chapter6Review = (() => {
+const StudyQuickReview = (() => {
   const {escape:esc} = StudySite;
-  const storageKey = "ntou-c6-quick-review-v1";
-  const topics = [
+  const algorithmTopics = [
+    {title:"二元搜尋",minutes:4,ids:[20,22],skills:["判斷搜尋條件","追蹤中點比較"],activity:"binary-counterexample",action:"回二元搜尋反例",
+      task:"先確認排序條件，再依題目指定的中點取法，逐輪列出新的候選範圍。"},
+    {title:"排序與複雜度",minutes:4,ids:[17,41],skills:["追蹤元素右移","判斷最壞情況"],activity:"insertion-sort",action:"回插入排序實驗",
+      task:"追蹤 key 插入之前有哪些項目右移。再判斷哪種輸入移動最多。"},
+    {title:"BFS／DFS",minutes:3,ids:[47,48],skills:["追蹤 BFS 分層","追蹤 DFS 分支"],activity:"grid-traversal",action:"回 BFS／DFS 實驗",
+      task:"每題都從 A 開始。注意加入下一層的時機，以及 DFS 先沿一個分支走到底的順序。"},
+    {title:"最小生成樹",minutes:4,ids:[27,28],skills:["計算最小總權重","判斷哪條邊會成環"],activity:"mst",action:"回最小生成樹實驗",
+      task:"依權重考慮每條邊，遇到會形成環的邊就跳過。"}
+  ];
+  const languageTopics = [
     {title:"編譯除錯",minutes:4,ids:[24,31],activity:"debug-challenge",action:"回編譯除錯挑戰",
       task:"先判斷 token 有沒有組成合法的式子，再查名稱是否有宣告。"},
     {title:"語法樹",minutes:4,ids:[27,25],activity:"tree-compare",action:"回剖析樹與 AST 對照",
@@ -13,16 +22,19 @@ const Chapter6Review = (() => {
     {title:"參數傳遞",minutes:4,ids:[11,12],activity:"call-stack",action:"回函式呼叫堆疊",
       task:"想一想形參改值後，呼叫端會看到什麼。"}
   ];
-  const resultIndex = topics.length;
-  const render = () => `<section class="c6-lab c6-sprint" aria-labelledby="c6-sprint-title">
-    <div class="c6-top"><div><span class="c6-eyebrow">CHAPTER 6</span><h1 id="c6-sprint-title">考前 15 分鐘</h1></div>
-      <a class="c6-control c6-review-back" href="#chapter-06/overview">回課程總覽</a></div>
+  const render = course => `<section class="c6-lab c6-sprint" aria-labelledby="c6-sprint-title">
+    <div class="c6-top"><div><span class="c6-eyebrow">${esc(course.label)}</span><h1 id="c6-sprint-title">考前 15 分鐘</h1></div>
+      <a class="c6-control c6-review-back" href="${StudySite.courseLink(course.id,"overview")}">回課程總覽</a></div>
     <div class="c6-challenge-body">
       <p class="c6-sprint-intro">四站共八題。按建議時間練習，最後按觀念回練。已核對的答案會存到這台裝置。</p>
       <nav aria-label="複習站點" class="c6-sprint-tabs"></nav>
       <div data-c6-sprint-view></div>
     </div></section>`;
   function bind(container,course,activityUrl) {
+    const algorithm = course.id==="lecture-06";
+    const topics = algorithm ? algorithmTopics : languageTopics;
+    const resultIndex = topics.length;
+    const storageKey = algorithm ? "ntou-c5-quick-review-v1" : "ntou-c6-quick-review-v1";
     const lab = container.querySelector(".c6-sprint");
     const tabs = lab.querySelector(".c6-sprint-tabs");
     const view = lab.querySelector("[data-c6-sprint-view]");
@@ -86,8 +98,10 @@ const Chapter6Review = (() => {
         <div class="c6-sprint-results">${stations.map((station,index)=>{
           const {answered,correct,total} = status(station);
           const passed = correct===total;
+          const focus = station.skills?.filter((_,q)=>!station.items[q].options[round.answers[station.items[q].id]]?.correct);
           return `<article class="c6-challenge-block" data-sprint-result="${passed ? "mastered" : "review"}">
             <h3>${esc(station.title)}</h3><p><strong>${passed ? "已掌握" : "需要重練"}</strong> · ${correct} / ${total} 題答對${answered<total ? " · "+(total-answered)+" 題未答" : ""}</p>
+            ${focus?.length ? `<p>回練重點 · ${esc(focus.join("、"))}</p>` : ""}
             <div class="c6-challenge-actions">${link(station)}<button type="button" class="c6-control" data-c6-station="${index}">回這一站</button></div>
           </article>`;
         }).join("")}</div>

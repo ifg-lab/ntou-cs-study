@@ -3,7 +3,7 @@
 const Chapter6TraceLabs = (() => {
   const {escape:esc} = StudySite;
   const stackCases = [["value","f 使用 int x · 傳值"],["reference","f 使用 int& x · 傳參考"]];
-  const sourceLines = kind => [
+  const sourceLines = (kind,initial=4) => [
     "#include <iostream>",
     "int g(int x) {",
     "    {",
@@ -18,13 +18,16 @@ const Chapter6TraceLabs = (() => {
     "    return value + x;",
     "}",
     "int main() {",
-    "    int x = 4;",
+    "    int x = "+initial+";",
     "    int answer = f(x);",
     "    std::cout << x << ' ' << answer;",
     "}"
   ];
 
-  function traceCalls(kind) {
+  const listingMarkup=(source,style)=>source.map((line,index)=>
+    `<div class="c6-stack-line"><span aria-hidden="true">${index+1}</span><code>${style(line)}</code></div>`).join("");
+
+  function traceCalls(kind,initial=4) {
     const frames = [];
     const states = [];
     const reference = kind==="reference";
@@ -36,9 +39,9 @@ const Chapter6TraceLabs = (() => {
     const main = {name:"main",returnLine:0,variables:[]};
     frames.push(main);
     step(14,"進入 main","main 的框架先進入堆疊。暫時還沒有區域變數。",{motion:"push"});
-    let mainX = 4;
+    let mainX = initial;
     main.variables.push(["x",mainX,"區域變數"]);
-    step(15,"建立 main 的 x","main 的 x 初始值是 4。");
+    step(15,"建立 main 的 x","main 的 x 初始值是 "+initial+"。");
     step(16,"準備呼叫 f","先讀 main 的 x，呼叫式會等待 f 的回傳值。");
     let fValue = mainX;
     const param = () => ["x",reference ? mainX : fValue,reference ? "main.x 的別名" : "參數副本"];
@@ -46,13 +49,13 @@ const Chapter6TraceLabs = (() => {
     frames.push(f);
     step(9,"推入 f 的框架",reference ? "f 的 x 是 main.x 的別名。這兩個名稱指向同一份資料。" :
       "f 的 x 複製了 main.x 的值。兩個框架各有自己的 x。",{motion:"push",quiz:[
-      "下一行 ++x 執行後，main.x 會是多少？",["4","5"],Number(reference),
-      reference ? "f 經由別名寫到 main.x。" : "f 的 x 是副本，main.x 維持 4。"
+      "下一行 ++x 執行後，main.x 會是多少？",[String(initial),String(initial+1)],Number(reference),
+      reference ? "f 經由別名寫到 main.x。" : "f 的 x 是副本，main.x 維持 "+initial+"。"
     ]});
     if (reference) main.variables[0][1] = ++mainX;
     else fValue++;
     f.variables = [param()];
-    step(10,"執行 f 裡的 ++x",reference ? "f.x 和 main.x 都顯示 5，代表同一份資料。":"f.x 變成 5。main.x 留在 4。");
+    step(10,"執行 f 裡的 ++x",reference ? "f.x 和 main.x 都顯示 "+mainX+"，代表同一份資料。":"f.x 變成 "+fValue+"。main.x 留在 "+mainX+"。");
     step(11,"準備呼叫 g","f 的第 11 行等著接 g 的答案。");
     const g = {name:"g",returnLine:11,variables:[["x",param()[1],"參數副本"]]};
     frames.push(g);
@@ -64,17 +67,17 @@ const Chapter6TraceLabs = (() => {
       "目前位置在內層區塊。這個 x 最靠近使用它的地方。"
     ]});
     g.variables[1][1] = ++inner;
-    step(5,"只修改內層 x","內層 x 變成 10。g 的參數 x 仍是 5。");
+    step(5,"只修改內層 x","內層 x 變成 "+inner+"。g 的參數 x 仍是 "+g.variables[0][1]+"。");
     g.variables.pop();
     step(6,"離開內層區塊","區塊的 x 離開作用域。後續的 x 會解析成 g 的參數。",{motion:"pop"});
     const gResult = g.variables[0][1] * 2;
-    step(7,"計算 g 的回傳值","g 的第 7 行讀到參數 x = 5，算出 10。",{quiz:[
+    step(7,"計算 g 的回傳值","g 的第 7 行讀到參數 x = "+g.variables[0][1]+"，算出 "+gResult+"。",{quiz:[
       "g 回傳後，哪一行接到這個值？",["g 的第 6 行","f 的第 11 行","main 的第 17 行"],1,
       "目前等待 g 的是 f 的第 11 行。main 還在等 f。"
     ]});
     frames.pop();
     f.variables.push(["value",gResult,"g 的回傳值"]);
-    step(11,"回到 f 的呼叫處","g 的框架已退出。f 的第 11 行收到 10，完成 value 的初始化。",{motion:"pop",handoff:["g","f",gResult,11]});
+    step(11,"回到 f 的呼叫處","g 的框架已退出。f 的第 11 行收到 "+gResult+"，完成 value 的初始化。",{motion:"pop",handoff:["g","f",gResult,11]});
     const fResult = gResult+param()[1];
     step(12,"計算 f 的回傳值","f 的 value 加自己的 x，得到 "+fResult+"。");
     frames.pop();
@@ -109,9 +112,9 @@ const Chapter6TraceLabs = (() => {
       <div><span class="c6-eyebrow">${esc(activity.category)}</span><h3>${esc(activity.title)}</h3></div>
       <label class="c6-select">${label}<select>${useCases(options)}</select></label></div>`;
     const callStack = {
-      render(activity) {
+      render(activity,{fixed}={}) {
         return `<div class="c6-lab c6-trace-lab" data-c6-stack>
-          ${heading(activity,"參數寫法",stackCases)}
+          ${fixed ? `<div class="c6-top"><div><h3>${esc(activity.title)}</h3><p class="c6-fixed-stack-kind">${esc(stackCases.find(([id])=>id===fixed)[1])}</p></div></div>` : heading(activity,"參數寫法",stackCases)}
           <div class="c6-challenge-body">
             <div class="c6-stack-controls"><span data-c6-stack-position role="status"></span><div>
               ${button("← 上一步","stack-back")}${button("下一步 →","stack-next","c6-primary")}${button("重跑","stack-reset")}
@@ -124,7 +127,7 @@ const Chapter6TraceLabs = (() => {
             <div data-c6-stack-quiz></div>
           </div></div>`;
       },
-      bind(element) {
+      bind(element,{initial=4,opening=0,fixed}={}) {
         const lab = element.querySelector("[data-c6-stack]");
         const select = lab.querySelector("select");
         const position = lab.querySelector("[data-c6-stack-position]");
@@ -164,15 +167,15 @@ const Chapter6TraceLabs = (() => {
           back.disabled = index===0;
           next.disabled = index===states.length-1;
         }
-        function reset() {
-          index = 0;
+        function reset(start=0) {
+          index = start;
           selections.clear();
-          states = traceCalls(select.value);
-          listing.innerHTML = sourceLines(select.value).map((line,index)=>
-            `<div class="c6-stack-line"><span aria-hidden="true">${index+1}</span><code>${styledCode(line)}</code></div>`).join("");
+          const kind=fixed ?? select.value;
+          states = traceCalls(kind,initial);
+          listing.innerHTML = listingMarkup(sourceLines(kind,initial),styledCode);
           paint();
         }
-        select.addEventListener("change",reset);
+        select?.addEventListener("change",()=>reset());
         lab.addEventListener("click",event=>{
           const control = event.target.closest("button");
           if (!control || !lab.contains(control)) return;
@@ -187,6 +190,95 @@ const Chapter6TraceLabs = (() => {
             paint();
             if (control.disabled) (c6Action==="stack-back" ? next : back).focus({preventScroll:true});
           }
+        });
+        reset(opening);
+      }
+    };
+
+    const outputCases = [
+      ["value","傳值 · 初值 6",6,"value"],
+      ["reference","傳參考 · 初值 2",2,"reference"],
+      ["negative","帶負數的傳參考", -4,"reference"]
+    ];
+    const handOutput = {
+      render(activity) {
+        return `<div class="c6-lab c6-hand" data-c6-hand>
+          ${heading(activity,"題目",outputCases)}
+          <div class="c6-challenge-body">
+            <p class="ce-task">先手算程式輸出和兩個中途的值。交卷後可以從第一個錯誤回去核對堆疊。</p>
+            <div class="c6-stack-listing" data-c6-hand-code tabindex="0" aria-label="含行號的題目程式碼"></div>
+            <form data-c6-hand-form class="c6-challenge-block">
+              <div class="c6-hand-inputs">
+                <label>第 6 行結束後，g 的參數 x<input name="g" class="c6-repair-input" required maxlength="14"></label>
+                <label>第 11 行完成後，f 的 value<input name="value" class="c6-repair-input" required maxlength="14"></label>
+                <label>第 17 行的完整輸出<input name="output" class="c6-repair-input" required maxlength="30" placeholder="兩個整數，用空格隔開"></label>
+              </div>
+              <div class="c6-challenge-actions"><button type="submit" class="c6-control c6-primary">核對我的作答</button></div>
+            </form>
+            <div data-c6-hand-report role="status"></div>
+            <div data-c6-hand-trace hidden></div>
+          </div></div>`;
+      },
+      bind(element) {
+        const lab=element.querySelector("[data-c6-hand]");
+        const form=lab.querySelector("form");
+        const select=lab.querySelector("select");
+        const report=lab.querySelector("[data-c6-hand-report]");
+        const trace=lab.querySelector("[data-c6-hand-trace]");
+        let opening;
+        const getCase=()=>outputCases.find(([id])=>id===select.value);
+        function clearReview() {
+          opening=undefined;
+          report.replaceChildren();
+          trace.hidden=true;
+          trace.replaceChildren();
+        }
+        function reset() {
+          const [,,initial,kind]=getCase();
+          form.reset();
+          clearReview();
+          lab.querySelector("[data-c6-hand-code]").innerHTML = listingMarkup(sourceLines(kind,initial),styledCode);
+        }
+        select.addEventListener("change",reset);
+        form.addEventListener("input",clearReview);
+        form.addEventListener("submit",event=>{
+          event.preventDefault();
+          const [,,initial,kind]=getCase();
+          const states=traceCalls(kind,initial);
+          const rowAt=line=>states.findIndex(state=>state.line===line &&
+            (line!==11 || state.handoff));
+          const end=states.at(-2).frames[0].variables;
+          const sections=[
+            ["g",rowAt(6),states[rowAt(6)].frames.at(-1).variables[0][1],"g 的參數 x"],
+            ["value",rowAt(11),states[rowAt(11)].handoff[2],"f 的 value"],
+            ["output",rowAt(17),end.map(([,value])=>value).join(" "),"完整輸出"]
+          ];
+          const answerPattern=/^[+-]?\d+$/;
+          const responses=sections.map(([field])=>form.elements[field].value.trim().split(/\s+/));
+          if (responses.some((parts,index)=>parts.length!==(index===2 ? 2 : 1) ||
+            parts.some(part=>!answerPattern.test(part) || !Number.isSafeInteger(Number(part))))) {
+            report.innerHTML='<p class="c6-challenge-feedback" data-feedback="retry">請填整數。最後一格要填兩個以空格分開的整數。</p>';
+            return;
+          }
+          const first=sections.findIndex((row,i)=>responses[i].map(Number).join(" ")!==String(row[2]));
+          opening=first<0 ? 0 : sections[first][1];
+          const detail=first<0 ? "三處都答對了。第 17 行會輸出 "+sections[2][2]+"。" :
+            "先重看第 "+states[opening].line+" 行。"+sections[first][3]+"應為 "+sections[first][2]+"。"+states[opening].detail;
+          trace.hidden=true;
+          trace.replaceChildren();
+          report.innerHTML=`<p class="c6-challenge-feedback" data-feedback="${first<0 ? "pass" : "retry"}">${esc(detail)}</p>
+            <div class="c6-challenge-actions">${button(first<0 ? "看完整堆疊" : "從這一步看堆疊","hand-trace",true)}</div>`;
+        });
+        report.addEventListener("click",event=>{
+          if (!event.target.closest('[data-c6-action="hand-trace"]') || opening===undefined) return;
+          const [,,initial,kind]=getCase();
+          trace.innerHTML=callStack.render({title:"呼叫堆疊核對",category:"CALL STACK"},{fixed:kind});
+          trace.hidden=false;
+          callStack.bind(trace,{initial,opening,fixed:kind});
+          const title=trace.querySelector("h3");
+          title.tabIndex=-1;
+          title.focus({preventScroll:true});
+          trace.scrollIntoView({block:"center"});
         });
         reset();
       }
@@ -268,7 +360,7 @@ const Chapter6TraceLabs = (() => {
         reset();
       }
     };
-    return {callStack,compare};
+    return {callStack,compare,handOutput};
   }
   return {create};
 })();

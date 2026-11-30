@@ -857,8 +857,10 @@ function bindForwarding() {
   showStage(0);
 }
 
+const hasQuickReview = () => ["lecture-06","lecture-07"].includes(course.id);
+
 function reviewSprintEntry() {
-  return course.id === "lecture-07" ? `<aside class="review-entry"><div><strong>考前 15 分鐘</strong>
+  return hasQuickReview() ? `<aside class="review-entry"><div><strong>考前 15 分鐘</strong>
     <p>練四個考點，做完就知道要回練哪一個。</p></div>${link(href("review-sprint"), "開始複習")}</aside>` : "";
 }
 
@@ -2027,7 +2029,7 @@ function render(move = true, previousPage, examReturn) {
   StudyPageTools.close();
   paintNavigation();
   const [section, , pageText, activityKey] = route;
-  const views = { overview, learn, activities: activityIndex, templates, terms: glossary, practice, exam: examView, "review-sprint": () => Chapter6Review.render(), guide, forwarding };
+  const views = { overview, learn, activities: activityIndex, templates, terms: glossary, practice, exam: examView, "review-sprint": () => StudyQuickReview.render(course), guide, forwarding };
   main.dataset.section = section;
   main.innerHTML = views[section]();
   let activityTarget;
@@ -2078,7 +2080,7 @@ function render(move = true, previousPage, examReturn) {
   if (section === "terms") bindGlossary();
   if (section === "templates") Lecture06Templates.bind(main);
   if (section === "guide") bindGuide();
-  if (section === "review-sprint") Chapter6Review.bind(main, course, concept => activityHref(lookupActivity(concept)));
+  if (section === "review-sprint") StudyQuickReview.bind(main, course, concept => activityHref(lookupActivity(concept)));
   if (section === "forwarding") bindForwarding();
   if (section === "practice" && !route[2]) bindPractice();
   if (section === "exam" && progress.exam) {
@@ -2134,7 +2136,7 @@ function show(nextCourse, segments, move, nextStudy, trackReading = true, examRe
     && (section !== "activities" || courseActivities().length)
     && (section !== "templates" || hasTemplates())
     && (section !== "guide" || study?.guide?.length)
-    && (section !== "review-sprint" || course.id === "lecture-07")
+    && (section !== "review-sprint" || hasQuickReview())
     && (section !== "forwarding" || study?.forwarding?.length);
   route = [validSection ? section : "overview", unitId, pageText];
   if (route[0] === "learn") {

@@ -378,6 +378,7 @@ const Chapter6Challenges = (() => {
           ${heading(activity,"derive",expressions)}
           <div class="c6-challenge-body">
             <div class="c6-challenge-brief">
+              <div class="c6-challenge-actions"><a class="c6-control c6-practice-link" href="#chapter-06/learn/grammar/64/cfg-exam">原題作答模式 →</a></div>
               <p><strong>目標字串</strong></p>
               <div class="c6-target-tokens" data-c6-target aria-label="目標字串"></div>
               <p>底線和框線標出目前節點要處理的範圍。每次從最左邊尚未展開的節點繼續。</p>
@@ -526,5 +527,5 @@ const Chapter6Challenges = (() => {
     return {diagnose,derive};
   }
 
-  return {create,expressions,parseDerivation};
+  return {create,grammar,expressions,parseDerivation};
 })();

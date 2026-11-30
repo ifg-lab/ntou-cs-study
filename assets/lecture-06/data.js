@@ -156,7 +156,7 @@ while 的正確性圖|Loop invariant;Precondition;Postcondition|迴圈入口先�
 const concepts = {
   fundamentals:"演算法的規格", notation:"虛擬碼與流程", discovery:"發現解法", "loop-trace":"迴圈追蹤",
   "sequential-search":"循序搜尋", "insertion-sort":"插入排序", "binary-search":"二元搜尋","recursive-binary":"遞迴二元搜尋",
-  "mst":"Kruskal 與 Prim", "maze":"完美迷宮", "complexity":"時間與空間複雜度", "prefix-average":"前綴平均",
+  "binary-counterexample":"二元搜尋反例", "mst":"Kruskal 與 Prim", "maze":"完美迷宮", "complexity":"時間與空間複雜度", "prefix-average":"前綴平均",
   "fibonacci":"費波那契遞迴樹", "growth":"漸近成長率", "invariant":"迴圈不變量", correctness:"正確性",
   "spanning-tree":"生成樹", "grid-traversal":"網格走訪 BFS 與 DFS", "prefix-query":"前綴和與區間查詢",
   "difference-updates":"差分陣列與區間加值", "two-pointers":"雙指標找兩數和",
@@ -168,7 +168,7 @@ const activityLinks = {
   14:["loop-trace"],16:["loop-trace"],24:["sequential-search","insertion-sort"],
   27:["loop-trace"],29:["loop-trace"],30:["loop-trace"],32:["insertion-sort"],
   33:["recursive-binary","fibonacci"],34:["binary-search"],35:["recursive-binary"],
-  38:["recursive-binary","binary-search"],39:["recursive-binary"],40:["recursive-binary"],
+  37:["binary-counterexample"],38:["recursive-binary","binary-search","binary-counterexample"],39:["recursive-binary"],40:["recursive-binary","binary-counterexample"],
   41:["spanning-tree","grid-traversal"],43:["mst"],44:["mst"],46:["mst"],47:["mst"],48:["maze"],49:["maze"],50:["maze"],
   53:["insertion-sort","growth"],58:["growth"],59:["max-count","growth"],64:["max-count"],65:["max-count"],
   66:["max-count"],67:["max-count"],69:["max-count"],70:["growth"],71:["growth"],72:["growth"],
@@ -228,6 +228,8 @@ const PRACTICE_ROWS = `
 88|推理|correctness|One of eight coins is known to be lighter. Which first balance-scale weighing guarantees identification with at most one more weighing?|Weigh three coins against three coins.~不平衡剩三個候選，平衡剩兩個，下一秤足夠。|Weigh four against four.~較輕一側仍有四個候選，下一秤只有三種結果。|Weigh one against one.~若平衡還有六個候選。|Weigh two against two.~若平衡還有四個候選。
 90|追蹤|invariant|A loop starts with i = 0 and j = 9. Each of ten rounds decrements j and increments i. What is j at termination?|−1~在每次迴圈入口 i+j=9，結束時 i=10。|0~這是九輪之後的值。|1~比最後的結果多兩次更新。|9~這是初值。
 91|證明|invariant|At the head of a maximum-scan loop with next index i, which invariant suffices to prove correctness?|m is the maximum of a[0..i−1].~結束時 i=n，這段剛好覆蓋完整陣列。|m is always equal to a[0].~遇到更大值時就不成立。|i is an integer.~不足以推出任何最大值資訊。|m is the maximum of a[i..n−1].~m 對應的是已處理的左前綴。
+42|追蹤|grid-traversal|The undirected graph has edges A–B, A–C, B–D, C–E. Starting at A, what is the BFS visit order if neighbors are considered alphabetically?|A, B, C, D, E~先走完與 A 距離一條邊的 B、C，才輪到 D、E。|A, B, D, C, E~這是先沿 B 的分支深入的順序。|A, C, B, E, D~A 的鄰居要先考慮 B。|A, D, B, C, E~D 與 A 的距離是兩條邊，要先處理 B、C。
+42|追蹤|grid-traversal|The undirected graph has edges A–B, A–C, B–D, C–E. Starting at A, what is the recursive DFS visit order if neighbors are considered alphabetically?|A, B, D, C, E~先從 A 沿著 B 走到 D。回到 A 後，才從 C 走到 E。|A, B, C, D, E~這是 BFS 的分層順序。|A, C, E, B, D~字母序規定 A 先考慮 B。|A, B, E, C, D~B 的新鄰居是 D。E 得從 C 的分支到達。
 `;
 
 StudySite.registerCourse({
