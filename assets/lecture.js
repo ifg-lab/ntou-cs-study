@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-const { escape: esc, getProgress, persist, soundEnabled, setSound, saveNote, writingRatings } = StudySite;
+const { escape: esc, formatTechnical, getProgress, persist, soundEnabled, setSound, saveNote, writingRatings } = StudySite;
 const sections = [
   ["overview", "課程總覽"], ["learn", "逐頁教學"], ["activities", "互動實驗"], ["templates", "C++ 競程模板"], ["terms", "術語表"],
   ["practice", "選擇練習"], ["exam", "模擬小考"]
@@ -299,7 +299,7 @@ function examWritingCallout(answer, page) {
       <button class="lesson-exam-reveal" type="button" data-exam-reveal aria-controls="lesson-exam-answer" aria-expanded="false">顯示參考寫法</button>
     </div>
     <div id="lesson-exam-answer" class="lesson-exam-answer"${recall ? " hidden" : ""}>
-      ${paragraphs.map(paragraph => `<p>${esc(paragraph)}</p>`).join("")}
+      ${paragraphs.map(paragraph => `<p>${formatTechnical(paragraph)}</p>`).join("")}
       ${note ? `<aside class="lesson-exam-condition"><h4>${esc(note[0])}</h4><p>${esc(note[1])}</p></aside>` : ""}
       <div class="lesson-writing-rating" role="group" aria-labelledby="lesson-writing-rating-title" data-writing-page="${page}">
         <h4 id="lesson-writing-rating-title">這次寫得怎麼樣？</h4>
@@ -360,17 +360,17 @@ function detailedLesson({ sections, check, sources }, examCallout) {
   return sections.map(({ title, paragraphs, steps, flow, table, bits, snippet, pages }) =>
     `<section class="lesson-explanation">
       <h3>${esc(title)}</h3>
-      ${(paragraphs ?? []).map(paragraph => `<p>${esc(paragraph)}</p>`).join("")}
+      ${(paragraphs ?? []).map(paragraph => `<p>${formatTechnical(paragraph)}</p>`).join("")}
       ${flow ? `<ol class="lesson-flow" aria-label="${esc(flow.label)}">${flow.items.map((item, index) =>
         `<li>${index ? '<span aria-hidden="true">→</span>' : ""}<strong>${esc(item)}</strong></li>`).join("")}</ol>` : ""}
-      ${steps ? `<ol class="lesson-steps">${steps.map(step => `<li>${esc(step)}</li>`).join("")}</ol>` : ""}
+      ${steps ? `<ol class="lesson-steps">${steps.map(step => `<li>${formatTechnical(step)}</li>`).join("")}</ol>` : ""}
       ${snippet ? `<pre class="lesson-code" tabindex="0"><code>${esc(snippet)}</code></pre>` : ""}
       ${bits ? lessonBits(bits) : ""}
       ${table ? lessonTable(table) : ""}
       ${pages ? `<p class="lesson-reference-links">${pages.map(([page, title]) =>
         `<a href="${lessonHref(page)}">${esc(title)}</a>`).join("")}</p>` : ""}
     </section>`).join("") +
-    (check ? `<div class="lesson-reading-check"><h3>容易寫漏的地方</h3><p>${esc(check)}</p></div>` : "") +
+    (check ? `<div class="lesson-reading-check"><h3>容易寫漏的地方</h3><p>${formatTechnical(check)}</p></div>` : "") +
     examCallout +
     (sources ? `<p class="lesson-reference-links">${sources.map(([title, url]) =>
       `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(title)} <span aria-hidden="true">↗</span></a>`).join("")}</p>` : "");
@@ -383,13 +383,15 @@ function slideCard(slide) {
   const panels = [["notes", "詳解"], ["original", "原投影片"], ...(translation ? [["translation", "繁中翻譯"]] : [])];
   const answer = examWritingByCourse[course.id]?.[slide.page] ?? notes?.exam ?? slide.exam;
   const examCallout = examWritingCallout(answer, slide.page);
+  const activities = courseActivities().filter(activity => activity.page === slide.page);
+  const story = hasBfsStory(slide.page);
   const cards = slide.terms.map(name => {
     const term = course.terms.get(name);
-    return `<div class="term-inline"><dt><a href="${termPath(name, slide.page)}"><span lang="en">${esc(term.english)}</span> · ${esc(term.chinese)}</a></dt><dd>${esc(term.explanation)}</dd></div>`;
+    return `<div class="term-inline"><dt><a href="${termPath(name, slide.page)}"><span lang="en">${esc(term.english)}</span> · ${esc(term.chinese)}</a></dt><dd>${formatTechnical(term.explanation)}</dd></div>`;
   }).join("");
   return `<article class="lesson" id="slide-${slide.page}">
     ${notes ? `<section class="lesson-key-point" aria-labelledby="lesson-key-title">
-      <h2 id="lesson-key-title">本頁重點</h2><p>${esc(notes.summary)}</p>
+      <h2 id="lesson-key-title">本頁重點</h2><p>${formatTechnical(notes.summary)}</p>
     </section>` : ""}
     ${original ? `<div class="lesson-mobile-panes" role="group" aria-label="教材檢視">
       ${panels.map(([id, label]) => `<button type="button" data-lesson-pane="${id}" aria-pressed="${id === "notes"}">${label}</button>`).join("")}
@@ -400,7 +402,7 @@ function slideCard(slide) {
       <div class="lesson-commentary">
         <section class="lesson-notes${notes ? " lesson-notes--detailed" : ""}" aria-labelledby="slide-notes-title">
           <h2 id="slide-notes-title">${notes ? "逐頁詳解" : "觀念筆記"}</h2>
-          ${notes ? detailedLesson(notes, examCallout) : slide.paragraphs.map(paragraph => `<p>${esc(paragraph)}</p>`).join("") + examCallout}
+          ${notes ? detailedLesson(notes, examCallout) : slide.paragraphs.map(paragraph => `<p>${formatTechnical(paragraph)}</p>`).join("") + examCallout}
         </section>
         ${cards ? `<section class="lesson-terms" aria-labelledby="slide-terms-title">
           <h2 id="slide-terms-title">本頁術語</h2><dl class="terms-inline">${cards}</dl>
@@ -410,11 +412,13 @@ function slideCard(slide) {
     ${route[4] && !route[3] ? reviewReturn(questionFor(route[4])) : ""}
     ${comparisonCard(slide.page)}
     ${conceptCheck(slide.page)}
-    ${hasBfsStory(slide.page) ? StudyBfsPractice.renderStory() : ""}
-    ${courseActivities().filter(activity => activity.page === slide.page).map(activity => {
+    ${story || activities.length ? `<section class="lesson-practice" aria-labelledby="lesson-practice-title">
+    <h2 id="lesson-practice-title">動手試</h2>
+    ${story ? StudyBfsPractice.renderStory() : ""}
+    ${activities.map(activity => {
       const returnQuestion = activity.concept === route[3] && route[4];
       return `${StudyActivities.card(activity)}${returnQuestion ? reviewReturn(questionFor(returnQuestion)) : ""}`;
-    }).join("")}
+    }).join("")}</section>` : ""}
     ${relatedActivities(slide.page)}
     ${course.widgets?.[slide.page] ?? ""}
     ${supplementaryFigure(slide.page)}
@@ -2145,6 +2149,7 @@ function show(nextCourse, segments, move, nextStudy, trackReading = true, examRe
     for (const pages of glossPages.values()) pages.sort((a, b) => a - b);
   }
   course = nextCourse;
+  sidebar.parentElement.dataset.studyChapter = course.id;
   study = nextStudy;
   progress = getProgress(course.id);
   const [section, unitId, pageText, activityKey, returnQuestion] = segments;
@@ -2282,6 +2287,7 @@ main.addEventListener("click", event => {
       textKey: `${course.id}/${page}`, translation: study?.translations?.[page], lesson: lessonHref(page)
     }));
     if (image) StudySlideViewer.open(deck, Number(image.dataset.slideText.split("/")[1]), control, {
+      chapter: course.id,
       compare: control.hasAttribute("data-translate-slide"),
       writing: control.hasAttribute("data-open-slide-ink")
     });

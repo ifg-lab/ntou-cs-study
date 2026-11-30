@@ -175,12 +175,12 @@ function renderLab(lab) {
     '<div class="alg-fields">'+lab.fields.map(select).join("")+'</div>'+
     (lab.setup?.render()??"")+
     '<div class="alg-stage"><div class="alg-layout"><div class="alg-playground"><div class="alg-visual" data-lab-visual'+(lab.visualAccessible?"":' aria-hidden="true"')+'></div>'+
+    '<nav class="alg-stepper study-stepper" aria-label="實驗步驟">'+button("prev","← 上一步")+
+    '<span data-lab-stepbar></span>'+button("next","下一步 →",true)+'</nav>'+
     '<div class="alg-visual-key">'+glossaryCue(lab.concept)+'<p class="alg-key">'+esc(lab.legend)+'</p></div></div>'+
     '<div class="alg-explain"><div aria-live="polite" aria-atomic="true"><p class="alg-position" data-lab-position></p>'+
     '<h3 data-lab-title></h3><p data-lab-note></p><dl class="alg-stats" data-lab-stats></dl></div></div></div>'+
-    (lab.prediction ? predictionMarkup() : "")+
-    '<nav class="alg-stepper" aria-label="實驗步驟">'+button("prev","← 上一步")+
-    '<span data-lab-stepbar></span>'+button("next","下一步 →",true)+'</nav></div>'+
+    (lab.prediction ? predictionMarkup() : "")+'</div>'+
     '<div class="alg-transport"><div class="alg-actions">'+
     button("play","播放")+button("reset","回到開頭")+'</div>'+
     '<label class="alg-scrubber"><span class="visually-hidden">'+(lab.scrubberLabel??"跳至步驟")+'</span><input type="range" data-lab-progress min="0" max="0" value="0"></label>'+

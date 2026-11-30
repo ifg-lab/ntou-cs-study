@@ -9,11 +9,16 @@ const StudySlideViewer = (() => {
   const status = stage.querySelector("[role=status]");
   const original = dialog.querySelector("#slide-viewer-original");
   const fitButton = dialog.querySelector('[data-viewer-zoom="fit"]');
+  const fitLabel = fitButton.querySelector(".slide-tool-full");
+  const fitShort = fitButton.querySelector(".slide-tool-short");
   const out = dialog.querySelector('[data-viewer-zoom="out"]');
   const zoomIn = dialog.querySelector('[data-viewer-zoom="in"]');
   const translated = dialog.querySelector(".slide-viewer-translation");
+  const translationContent = translated.querySelector(".slide-viewer-translation-content");
   const originalLabel = dialog.querySelector(".slide-viewer-original-label");
-  const jump = dialog.querySelector(".slide-viewer-jump");
+  const paneSwitch = dialog.querySelector(".slide-viewer-pane-switch");
+  const paneButtons = [...paneSwitch.querySelectorAll("button")];
+  const stacked = matchMedia("(max-width:790px)");
   const pageForm = dialog.querySelector("#slide-viewer-page-form");
   const pageField = pageForm.elements.page;
   const lesson = dialog.querySelector("#slide-viewer-lesson");
@@ -28,7 +33,7 @@ const StudySlideViewer = (() => {
   let pageDirection = 0;
   let textLayer, textRequest;
   const onText = event => event.target.closest(".slide-text-layer span");
-  const esc = StudySite.escape;
+  const { escape: esc, formatTechnical } = StudySite;
   const ink = StudySlideInk.create(dialog, {
     refit(reset) {
       if (reset) { x = y = 0; scale = 1; }
@@ -42,33 +47,33 @@ const StudySlideViewer = (() => {
   function translationList(items, ordered = false) {
     const tag = ordered ? "ol" : "ul";
     return `<${tag}>${items.map(item => {
-      if (typeof item === "string") return `<li>${esc(item)}</li>`;
+      if (typeof item === "string") return `<li>${formatTechnical(item)}</li>`;
       const { lead, text, items: children, ordered: childOrder } = item;
-      return `<li>${lead ? `<strong>${esc(lead)}</strong>` : ""}${text ? ` ${esc(text)}` : ""}
+      return `<li>${lead ? `<strong>${formatTechnical(lead)}</strong>` : ""}${text ? ` ${formatTechnical(text)}` : ""}
         ${children?.length ? translationList(children, childOrder) : ""}</li>`;
     }).join("")}</${tag}>`;
   }
 
-  function translationMarkup(data) {
+  function translationMarkup(data, { showLabel = true } = {}) {
     const sections = data.sections ?? [
       { heading: data.topic, entries: data.entries },
       { heading: data.list.heading, items: data.list.items }
     ];
     return `<article class="slide-translation-sheet">
-      <p class="slide-translation-label">繁體中文翻譯</p>
+      ${showLabel ? '<p class="slide-translation-label">繁體中文翻譯</p>' : ""}
       <h3>${esc(data.title)}</h3>
       ${sections.map(({ heading, text, items, ordered, entries, code, table }) => `
         <section class="${items ? "slide-translation-list" : "slide-translation-section"}">
           ${heading ? `<h4>${esc(heading)}</h4>` : ""}
-          ${text ? `<p>${esc(text)}</p>` : ""}
+          ${text ? `<p>${formatTechnical(text)}</p>` : ""}
           ${code ? `<pre><code>${esc(code)}</code></pre>` : ""}
           ${entries ? `<dl>${entries.map(([name, definition]) =>
-            `<div><dt>${esc(name)}</dt><dd>${esc(definition)}</dd></div>`).join("")}</dl>` : ""}
+            `<div><dt>${formatTechnical(name)}</dt><dd>${formatTechnical(definition)}</dd></div>`).join("")}</dl>` : ""}
           ${table ? `<div class="slide-translation-table" tabindex="0" role="region" aria-label="${esc(table.caption)}"><table>
             <caption>${esc(table.caption)}</caption>
             <thead><tr>${table.headings.map(label => `<th scope="col">${esc(label)}</th>`).join("")}</tr></thead>
             <tbody>${table.rows.map(([first, ...values]) => `<tr><th scope="row">${esc(first)}</th>${values.map(value =>
-              `<td>${esc(value)}</td>`).join("")}</tr>`).join("")}</tbody>
+              `<td>${formatTechnical(value)}</td>`).join("")}</tr>`).join("")}</tbody>
           </table></div>` : ""}
           ${items ? translationList(items, ordered) : ""}
         </section>`).join("")}
@@ -78,26 +83,30 @@ const StudySlideViewer = (() => {
 
   function showTranslation(data) {
     dialog.toggleAttribute("data-comparing", Boolean(data));
-    translated.hidden = originalLabel.hidden = jump.hidden = !data;
-    jump.textContent = "看翻譯 ↓";
-    translated.innerHTML = data ? translationMarkup(data) : "";
+    translated.hidden = originalLabel.hidden = paneSwitch.hidden = !data;
+    translationContent.innerHTML = data ? translationMarkup(data, { showLabel:false }) : "";
+    setActivePane("original");
+  }
+
+  function setActivePane(pane) {
+    for (const button of paneButtons) button.setAttribute("aria-pressed",String(button.dataset.viewerPane === pane));
   }
 
   const readingTranslation = () => translated.getBoundingClientRect().top <
     body.getBoundingClientRect().top + body.clientHeight * .32;
   body.addEventListener("scroll", () => {
     if (translated.hidden) return;
-    jump.textContent = readingTranslation() ? "看原投影片 ↑" : "看翻譯 ↓";
+    setActivePane(readingTranslation() ? "translation" : "original");
   }, { passive: true });
-  jump.addEventListener("click", () => {
-    if (readingTranslation()) {
+  function scrollToPane(pane) {
+    if (pane === "original") {
       body.scrollTo({ top: 0, behavior: "instant" });
-      stage.focus({ preventScroll: true });
     } else {
-      translated.scrollIntoView({ block: "start", behavior: "instant" });
-      translated.focus({ preventScroll: true });
+      body.scrollTo({ top:body.scrollTop + translated.getBoundingClientRect().top - body.getBoundingClientRect().top, behavior:"instant" });
     }
-  });
+    setActivePane(pane);
+  }
+  for (const button of paneButtons) button.addEventListener("click", () => scrollToPane(button.dataset.viewerPane));
 
   function clearText() {
     textRequest = undefined;
@@ -119,7 +128,9 @@ const StudySlideViewer = (() => {
     ink.layout(width, height, image.style.transform);
     const percent = Math.round(scale * 100);
     stage.dataset.zoomed = String(scale > 1);
-    fitButton.textContent = scale === 1 ? "符合畫面" : `${percent}% · 重設`;
+    fitLabel.textContent = scale === 1 ? "符合畫面" : `${percent}% · 重設`;
+    fitShort.textContent = scale === 1 ? "↺" : `${percent}%`;
+    fitButton.setAttribute("aria-label",fitLabel.textContent);
     fitButton.disabled = !canvasReady() || scale === 1;
     out.disabled = !canvasReady() || scale <= levels.min;
     zoomIn.disabled = !canvasReady() || scale >= levels.max;
@@ -290,13 +301,14 @@ const StudySlideViewer = (() => {
     translated.inert=false;
     if (!animate || !direction || ink.enabled) return;
     StudyMotion.run(stage,[{opacity:.53},{opacity:1}],245);
-    if (!translated.hidden) StudyMotion.enter(translated.firstElementChild,direction*8);
+    if (!translated.hidden) StudyMotion.enter(translationContent.firstElementChild,direction*8);
     StudyMotion.run(title,[{opacity:.48},{opacity:1}],245);
   }
 
   function showPage(next,turning=false) {
     const source = pages[next];
     if (!source) return;
+    const keepTranslation = turning && stacked.matches && !translated.hidden && readingTranslation();
     StudyMotion.cancel(stage);
     StudyMotion.cancel(title);
     pageDirection=turning && !ink.enabled && !StudyPreferences.motionReduced() ? Math.sign(next-index) : 0;
@@ -329,6 +341,7 @@ const StudySlideViewer = (() => {
       if (!image.hidden) fit();
     });
     body.scrollTop = translated.scrollTop = 0;
+    if (keepTranslation && !translated.hidden) scrollToPane("translation");
     if (ink.paper) fit();
     else paint();
     image.src = original.href;
@@ -347,11 +360,12 @@ const StudySlideViewer = (() => {
 
   return {
     translationMarkup,
-    open(deck, page, control, { compare = false, writing = false } = {}) {
+    open(deck, page, control, { compare = false, writing = false, chapter = "" } = {}) {
       if (dialog.open) return;
       const start = deck.findIndex(entry => entry.page === page);
       if (start === -1) return;
       pages = deck;
+      dialog.dataset.studyChapter = chapter;
       comparing = compare;
       opener = control;
       pageField.min = String(pages[0].page);

@@ -49,6 +49,18 @@ const StudySite = (() => {
   const escape = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[character]);
+  const technicalSpans = /(?:0x[0-9a-f]+|0b[01]+|(?:\d{1,3}\.){3}\d{1,3}(?:\/\d{1,2})?|(?:[01]{4} ){1,3}[01]{4}|[01]{8,})(?!\w|\.\d)|!=|<=|>=|==|&&|\|\|/gi;
+  function formatTechnical(value) {
+    const content = String(value ?? "");
+    let cursor = 0, result = "";
+    for (const match of content.matchAll(technicalSpans)) {
+      if (/^\d/.test(match[0]) && /[\w.]/.test(content.charAt(match.index - 1))) continue;
+      result += escape(content.slice(cursor, match.index));
+      result += '<code class="study-technical">' + escape(match[0]) + "</code>";
+      cursor = match.index + match[0].length;
+    }
+    return result + escape(content.slice(cursor));
+  }
   const blankProgress = firstPage => ({ done: [], practice: {}, guide: {}, lastPage: firstPage, exam: null, review: [], notes: {} });
   const getProgress = id => saved[id] ??= blankProgress(publishedCourses.find(entry => entry.id === id)?.firstPage ?? 1);
 
@@ -399,7 +411,7 @@ const StudySite = (() => {
       const to = (...path) => courseLink(entry.id, ...path);
       const id = escape(entry.id);
       const completed = Math.min(entry.pages ?? 0, progress?.done.length ?? 0);
-      return `<li class="course-entry${entry.pending ? "" : " is-published"}">
+      return `<li class="course-entry${entry.pending ? "" : " is-published"}" data-study-chapter="${id}">
         <a class="course-card" href="${to("overview")}" aria-labelledby="${id}-label ${id}-name">
           <canvas class="course-art" data-art-chapter="${entry.number}" width="168" height="100" aria-hidden="true"></canvas>
           <span id="${id}-label" class="course-label" lang="en">${escape(entry.label)}</span>
@@ -482,17 +494,17 @@ const StudySite = (() => {
   const loadCourseData = entry => loadResource(`assets/${entry.id}/data.js?v=${courseDataVersions[entry.id] ?? "chapters"}`);
 
   async function loadActivities(entry) {
-    const version = ["lecture-06","lecture-07"].includes(entry.id) ? "study-motion" : entry.id === "lecture-05" ? "chapters" : "study-edition";
+    const version = ["lecture-06","lecture-07"].includes(entry.id) ? "reading-layout" : entry.id === "lecture-05" ? "chapters" : "study-edition";
     await Promise.all([
       loadResource("assets/activity-guides.js?v=1"),
       loadResource("assets/activities.js?v=programming-languages"),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/compiler.js?v=programming-challenges"),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/challenges.js?v=3")
         .then(() => loadResource("assets/lecture-07/tree-exam.js?v=1")),
-      entry.id === "lecture-07" && loadResource("assets/lecture-07/trace-labs.js?v=study-motion"),
+      entry.id === "lecture-07" && loadResource("assets/lecture-07/trace-labs.js?v=reading-layout"),
       entry.id === "lecture-06" && loadResource("assets/lecture-06/counterexample.js?v=1"),
-      entry.id === "lecture-06" && loadResource("assets/lecture-06/bfs-practice.js?v=study-motion"),
-      entry.id === "lecture-07" && loadResource("assets/lecture-07/pseudocode-lab.js?v=1")
+      entry.id === "lecture-06" && loadResource("assets/lecture-06/bfs-practice.js?v=reading-layout"),
+      entry.id === "lecture-07" && loadResource("assets/lecture-07/pseudocode-lab.js?v=reading-layout")
     ]);
     await loadResource(`assets/${entry.id}/activities.js?v=${version}`);
     if (entry.id === "lecture-05") {
@@ -501,7 +513,7 @@ const StudySite = (() => {
         loadResource("assets/lecture-05/packet-traces.js?v=2"),
         loadResource("assets/lecture-05/packet-devices.js?v=1")
       ]);
-      await loadResource("assets/lecture-05/packet-lab.js?v=2");
+      await loadResource("assets/lecture-05/packet-lab.js?v=reading-layout");
     }
   }
 
@@ -569,6 +581,8 @@ const StudySite = (() => {
       segments[0] = discussionChapter.id;
     }
     const examLecture = segments[0] === "past-exams" ? entry : undefined;
+    if (examLecture) pastExams.dataset.studyChapter = examLecture.id;
+    else delete pastExams.dataset.studyChapter;
     community.hidden = id !== "discussion" || !StudyCommunity.enabled;
     account.hidden = id !== "account" || !StudyCommunity.enabled;
     review.hidden = id !== "review";
@@ -634,9 +648,9 @@ const StudySite = (() => {
           await Promise.all([
             loadExamSources().then(() => loadResource("assets/exam-solutions.js?v=source-audit")),
             loadResource("assets/exam-figures.js?v=quiz3-2026"), loadResource("assets/exam-interactions.js?v=worked"),
-            loadResource("assets/midterm-tools.js?v=quiz3-2026"), loadResource("assets/exam-topics.js?v=quiz3-2026")
+            loadResource("assets/midterm-tools.js?v=reading-layout"), loadResource("assets/exam-topics.js?v=quiz3-2026")
           ]);
-          await loadResource("assets/past-exams.js?v=quiz3-2026");
+          await loadResource("assets/past-exams.js?v=reading-layout");
         }
         const origin = history.state?.examFromLesson;
         if (revision === routing) StudyPastExams.show(content, examSegments, examLecture,
@@ -705,13 +719,13 @@ const StudySite = (() => {
     loading.innerHTML = `<p class="site-message" role="status">正在載入 ${escape(entry.label)}…</p>`;
     try {
       await Promise.all([
-        loadResource("assets/lecture.css?v=study-motion", true),
+        loadResource("assets/lecture.css?v=reading-layout", true),
         Promise.all([
-          loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=study-motion")),
+          loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=reading-layout")),
           loadResource("assets/slide-text.js?v=source-tables"), loadResource("assets/concept-checks.js?v=1"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=programming-languages"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=study-motion")),
+        ]).then(() => loadResource("assets/lecture.js?v=reading-layout")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;
@@ -994,7 +1008,7 @@ const StudySite = (() => {
   }
 
   return {
-    start, escape, courseLink, loadCourseContent, loadExamSources, getProgress, persist, soundEnabled, setSound, findReview, updateReview, saveNote,
+    start, escape, formatTechnical, courseLink, loadCourseContent, loadExamSources, getProgress, persist, soundEnabled, setSound, findReview, updateReview, saveNote,
     writingRatings: Object.freeze(writingRatings), rememberLessonExam,
     registerCourse: data => dataset.set(data.id, data),
     registerCourseStudy: (id, data) => courseStudies.set(id, data),

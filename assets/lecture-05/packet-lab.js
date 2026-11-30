@@ -30,7 +30,7 @@
       '<p class="packet-outcome" data-packet-outcome hidden></p></div></div>' +
       '<aside class="packet-inspector" aria-label="封包檢查器"><div data-packet-details></div>' +
       '<div class="packet-practice-panel" data-packet-question hidden></div></aside>' +
-      '<nav class="packet-stepnav" aria-label="實驗步驟">' + pointer("← 上一步", "prev") +
+      '<nav class="packet-stepnav study-stepper" aria-label="實驗步驟">' + pointer("← 上一步", "prev") +
       '<span class="packet-counter" data-packet-count></span>' + pointer("下一步 →", "next", true) + '</nav></div>' +
       '<div class="packet-playbar">' + pointer("自動播放", "play") + pointer("回到起點", "reset") +
       '<label><span>播放速度</span><select class="field" data-packet-speed><option value="2800">慢速</option>' +

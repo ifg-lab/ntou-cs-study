@@ -1,7 +1,7 @@
 "use strict";
 
 const StudyMidterm = (() => {
-  const { escape, courseLink } = StudySite;
+  const { escape, formatTechnical, courseLink } = StudySite;
   function figure(id, chosen = [], rejected = null) {
     if (id === "quiz3-2026-layout") return StudyNetworkQuizDiagram.original();
     if (id === "josephus") return `<figure class="source-figure"><figcaption>Which number survives at the last?</figcaption>
@@ -26,14 +26,14 @@ const StudyMidterm = (() => {
 
   function prompt(question) {
     return `<div class="midterm-prompt" lang="en">
-      <p>${escape(question.prompt)}</p>
+      <p>${formatTechnical(question.prompt)}</p>
       ${question.figureBeforeContinuation ? figure(question.figure) : ""}
       ${question.code ? `<pre tabindex="0"><code>${escape(question.code)}</code></pre>` : ""}
-      ${question.continuation ? `<p>${escape(question.continuation)}</p>` : ""}
+      ${question.continuation ? `<p>${formatTechnical(question.continuation)}</p>` : ""}
       ${question.diagram || question.figure === "timeline" ? `<figure class="midterm-diagram"><figcaption>Interrupts force process switches</figcaption>
         <div>${[1, 2, 1, 2].map(process => `<span>Process ${process}<small>Time Slice</small></span>`).join("")}</div></figure>` : ""}
       ${question.figureBeforeContinuation ? "" : figure(question.figure)}
-      ${question.parts ? `<ol type="a">${question.parts.map(([label, points, text]) => `<li data-exam-subpart="${escape(label)}" value="${label.charCodeAt(0) - 96}">(${points} points) ${escape(text)}</li>`).join("")}</ol>` : ""}
+      ${question.parts ? `<ol type="a">${question.parts.map(([label, points, text]) => `<li data-exam-subpart="${escape(label)}" value="${label.charCodeAt(0) - 96}">(${points} points) ${formatTechnical(text)}</li>`).join("")}</ol>` : ""}
     </div>`;
   }
 
@@ -45,7 +45,7 @@ const StudyMidterm = (() => {
       </table></div>`;
   }
 
-  function solution(question) {
+  function solution(question, { answerFirst = false } = {}) {
     const interactive = question.interactive === "network-layout" ? StudyNetworkQuizDiagram.solution() :
       question.interactive === "huffman" ? `<div class="huffman-workbench" data-huffman="${escape(question.code)}"></div>` :
       question.interactive === "timeline" ? `<div class="midterm-interactive" data-timeline>
@@ -54,14 +54,16 @@ const StudyMidterm = (() => {
         <p role="status"></p><div class="midterm-timeline" aria-hidden="true"></div>
       </div>` : question.interactive ? `<div class="midterm-interactive" data-exam-tool="${question.interactive}" data-vars="${question.variables ?? ""}"
         data-figure="${question.figure ?? ""}" data-reference="${question.reference ?? ""}"></div>` : "";
-    return `<div class="midterm-solution">${interactive}<h4>逐步解題</h4>
-      <ol>${question.steps.map(step => `<li>${escape(step)}</li>`).join("")}</ol>
+    const answer = question.exam ? `<div class="exam-written-answer">
+      <section lang="zh-Hant"><h4>${question.examEnglish ? "中文參考答案" : "考場寫法"}</h4><p>${formatTechnical(question.exam)}</p></section>
+      ${question.examEnglish ? `<section lang="en"><h4 lang="zh-Hant">英文參考答案</h4><p>${formatTechnical(question.examEnglish)}</p></section>` : ""}
+    </div>` : "";
+    return `<div class="midterm-solution">${answerFirst ? answer : ""}${interactive}<section class="exam-worked-steps"><h4>逐步解題</h4>
+      <ol>${question.steps.map(step => `<li>${formatTechnical(step)}</li>`).join("")}</ol></section>
       ${question.tables?.map(solutionTable).join("") ?? ""}
       ${question.drawing ? `<pre class="worked-drawing" tabindex="0"><code>${escape(question.drawing)}</code></pre>` : ""}
-      ${question.examEnglish ? `<h4>中文參考答案</h4><p lang="zh-Hant">${escape(question.exam)}</p>
-        <h4>英文參考答案</h4><p lang="en">${escape(question.examEnglish)}</p>`
-        : question.exam ? `<h4>考場寫法</h4><p>${escape(question.exam)}</p>` : ""}
-      ${question.rubric ? `<h4>給分重點</h4><p>${escape(question.rubric)}</p>` : ""}
+      ${answerFirst ? "" : answer}
+      ${question.rubric ? `<section class="exam-worked-rubric"><h4>給分重點</h4><p>${formatTechnical(question.rubric)}</p></section>` : ""}
       ${question.sources?.length ? `<div class="exam-original-links exam-answer-sources" aria-label="參考來源">${question.sources.map(([label, url]) =>
         `<a href="${escape(url)}" target="_blank" rel="noopener">${escape(label)} ↗</a>`).join("")}</div>` : ""}</div>`;
   }

@@ -172,8 +172,8 @@ const Chapter6PseudocodeLab = (() => {
           <h4>${esc(row.label)}的步驟</h4>
           <p data-loop-empty hidden>這組是空陣列。</p><div class="ce-board">${values.map((value,i)=>`<div${i===frame.i ? ' data-state="compare"' : ""}><small>索引 ${i}</small><strong>${value}</strong></div>`).join("")}</div>
           <p><strong>i = ${frame.i} · n = ${values.length}</strong></p><p>${esc(frame.text)}</p>
-          <div class="c6-challenge-actions">${button("← 上一步","loop-back")}${button("下一步 →","loop-next","c6-primary")}
-          <span class="tool-status">${index+1} / ${row.run.frames.length}</span></div></section>`;
+          <nav class="c6-challenge-actions study-stepper" aria-label="測資步驟">${button("← 上一步","loop-back")}
+          <span class="tool-status">${index+1} / ${row.run.frames.length}</span>${button("下一步 →","loop-next","c6-primary")}</nav></section>`;
         trace.querySelector("[data-loop-empty]").hidden=values.length>0;
         trace.querySelector('[data-c6-action="loop-back"]').disabled=index===0;
         trace.querySelector('[data-c6-action="loop-next"]').disabled=index===row.run.frames.length-1;

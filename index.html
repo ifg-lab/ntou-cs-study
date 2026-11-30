@@ -16,9 +16,9 @@
   <meta property="og:image:alt" content="海洋大學計算機概論網站的計算機與電路插畫">
   <title>海洋大學計算機概論｜課程複習站</title>
   <link rel="icon" type="image/svg+xml" href="assets/study-icon.svg">
-  <link rel="stylesheet" href="assets/site.css?v=study-motion">
+  <link rel="stylesheet" href="assets/site.css?v=reading-layout">
   <link rel="stylesheet" href="assets/community.css?v=department-picker">
-  <link rel="stylesheet" href="assets/preferences.css?v=announcement">
+  <link rel="stylesheet" href="assets/preferences.css?v=reading-layout">
   <link rel="stylesheet" href="assets/search.css?v=1">
   <script defer src="assets/catalog.js?v=path-and-loop"></script>
   <script defer src="assets/preferences.js?v=exam-recall"></script>
@@ -33,7 +33,7 @@
   <script defer src="assets/exam-drafts.js?v=ink-backup"></script>
   <script defer src="assets/motion.js?v=1"></script>
   <script defer src="assets/site-art.js?v=2"></script>
-  <script defer src="assets/site.js?v=study-motion"></script>
+  <script defer src="assets/site.js?v=reading-layout"></script>
   <script defer src="assets/search.js?v=exam-results"></script>
   <script defer src="assets/traffic.js?v=3"></script>
   <script defer src="assets/announcements.js?v=5"></script>
@@ -250,26 +250,41 @@
         <h2 id="slide-viewer-title">原投影片</h2>
         <span class="slide-source-folio" hidden></span>
       </div>
-      <nav class="slide-viewer-pages" aria-label="投影片頁碼">
-        <button class="utility" type="button" data-viewer-page="-1" aria-label="上一張投影片">←</button>
-        <form id="slide-viewer-page-form">
-          <label class="visually-hidden" for="slide-viewer-page">跳至投影片頁碼</label>
-          <input class="field" type="number" id="slide-viewer-page" name="page" min="1" step="1" inputmode="numeric" required>
-          <button class="utility" type="submit">跳頁</button>
-        </form>
-        <button class="utility" type="button" data-viewer-page="1" aria-label="下一張投影片">→</button>
-      </nav>
-      <div class="slide-viewer-actions">
-        <a class="utility" id="slide-viewer-lesson">讀這頁教材</a>
-        <button class="utility slide-viewer-ink-toggle" type="button" aria-pressed="false" aria-controls="slide-ink-tools">手寫筆記</button>
-        <button class="utility slide-viewer-jump" type="button" hidden>看翻譯 ↓</button>
-        <form method="dialog"><button class="utility" type="submit" autofocus>關閉</button></form>
+      <div class="slide-viewer-controls" role="group" aria-label="投影片工具列">
+        <nav class="slide-viewer-pages" aria-label="投影片頁碼">
+          <button class="utility" type="button" data-viewer-page="-1" aria-label="上一張投影片">←</button>
+          <form id="slide-viewer-page-form">
+            <label class="visually-hidden" for="slide-viewer-page">跳至投影片頁碼</label>
+            <input class="field" type="number" id="slide-viewer-page" name="page" min="1" step="1" inputmode="numeric" required>
+            <button class="utility" type="submit">跳頁</button>
+          </form>
+          <button class="utility" type="button" data-viewer-page="1" aria-label="下一張投影片">→</button>
+        </nav>
+        <div class="slide-viewer-toolbar" role="group" aria-label="縮放工具">
+          <button class="utility" type="button" data-viewer-zoom="out" aria-label="縮小">−</button>
+          <button class="utility" type="button" data-viewer-zoom="fit" aria-label="符合畫面">
+            <span class="slide-tool-full" aria-hidden="true">符合畫面</span><span class="slide-tool-short" aria-hidden="true">↺</span>
+          </button>
+          <button class="utility" type="button" data-viewer-zoom="in" aria-label="放大">＋</button>
+        </div>
+      </div>
+      <div class="slide-viewer-actions" role="group" aria-label="教材與筆記">
+        <a class="utility" id="slide-viewer-lesson" aria-label="讀這頁教材"><span class="slide-tool-full">讀這頁教材</span><span class="slide-tool-short">教材</span></a>
+        <a class="utility" id="slide-viewer-original" target="_blank" rel="noopener">原圖</a>
+        <button class="utility slide-viewer-ink-toggle" type="button" aria-label="手寫筆記" aria-pressed="false" aria-controls="slide-ink-tools">
+          <span class="slide-tool-full">手寫筆記</span><span class="slide-tool-short">手寫</span>
+        </button>
+      </div>
+      <form class="slide-viewer-close" method="dialog"><button class="utility" type="submit" autofocus>關閉</button></form>
+      <div class="slide-viewer-pane-switch" role="group" aria-label="中英對照檢視" hidden>
+        <button type="button" class="utility" data-viewer-pane="original" aria-controls="slide-viewer-original-pane" aria-pressed="true">原投影片</button>
+        <button type="button" class="utility" data-viewer-pane="translation" aria-controls="slide-viewer-translated-pane" aria-pressed="false">繁中翻譯</button>
       </div>
       <p class="slide-viewer-page-status" role="status"></p>
     </header>
     <div class="viewer-announcement-slot" data-announcement-slot></div>
     <div class="slide-viewer-body">
-      <section class="slide-viewer-original-pane" aria-label="原投影片">
+      <section class="slide-viewer-original-pane" id="slide-viewer-original-pane" aria-label="原投影片">
         <h3 class="slide-viewer-original-label" hidden>原投影片</h3>
         <div class="slide-viewer-stage" tabindex="0" aria-label="投影片，可縮放與移動">
           <img draggable="false" hidden alt="">
@@ -277,12 +292,6 @@
           <div class="slide-viewer-pan-area" aria-hidden="true"></div>
           <p class="slide-viewer-status" role="status"></p>
         </div>
-        <footer class="slide-viewer-toolbar" aria-label="縮放工具">
-          <button class="utility" type="button" data-viewer-zoom="out" aria-label="縮小">−</button>
-          <button class="utility" type="button" data-viewer-zoom="fit">符合畫面</button>
-          <button class="utility" type="button" data-viewer-zoom="in" aria-label="放大">＋</button>
-          <a class="utility" id="slide-viewer-original" target="_blank" rel="noopener">原圖</a>
-        </footer>
         <section class="slide-ink-tools" id="slide-ink-tools" aria-label="手寫工具" hidden>
           <div class="slide-ink-controls">
             <div class="slide-ink-group slide-ink-surfaces" role="group" aria-label="書寫區">
@@ -319,7 +328,10 @@
           </div>
         </section>
       </section>
-      <section class="slide-viewer-translation" aria-label="繁體中文翻譯" tabindex="0" hidden></section>
+      <section class="slide-viewer-translation" id="slide-viewer-translated-pane" aria-labelledby="slide-viewer-translation-title" tabindex="0" hidden>
+        <h3 class="slide-viewer-translation-label" id="slide-viewer-translation-title">繁中翻譯</h3>
+        <div class="slide-viewer-translation-content"></div>
+      </section>
     </div>
   </dialog>
   <p class="visually-hidden" id="review-announcement" role="status"></p>

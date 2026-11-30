@@ -203,9 +203,9 @@ const StudyPastExams = (() => {
       ${StudyMidterm.prompt(question)}
       ${sourceLinks ? `<div class="exam-original-links">${sourceLinks}</div>` : ""}
       ${note ? `<p class="past-note">${escape(note)}</p>` : ""}
+      ${question.steps.length ? `<details class="archive-solution"><summary><span>參考答案與解題步驟</span></summary>${StudyMidterm.solution(question, { answerFirst: true })}</details>` : ""}
       ${comparison ? `<details class="exam-answer-compare-disclosure"><summary>這題要交什麼 <span>跨年份比較</span></summary>
         ${answerComparison(comparison, scoped, reference)}</details>` : ""}
-      ${question.steps.length ? `<details class="archive-solution"><summary>參考答案與解題步驟</summary>${StudyMidterm.solution(question)}</details>` : ""}
       ${question.bonus ? "" : reviewButtons(question)}
       ${topicLabels.length || showIndex ? `<footer class="past-question-footer">${topicLabels.length ? `<span>${topicLabels.join("、")}</span>` : ""}${links.join("")}
         ${scoped && topics.length > 1 ? `<a href="${courseLink("past-exams", paper.id, number)}">查看完整原題</a>` : ""}
@@ -263,7 +263,10 @@ const StudyPastExams = (() => {
       <label class="past-query">搜尋考點<span class="exam-search-field"><span class="search-icon" aria-hidden="true"></span><input class="field" name="query" type="search" placeholder="${scope ? "輸入關鍵字" : "例如：死結、DMA"}" maxlength="100"></span></label>
     </div>
     <details class="archive-question-nav" hidden>
-      <summary>題號索引</summary><nav aria-label="考卷題號"></nav>
+      <summary><span>題號索引</span><span class="archive-index-count"></span></summary><nav aria-label="考卷題號"></nav>
+    </details>
+    <details class="archive-paper-nav" hidden>
+      <summary><span>考卷目錄</span><span class="archive-index-count"></span></summary><nav aria-label="考卷目錄"></nav>
     </details></aside>
     <div class="archive-reading">
       <div class="past-count"><p role="status"></p></div>
@@ -279,8 +282,11 @@ const StudyPastExams = (() => {
     const clear = container.querySelector("[data-clear-past]");
     const questionIndex = container.querySelector(".archive-question-nav");
     const indexLinks = questionIndex.querySelector("nav");
+    const paperIndex = container.querySelector(".archive-paper-nav");
+    const paperLinks = paperIndex.querySelector("nav");
     const wide = matchMedia("(min-width: 801px)");
     questionIndex.open = wide.matches;
+    paperIndex.open = wide.matches && !directPaper;
     let selectedQuestion = directQuestion?.number;
     container.querySelector("[data-exam-lesson-back]")?.addEventListener("click", event => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -290,8 +296,12 @@ const StudyPastExams = (() => {
 
     function selectQuestion(id) {
       selectedQuestion = id;
+      list.querySelector("[data-archive-current]")?.removeAttribute("data-archive-current");
       for (const link of indexLinks.querySelectorAll("a")) {
-        if (Number(link.dataset.archiveQuestion) === id) link.setAttribute("aria-current", "location");
+        if (Number(link.dataset.archiveQuestion) === id) {
+          link.setAttribute("aria-current", "location");
+          document.getElementById(link.dataset.questionId)?.setAttribute("data-archive-current", "");
+        }
         else link.removeAttribute("aria-current");
       }
     }
@@ -325,9 +335,13 @@ const StudyPastExams = (() => {
       const grouped = visiblePapers.map(paper => [paper, matching.filter(item => item.paper === paper)]).filter(([, items]) => items.length);
       const showIndex = active.paper !== "all" && matching.length > 0;
       questionIndex.hidden = !showIndex;
+      questionIndex.querySelector(".archive-index-count").textContent = showIndex ? matching.length + " 題" : "";
       indexLinks.innerHTML = showIndex ? matching.map(item => `<a href="${archivePath(scope, item.paper.id, item.number)}"
         data-archive-question="${item.number}" data-question-id="${idFor(item)}" aria-label="第 ${item.number} 題">${item.number}</a>`).join("") : "";
-      selectQuestion(selectedQuestion);
+      paperIndex.hidden = showIndex || !grouped.length;
+      paperIndex.querySelector(".archive-index-count").textContent = grouped.length + " 份";
+      paperLinks.innerHTML = grouped.map(([paper, items]) => `<a href="${archivePath(scope, paper.id)}">
+        <span>${escape(sourceLabel(paper))}</span><small>${items.length} 題</small></a>`).join("");
       status.textContent = `共 ${grouped.length} 份考卷、${matching.length} 題`;
       list.innerHTML = grouped.map(([paper, items]) => `<section class="past-paper">
         <header><div><h2>${scope ? escape(sourceLabel(paper)) : `<a href="${courseLink("past-exams", paper.id)}">${escape(sourceLabel(paper))}</a>`}</h2>
@@ -336,6 +350,7 @@ const StudyPastExams = (() => {
           : `<a class="btn secondary" href="${courseLink("past-exams", paper.id, "mock")}">模擬這份考卷</a>`}</header>
         ${paper.note ? `<p class="past-note">${escape(paper.note)}</p>` : ""}
         <div class="past-paper-questions">${items.map(item => card(item, scope, showIndex)).join("")}</div></section>`).join("") || '<p class="site-message">沒有符合的題目，請更換關鍵字或篩選。</p>';
+      selectQuestion(selectedQuestion);
       StudyMidterm.bind(list);
       bindReview(list);
     }

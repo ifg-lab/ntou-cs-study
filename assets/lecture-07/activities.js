@@ -90,7 +90,7 @@ function compilerRender() {
     <div class="c6-step-track" role="group" aria-label="編譯階段">${labels.map((name,index)=>
       `<button type="button" data-c6-stage="${index}"><small>${index+1}</small>${name}</button>`).join("")}</div>
     <div class="c6-workspace" data-c6-view></div>
-    <div class="c6-actions">${button("← 上一步","back")}<span data-c6-progress aria-live="polite"></span>${button("下一步 →","next","c6-primary")}</div>
+    <nav class="c6-actions study-stepper" aria-label="實驗步驟">${button("← 上一步","back")}<span data-c6-progress aria-live="polite"></span>${button("下一步 →","next","c6-primary")}</nav>
   </div>`;
 }
 
@@ -228,7 +228,7 @@ function walkthrough(options, simulate, prediction) {
         <label class="c6-select">操作情境<select data-c6-case>${useCases(options)}</select></label></div>
       <div class="c6-step-track" data-c6-trail aria-label="實驗進度"></div>
       <div class="c6-workspace" data-c6-view></div>
-      <div class="c6-actions">${button("← 上一步","back")}<span data-c6-progress aria-live="polite"></span>${button("下一步 →","next","c6-primary")}</div>
+      <nav class="c6-actions study-stepper" aria-label="實驗步驟">${button("← 上一步","back")}<span data-c6-progress aria-live="polite"></span>${button("下一步 →","next","c6-primary")}</nav>
     </div>`;
   }
   function bind(element) {

@@ -116,14 +116,13 @@ const Chapter6TraceLabs = (() => {
         return `<div class="c6-lab c6-trace-lab" data-c6-stack>
           ${fixed ? `<div class="c6-top"><div><h3>${esc(activity.title)}</h3><p class="c6-fixed-stack-kind">${esc(stackCases.find(([id])=>id===fixed)[1])}</p></div></div>` : heading(activity,"參數寫法",stackCases)}
           <div class="c6-challenge-body">
-            <div class="c6-stack-controls"><span data-c6-stack-position role="status"></span><div>
-              ${button("← 上一步","stack-back")}${button("下一步 →","stack-next","c6-primary")}${button("重跑","stack-reset")}
-            </div></div>
-            <div class="c6-stack-event" data-c6-stack-event></div>
+            <div class="c6-stack-meta"><div class="c6-stack-event" data-c6-stack-event></div>${button("重跑","stack-reset")}</div>
             <div class="c6-stack-layout">
               <div><h4>程式碼</h4><div class="c6-stack-listing" data-c6-stack-code tabindex="0" aria-label="含行號的 C++ 程式碼"></div></div>
               <div><h4>呼叫堆疊</h4><div data-c6-stack-frames></div></div>
             </div>
+            <nav class="c6-stack-controls study-stepper" aria-label="實驗步驟">${button("← 上一步","stack-back")}
+              <span data-c6-stack-position role="status"></span>${button("下一步 →","stack-next","c6-primary")}</nav>
             <div data-c6-stack-quiz></div>
           </div></div>`;
       },

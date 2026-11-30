@@ -66,11 +66,11 @@ const StudyBfsPractice = (() => {
         <div class="bfs-story-visual">
           <div class="bfs-graph" data-story-graph aria-hidden="true"></div>
           <div class="bfs-story-queue" aria-label="佇列"><strong>佇列</strong><div data-story-queue></div></div>
-          <div class="bfs-story-controls">
+          <nav class="bfs-story-controls study-stepper" aria-label="BFS 圖解步驟">
             <button type="button" class="c6-control" data-story-move="-1">← 上一步</button>
             <span data-story-position></span>
             <button type="button" class="c6-control c6-primary" data-story-move="1">下一步 →</button>
-          </div>
+          </nav>
         </div>
         <ol class="bfs-story-steps">${story.map(({title,text},i)=>`<li data-story-step="${i}" data-story-number="${i+1}">
           <h4>${title}</h4><p>${text}</p>
