@@ -2,6 +2,42 @@
 
 const Chapter6TraceLabs = (() => {
   const {escape:esc} = StudySite;
+  function compareParameters(root, initial) {
+    const panel = document.createElement("details");
+    panel.className = "workspace-panel workspace-grid";
+    panel.innerHTML = '<summary>同一個 x 並排看傳值與傳參考</summary><div class="workspace-grid-case">' +
+      ['傳值 · int x', '傳參考 · int& x'].map(label => '<section class="workspace-grid-card"><h4>' + label +
+        '</h4><p data-parameter-value></p><p data-parameter-detail></p></section>').join("") +
+      '</div><div class="workspace-actions"><button class="utility" data-parameter-step="-1" type="button">← 上一步</button>' +
+      '<span role="status"></span><button class="btn secondary" data-parameter-step="1" type="button">下一步 →</button></div>';
+    root.append(panel);
+    const states = ["value", "reference"].map(kind => traceCalls(kind, initial));
+    const lines = [9, 10, 12, 17];
+    const snapshots = states.map(trace => lines.map(line => trace.find(step => step.line === line)));
+    const cards = [...panel.querySelectorAll(".workspace-grid-card")];
+    let index = 0;
+    function paint(animate) {
+      cards.forEach((card, side) => {
+        const step = snapshots[side][index];
+        const x = step.frames.find(frame => frame.name === "main").variables.find(variable => variable[0] === "x")[1];
+        const f = step.frames.find(frame => frame.name === "f")?.variables.find(variable => variable[0] === "x");
+        card.querySelector("[data-parameter-value]").textContent = "main.x = " + x + (f ? " · f.x = " + f[1] : "");
+        card.querySelector("[data-parameter-detail]").textContent = step.detail;
+        if (animate) StudyMotion.enter(card.querySelector("[data-parameter-value]"), 0);
+      });
+      panel.querySelector("[role=status]").textContent = (index + 1) + " / " + lines.length + " · " + snapshots[0][index].title;
+      panel.querySelector('[data-parameter-step="-1"]').disabled = index === 0;
+      panel.querySelector('[data-parameter-step="1"]').disabled = index === lines.length - 1;
+    }
+    panel.addEventListener("click", event => {
+      const button = event.target.closest("[data-parameter-step]");
+      if (!button) return;
+      index += Number(button.dataset.parameterStep);
+      paint(true);
+    });
+    paint(false);
+  }
+
   const stackCases = [["value","f 使用 int x · 傳值"],["reference","f 使用 int& x · 傳參考"]];
   const sourceLines = (kind,initial=4) => [
     "#include <iostream>",
@@ -137,7 +173,17 @@ const Chapter6TraceLabs = (() => {
         const back = lab.querySelector('[data-c6-action="stack-back"]');
         const next = lab.querySelector('[data-c6-action="stack-next"]');
         const selections = new Map();
-        let states, index;
+        let states, index, replayFrame;
+        const source = element.studyStep;
+        const updateStep = source && !fixed && StudyWorkspace.stepTools(lab, source, () => {
+          if (!index) return;
+          const current = index;
+          cancelAnimationFrame(replayFrame);
+          index = current - 1;
+          paint();
+          index = current;
+          replayFrame = requestAnimationFrame(() => { if (index === current) paint(current - 1); });
+        });
         function paint(previous) {
           const state = states[index];
           StudyMotion.clearTransfers(lab);
@@ -212,12 +258,14 @@ const Chapter6TraceLabs = (() => {
           } else prediction.replaceChildren();
           back.disabled = index===0;
           next.disabled = index===states.length-1;
+          updateStep?.(index, [select.selectedIndex], previous !== undefined);
         }
         function reset(start=0) {
-          index = start;
+          cancelAnimationFrame(replayFrame);
           selections.clear();
           const kind=fixed ?? select.value;
           states = traceCalls(kind,initial);
+          index = Math.max(0, Math.min(start, states.length - 1));
           listing.innerHTML = listingMarkup(sourceLines(kind,initial),styledCode);
           paint();
         }
@@ -232,13 +280,17 @@ const Chapter6TraceLabs = (() => {
             prediction.querySelector(`[data-c6-stack-choice="${c6StackChoice}"]`).focus({preventScroll:true});
           } else if (c6Action==="stack-reset") reset();
           else if (c6Action==="stack-back" || c6Action==="stack-next") {
+            cancelAnimationFrame(replayFrame);
             const previous=index;
             index += c6Action==="stack-back" ? -1 : 1;
             paint(previous);
             if (control.disabled) (c6Action==="stack-back" ? next : back).focus({preventScroll:true});
           }
         });
-        reset(opening);
+        if (source && !fixed) compareParameters(lab, initial);
+        const profile = source?.profiles?.[0];
+        if (select && Number.isInteger(profile) && profile >= 0 && profile < select.options.length) select.selectedIndex = profile;
+        reset(source?.index ?? opening);
       }
     };
 

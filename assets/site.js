@@ -316,6 +316,30 @@ const StudySite = (() => {
       return priority(first.item) - priority(second.item) || reviewDue(first.item) - reviewDue(second.item) ||
         second.item.addedAt - first.item.addedAt;
     });
+    const studyPlanEntries = [...all];
+    const planned = new Set(StudyWorkspace.plan());
+    for (const course of publishedCourses) {
+      const progress = saved[course.id];
+      if (!Object.keys(progress?.practice ?? {}).length) continue;
+      const data = dataset.get(course.id);
+      if (!data) {
+        if (!progressChecks.has(course.id)) {
+          progressChecks.add(course.id);
+          loadCourseData(course).then(() => {
+            if (!review.hidden) paintReview();
+            if (!home.hidden) paintHomeProgress();
+          }).catch(() => progressChecks.delete(course.id));
+        }
+        continue;
+      }
+      for (const question of data.practice) {
+        const wrong = question.options[progress.practice[question.id]]?.correct === false;
+        if ((!wrong && !planned.has(`${course.id}:question:${question.id}`)) ||
+            progress.review.some(item => item.type === "question" && item.id === question.id)) continue;
+        studyPlanEntries.push({ course, item: { ...question, type: "question", title: question.prompt, wrong } });
+      }
+    }
+    paintStudyPlan(studyPlanEntries);
     const noteCount = all.filter(({ item }) => item.type === "note").length;
     const dueCount = all.filter(({ item }) => reviewDue(item) <= now).length;
     reviewCount.textContent = `${dueCount} 項到期 · ${all.filter(({ item }) => item.type !== "note" && !item.mastered).length} 項待複習${noteCount ? ` · ${noteCount} 則筆記` : ""} · 顯示 ${list.length} / ${all.length} 項`;
@@ -325,7 +349,7 @@ const StudySite = (() => {
     reviewItems.innerHTML = list.map(({ course, item }) =>
       `<li class="review-item" data-course="${course.id}" data-type="${item.type}" data-id="${escape(item.id)}">
         <div class="review-item-copy">
-          <p>${escape(course.label)} · ${reviewTypes[item.type] ?? "筆記"}${reviewPageLabel(course, item)}${item.mastered ? " · 已掌握" : ""}</p>
+          <p>${escape(course.label)} · ${item.wrong ? "選擇題錯題" : reviewTypes[item.type] ?? "筆記"}${reviewPageLabel(course, item)}${item.mastered ? " · 已掌握" : ""}</p>
           <a class="review-item-link" href="${reviewPath(course.id, item)}">${escape(item.title)}</a>
           ${item.type === "writing" ? `<p class="review-writing-rating">上次自評 · ${writingRatings[item.rating]} · ${dueLabel(item)}</p>` : ""}
           ${item.type === "note" ? `<p class="review-note-text">${escape(item.text)}</p>` : ""}
@@ -335,6 +359,72 @@ const StudySite = (() => {
           <button class="utility" type="button" data-review-action="remove">移除</button>
         </div>`}
       </li>`).join("");
+  }
+
+  function paintStudyPlan(reviewEntries) {
+    const root = document.querySelector("#review-workspace");
+    const entries = reviewEntries.map(({ course, item }) => ({
+      id: `${course.id}:${item.type}:${encodeURIComponent(item.id)}`, href: reviewPath(course.id, item),
+      title: item.title, source: `${course.label} · ${item.wrong ? "選擇題錯題" : reviewTypes[item.type] ?? "筆記"}`, note: item.type === "note" ? item.text : ""
+    }));
+    for (const [id, clip] of Object.entries(StudyWorkspace.clips())) {
+      entries.push({ id: "clip:" + id, title: clip.quote.slice(0, 36) + (clip.quote.length > 36 ? "…" : ""), ...clip });
+    }
+    const byId = new Map(entries.map(item => [item.id, item]));
+    const ordered = StudyWorkspace.plan().filter(id => byId.has(id));
+    const remaining = entries.filter(item => !ordered.includes(item.id));
+    root.innerHTML = `<section class="workspace-panel workspace-plan"><header class="workspace-heading"><h2>考前清單</h2>
+      ${ordered.length ? '<button type="button" class="utility" data-work-plan="print">列印摘要</button>' : ""}</header>
+      ${remaining.length ? `<label>加入收藏、錯題或便條 <select class="field" aria-label="挑選複習項目">${remaining.map(item =>
+        `<option value="${escape(item.id)}">${escape(item.source)} · ${escape(item.title)}</option>`).join("")}</select></label>
+        <button class="utility" type="button" data-work-plan="add">加入考前清單</button>` : ""}
+      ${ordered.length ? `<ol>${ordered.map((id, index) => {const item = byId.get(id); return `<li><div>
+        <a href="${escape(item.href)}">${escape(item.title)}</a><span class="workspace-actions">
+        <button type="button" class="utility" data-work-plan="up" data-index="${index}" aria-label="往前移動 ${escape(item.title)}"${index ? "" : " disabled"}>↑</button>
+        <button type="button" class="utility" data-work-plan="down" data-index="${index}" aria-label="往後移動 ${escape(item.title)}"${index + 1 < ordered.length ? "" : " disabled"}>↓</button>
+        <button type="button" class="utility" data-work-plan="remove" data-index="${index}">移除</button></span></div></li>`; }).join("")}</ol>` :
+        "<p>從複習清單挑幾項，排出考前要看的順序。</p>"}
+      <p role="status"></p></section>
+      ${entries.some(item => item.quote) ? `<section class="workspace-panel"><h2>文字便條</h2><ul class="workspace-clips">
+        ${entries.filter(item => item.quote).map(item => `<li><a href="${escape(item.href)}">${escape(item.source)}</a>
+          <blockquote class="workspace-inset"><strong>引用原文</strong><br>${escape(item.quote)}</blockquote>
+          ${item.note ? `<p><strong>我的想法</strong><br>${escape(item.note)}</p>` : ""}
+          <button type="button" class="utility" data-work-plan="delete-clip" data-clip-id="${item.id.slice(5)}">刪除便條</button></li>`).join("")}</ul></section>` : ""}`;
+    root.onclick = event => {
+      const control = event.target.closest("[data-work-plan]");
+      if (!control) return;
+      const action = control.dataset.workPlan;
+      const index = Number(control.dataset.index);
+      if (action === "print") {
+        const sheet = document.createElement("section");
+        sheet.id = "workspace-print-sheet";
+        sheet.hidden = true;
+        sheet.innerHTML = `<h1>計算機概論考前清單</h1><ol>${ordered.map(id => {const item = byId.get(id); return `<li><h2>${escape(item.title)}</h2><p>${escape(item.source)}</p>${item.quote ? `<blockquote>${escape(item.quote)}</blockquote>` : ""}
+          ${item.note ? `<p>${escape(item.note)}</p>` : ""}</li>`; }).join("")}</ol>`;
+        document.body.append(sheet);
+        document.body.classList.add("workspace-print");
+        try { window.print(); } finally { document.body.classList.remove("workspace-print"); sheet.remove(); }
+        return;
+      }
+      let stored;
+      if (action === "delete-clip") {
+        if (control.dataset.confirm !== "true") { control.dataset.confirm = "true"; control.textContent = "確認刪除便條"; return; }
+        stored = StudyWorkspace.removeClip(control.dataset.clipId);
+      } else {
+        if (action === "add") ordered.push(root.querySelector("select").value);
+        else if (action === "remove") ordered.splice(index, 1);
+        else {
+          const target = index + (action === "up" ? -1 : 1);
+          [ordered[target], ordered[index]] = [ordered[index], ordered[target]];
+        }
+        stored = StudyWorkspace.setPlan(ordered);
+      }
+      if (stored) {
+        paintStudyPlan(reviewEntries);
+        (root.querySelector(`[data-work-plan="${action}"][data-index="${Math.min(index, ordered.length - 1)}"]:not(:disabled)`)
+          ?? root.querySelector("select, button")).focus({ preventScroll: true });
+      } else root.querySelector("[role=status]").textContent = "無法儲存，請檢查瀏覽器儲存空間。";
+    };
   }
 
   reviewCourse.innerHTML = '<option value="all">全部章次</option>' + studyCatalog.map(entry =>
@@ -368,14 +458,18 @@ const StudySite = (() => {
     }).sort((a, b) => (saved[b.id].lastReadAt ?? 0) - (saved[a.id].lastReadAt ?? 0));
     let wrongTotal = 0;
     let countPending = false;
-    homeProgress.hidden = !entries.length;
+    const recent = StudyWorkspace.resume();
+    document.querySelector("#home-workspace").innerHTML = recent ? `<section class="workspace-panel workspace-heading">
+      <div><p class="workspace-kicker">上次做到這裡</p><strong>${escape(recent.title)}</strong></div>
+      <a class="btn secondary" href="${escape(recent.href)}">繼續 →</a></section>` : "";
+    homeProgress.hidden = !entries.length && !recent;
     homeProgressList.innerHTML = entries.map(entry => {
       const value = saved[entry.id];
       const course = dataset.get(entry.id);
       const attempted = Object.keys(value.practice).length;
       if (attempted && !course && !progressChecks.has(entry.id)) {
         progressChecks.add(entry.id);
-        loadCourseData(entry).then(() => { if (!home.hidden) paintHomeProgress(); }).catch(() => progressChecks.delete(entry.id));
+        loadCourseData(entry).then(() => { if (!home.hidden) paintHomeProgress(); if (!review.hidden) paintReview(); }).catch(() => progressChecks.delete(entry.id));
       }
       const wrong = course?.practice.filter(question => question.options[value.practice[question.id]]?.correct === false).length;
       wrongTotal += wrong ?? 0;
@@ -497,14 +591,14 @@ const StudySite = (() => {
   const loadCourseData = entry => loadResource(`assets/${entry.id}/data.js?v=${courseDataVersions[entry.id] ?? "chapters"}`);
 
   async function loadActivities(entry) {
-    const version = ["lecture-06","lecture-07"].includes(entry.id) ? "reading-layout" : entry.id === "lecture-05" ? "chapters" : "study-edition";
+    const version = ["lecture-06","lecture-07"].includes(entry.id) ? "study-workspace" : entry.id === "lecture-05" ? "chapters" : "study-edition";
     await Promise.all([
       loadResource("assets/activity-guides.js?v=1"),
       loadResource("assets/activities.js?v=programming-languages"),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/compiler.js?v=programming-challenges"),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/challenges.js?v=3")
         .then(() => loadResource("assets/lecture-07/tree-exam.js?v=1")),
-      entry.id === "lecture-07" && loadResource("assets/lecture-07/trace-labs.js?v=reading-layout"),
+      entry.id === "lecture-07" && loadResource("assets/lecture-07/trace-labs.js?v=study-workspace"),
       entry.id === "lecture-06" && loadResource("assets/lecture-06/counterexample.js?v=1"),
       entry.id === "lecture-06" && loadResource("assets/lecture-06/bfs-practice.js?v=reading-layout"),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/pseudocode-lab.js?v=reading-layout")
@@ -622,7 +716,7 @@ const StudySite = (() => {
       document.documentElement.dataset.view = "home";
       const examSegments = examLecture ? segments.slice(1) : segments;
       const [examView, questionView] = examSegments;
-      const specialTitle = { topics: "考點索引", range: "依頁碼練原題", retry: "重做考古題", plan: "考前練習" };
+      const specialTitle = { "cross-year": "跨年份題本", topics: "考點索引", range: "依頁碼練原題", retry: "重做考古題", plan: "考前練習" };
       if (examLecture && examView === "page" && /^\d+$/.test(questionView)) {
         specialTitle.page = `p.${Number(questionView)} 相關考古題`;
       }
@@ -651,9 +745,9 @@ const StudySite = (() => {
           await Promise.all([
             loadExamSources().then(() => loadResource("assets/exam-solutions.js?v=source-audit")),
             loadResource("assets/exam-figures.js?v=quiz3-2026"), loadResource("assets/exam-interactions.js?v=worked"),
-            loadResource("assets/midterm-tools.js?v=reading-layout"), loadResource("assets/exam-topics.js?v=quiz3-2026")
+            loadResource("assets/midterm-tools.js?v=study-workspace"), loadResource("assets/exam-topics.js?v=quiz3-2026")
           ]);
-          await loadResource("assets/past-exams.js?v=reading-layout");
+          await loadResource("assets/past-exams.js?v=study-workspace");
         }
         const origin = history.state?.examFromLesson;
         if (revision === routing) {
@@ -732,7 +826,7 @@ const StudySite = (() => {
           loadResource("assets/slide-text.js?v=source-tables"), loadResource("assets/concept-checks.js?v=1"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=programming-languages"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=ui-motion")),
+        ]).then(() => loadResource("assets/lecture.js?v=study-workspace")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;
@@ -759,6 +853,8 @@ const StudySite = (() => {
     importRevision++;
     pendingImport = undefined;
     applyRecord.hidden = true;
+    dialog.querySelector("#records-preview").hidden = true;
+    dialog.querySelector("#records-mode").value = "merge";
     fileInput.value = "";
   }
 
@@ -770,14 +866,16 @@ const StudySite = (() => {
   dialog.addEventListener("close", clearImport);
   document.querySelector("#records-export").addEventListener("click", async () => {
     const examDrafts = StudyExamDrafts.exportDrafts();
+    const workspace = StudyWorkspace.exportData();
     let inkSheets;
     try { inkSheets = await (await loadSlideInk()).exportSheets(); }
     catch { showRecordStatus("未能讀取手寫筆記，請重試匯出。", true); return; }
-    if (!Object.keys(saved).length && !Object.keys(examDrafts).length && !Object.keys(inkSheets).length) {
+    if (!Object.keys(saved).length && !Object.keys(examDrafts).length && !Object.keys(inkSheets).length &&
+        !workspace.resume && !workspace.plan.length && !Object.keys(workspace.clips).length && !Object.keys(workspace.attempts).length && !Object.keys(workspace.confidence).length) {
       showRecordStatus("目前沒有可匯出的學習紀錄。");
       return;
     }
-    const content = JSON.stringify({ format: backupFormat, version: 1, courses: saved, examDrafts, inkSheets });
+    const content = JSON.stringify({ format: backupFormat, version: 1, courses: saved, examDrafts, inkSheets, workspace });
     const url = URL.createObjectURL(new Blob([content], { type: "application/json" }));
     const download = document.createElement("a");
     download.href = url;
@@ -811,7 +909,13 @@ const StudySite = (() => {
       const inkCount = Object.keys(inkSheets).length;
       const courses = migrateArchiveReviews(backup.courses);
       const included = studyCatalog.filter(entry => Object.hasOwn(courses, entry.id));
-      if (!included.length && !draftCount && !inkCount) throw new Error("檔案裡沒有這個網站的學習紀錄。");
+      if (backup.workspace !== undefined && !record(backup.workspace)) throw new Error("備份的考前清單格式有誤。");
+      const workspace = backup.workspace === undefined ? undefined : StudyWorkspace.normalize(backup.workspace);
+      const clips = Object.keys(workspace?.clips ?? {}).length;
+      const attempts = Object.keys(workspace?.attempts ?? {}).length;
+      const confidence = Object.keys(workspace?.confidence ?? {}).length;
+      if (!included.length && !draftCount && !inkCount && !clips && !attempts && !confidence && !workspace?.plan.length && !workspace?.resume)
+        throw new Error("檔案裡沒有這個網站的學習紀錄。");
       const normalized = Object.fromEntries(included.map(entry => [entry.id, normalizeProgress(courses[entry.id], entry)]));
       const summary = included.map(entry => {
         const progress = normalized[entry.id];
@@ -824,8 +928,16 @@ const StudySite = (() => {
       });
       if (draftCount) summary.push(`${draftCount} 份模擬小考作答紀錄`);
       if (inkCount) summary.push(`${inkCount} 張手寫筆記`);
-      pendingImport = { courses: normalized, examDrafts, inkSheets };
-      showRecordStatus(`將匯入 ${summary.join("、")}，並取代此裝置上對應的紀錄。`);
+      if (clips) summary.push(`${clips} 則文字便條`);
+      if (attempts) summary.push(`${attempts} 題過去的問答作答`);
+      if (confidence) summary.push(`${confidence} 題作答把握紀錄`);
+      if (workspace?.plan.length) summary.push(`${workspace.plan.length} 項考前清單`);
+      if (workspace?.resume) summary.push("1 個上次使用位置");
+      pendingImport = { courses: normalized, examDrafts, inkSheets, workspace };
+      const preview = dialog.querySelector("#records-preview");
+      preview.querySelector("ul").innerHTML = summary.map(item => `<li>${escape(item)}</li>`).join("");
+      preview.hidden = false;
+      showRecordStatus("已讀取檔案。確認下方內容後再套用。");
       applyRecord.hidden = false;
     } catch (error) {
       if (revision !== importRevision) return;
@@ -837,18 +949,47 @@ const StudySite = (() => {
     if (!next || applyRecord.disabled) return;
     applyRecord.disabled = true;
     try {
-      const rollbackDrafts = StudyExamDrafts.restore(next.examDrafts);
+      const merge = dialog.querySelector("#records-mode").value === "merge";
+      let localInk = {};
+      if (merge && Object.keys(next.inkSheets).length) {
+        try { localInk = await StudySlideInk.exportSheets(); }
+        catch { showRecordStatus("無法讀取本機手寫筆記。", true); return; }
+        if (pendingImport !== next) return;
+      }
+      const importedDrafts = merge ? Object.fromEntries(Object.entries(next.examDrafts).filter(([id]) => {
+        const current = StudyExamDrafts.load(id);
+        return !current?.submitted && !Object.keys(current?.answers ?? {}).length && !Object.keys(current?.scores ?? {}).length;
+      })) : next.examDrafts;
+      const rollbackDrafts = StudyExamDrafts.restore(importedDrafts);
       if (!rollbackDrafts) {
         showRecordStatus("無法儲存模擬小考紀錄，請確認瀏覽器儲存空間後再試。", true);
         return;
       }
-      if (Object.keys(next.inkSheets).length && !await StudySlideInk.restoreSheets(next.inkSheets)) {
+      const rollbackWorkspace = StudyWorkspace.restore(next.workspace, merge);
+      if (!rollbackWorkspace) {
+        rollbackDrafts();
+        showRecordStatus("無法匯入考前清單，請檢查瀏覽器儲存空間。", true);
+        return;
+      }
+      const ink = Object.keys(next.inkSheets).length
+        ? merge ? Object.fromEntries(Object.entries(next.inkSheets).filter(([id]) => !Object.hasOwn(localInk, id))) : next.inkSheets : {};
+      if (Object.keys(ink).length && !await StudySlideInk.restoreSheets(ink)) {
+        rollbackWorkspace();
         rollbackDrafts();
         showRecordStatus("無法儲存手寫筆記，請確認瀏覽器的儲存空間。", true);
         return;
       }
       for (const [courseId, progress] of Object.entries(next.courses)) {
-        saved[courseId] = { ...progress, review: progress.review ?? saved[courseId]?.review ?? [], notes: progress.notes ?? saved[courseId]?.notes ?? {} };
+        const current = saved[courseId];
+        if (merge && current) {
+          const [latest, other] = (current.lastReadAt ?? 0) >= (progress.lastReadAt ?? 0) ? [current, progress] : [progress, current];
+          const combinedReview = new Map([...(progress.review ?? []), ...current.review].map(item => [`${item.type}:${item.id}`, item]));
+          const notes = { ...current.notes };
+          for (const [id, entry] of Object.entries(progress.notes ?? {})) if ((notes[id]?.updatedAt ?? -1) < entry.updatedAt) notes[id] = entry;
+          saved[courseId] = { ...current, lastPage: latest.lastPage, lastReadAt: latest.lastReadAt ?? other.lastReadAt,
+            done: [...new Set([...current.done, ...progress.done])], practice: { ...progress.practice, ...current.practice },
+            guide: { ...progress.guide, ...current.guide }, exam: current.exam ?? progress.exam, review: [...combinedReview.values()], notes };
+        } else saved[courseId] = { ...progress, review: progress.review ?? current?.review ?? [], notes: progress.notes ?? current?.notes ?? {} };
       }
       clearImport();
       const stored = persist();

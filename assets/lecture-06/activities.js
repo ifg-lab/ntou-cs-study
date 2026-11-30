@@ -185,6 +185,7 @@ function renderLab(lab) {
     button("play","播放")+button("reset","回到開頭")+'</div>'+
     '<label class="alg-scrubber"><span class="visually-hidden">'+(lab.scrubberLabel??"跳至步驟")+'</span><input type="range" data-lab-progress min="0" max="0" value="0"></label>'+
     '<label class="alg-speed">速度 <select class="field" data-lab-speed aria-label="播放速度"><option value="1650">慢速</option><option value="1050" selected>標準</option><option value="640">快速</option></select></label></div>'+
+    '<div data-lab-extensions></div>'+
     '<details class="alg-source" open><summary>'+(lab.sourceLabel??"對照虛擬碼")+'</summary><ol data-lab-pseudo></ol></details>'+
     (lab.code ? '<details class="alg-source alg-cpp"><summary>C++ 競程實作</summary><div data-lab-code></div></details>' : '')+'</section>';
 }
@@ -198,7 +199,22 @@ function bindLab(element, lab) {
   const speed = find("speed");
   const play = action("play");
   let timeline, position, paintVisual, timer, setupValue;
-  let loadedCode;
+  let loadedCode, replayFrame;
+  const source = element.studyStep;
+  const extensions = find("extensions");
+  const updateStep = source && StudyWorkspace.stepTools(extensions, source, () => {
+    stop();
+    if (position === 0) return;
+    const current = timeline.steps[position], previous = timeline.steps[position - 1];
+    paintVisual(previous, { animate: false });
+    cancelAnimationFrame(replayFrame);
+    replayFrame = requestAnimationFrame(() => {
+      if (timeline.steps[position] === current) paint(true, { step: previous, backward: false });
+    });
+  });
+  const boundary = lab.boundaries?.(extensions, fields);
+  const parallel = lab.concept === "grid-traversal" && gridComparison(extensions);
+  const choices = () => fields.map(field => field.selectedIndex);
   const stop = () => {
     clearInterval(timer);
     timer = undefined;
@@ -238,10 +254,15 @@ function bindLab(element, lab) {
     syncControls();
   };
   const move = (index,animate=true) => {
+    cancelAnimationFrame(replayFrame);
     const previous=position;
     position = Math.max(0,Math.min(timeline.steps.length-1,index));
     paint(animate&&Math.abs(position-previous)===1,{step:timeline.steps[previous],backward:position<previous});
-    if (position===timeline.steps.length-1) stop();
+    updateStep?.(position, choices(), position !== previous, setupValue !== undefined);
+    if (position===timeline.steps.length-1) {
+      stop();
+      boundary?.removeAttribute("hidden");
+    }
   };
   const start = () => {
     if (position===timeline.steps.length-1) move(0);
@@ -252,17 +273,23 @@ function bindLab(element, lab) {
       move(position+1);
     }, Number(speed.value));
   };
-  const restart = () => {
+  const restart = (index = 0) => {
     stop();
+    cancelAnimationFrame(replayFrame);
     position = 0;
     timeline = lab.trace(...fields.map(select=>select.value),setupValue);
     prediction?.available(timeline.steps.some(step=>step.prediction));
     find("pseudo").innerHTML = timeline.pseudo.map(line=>'<li><code>'+esc(line)+'</code></li>').join("");
     paintVisual = timeline.mount(find("visual"));
     scrubber.max = timeline.steps.length-1;
-    paint();
+    if (parallel) parallel(setupValue ?? defaultMap());
+    if (Number.isInteger(index) && index > 0) move(index, false);
+    else {
+      paint();
+      updateStep?.(position, choices(), false, setupValue !== undefined);
+    }
   };
-  for (const field of fields) field.addEventListener("change",restart);
+  for (const field of fields) field.addEventListener("change", () => restart());
   lab.setup?.bind(root,value=>{
     setupValue=value;
     for(const index of lab.setup.lockedFields??[]) fields[index].disabled=value!==undefined;
@@ -289,7 +316,11 @@ function bindLab(element, lab) {
       find("code").querySelector('[role="status"]').textContent = "目前無法載入程式碼。可以直接下載，或重新展開再試一次。";
     });
   });
-  restart();
+  fields.forEach((field, index) => {
+    const selected = source?.profiles?.[index];
+    if (Number.isInteger(selected) && selected >= 0 && selected < field.options.length) field.selectedIndex = selected;
+  });
+  restart(source?.index);
 }
 
 const cppKeywords = new Set("alignas auto break case class const constexpr continue default delete do else enum explicit false for if inline namespace new noexcept private protected public return sizeof static struct switch template this true typename using while".split(" "));
@@ -504,6 +535,10 @@ const examNames = ["Amelia","Ava","Benjamin","Charlotte","David","Elijah","Emma"
 const binary = {
   page:37, concept:"binary-search", title:"二元搜尋：縮小搜尋區間",
   prediction:true, setup:customArraySetup({array:"2, 4, 7, 9",target:7}),
+  boundaries(root, fields) {
+    return boundaryOptions(root, [["找第一個重複值", () => { fields[0].value = "7"; fields[1].value = "first"; }],
+      ["目標比最小值還小", () => { fields[0].value = "1"; fields[1].value = "first"; }]], fields[0]);
+  },
   intro:"資料已由小到大排列。先按「下一步」看第一次比較，再試試找不到的數字和一個有重複值的例子。",
   fields:[
     option("搜尋目標",[[9,"9（入門：四個數字）"],[7,"7（有重複）"],[18,"18"],[8,"8（找不到）"],[1,"1（小於最小值）"],[40,"40（大於最大值）"],
@@ -991,6 +1026,10 @@ const prefix={
 const sequential = {
   page:26, concept:"sequential-search", title:"循序搜尋：什麼時候可以提早停？",
   intro:"先找 8，再換成無序清單做一次。觀察同一個值出現時，兩種清單允許你做的判斷。",
+  boundaries(root, fields) {
+    return boundaryOptions(root, [["試試空清單", () => { fields[0].value = "empty"; }],
+      ["目標比最小值還小", () => { fields[0].value = "sorted"; fields[1].value = "1"; }]], fields[0]);
+  },
   fields:[option("清單",[["sorted","有序：[2, 4, 7, 9, 12]"],["unsorted","無序：[9, 2, 7, 12, 4]"],["empty","空清單"]]),
     option("目標值",[[8,"8（找不到）"],[7,"7"],[12,"12"],[1,"1（小於最小值）"]])],
   legend:"琥珀色是目前讀到的值，深色是已比較的項目，綠色是找到的位置。",
@@ -1576,7 +1615,7 @@ function mapEditor() {
       '<fieldset class="alg-map-tools"><legend>點格子要做什麼？</legend><label><input type="radio" name="map-edit" value="wall" checked> 加入或移除牆</label>'+
       '<label><input type="radio" name="map-edit" value="start"> 移動起點</label><label><input type="radio" name="map-edit" value="target"> 移動終點</label></fieldset>'+
       '<div class="alg-map-grid alg-map-editor" aria-label="可編輯的地圖">'+mapCells.map(cell=>'<button type="button" data-map-cell="'+cell+'"></button>').join("")+'</div>'+
-      '<div class="alg-actions alg-map-reset">'+button("map-reset","恢復範例地圖")+button("map-blocked","試試到不了的地圖")+
+      '<div class="alg-actions alg-map-reset">'+button("map-reset","恢復範例地圖")+button("map-blocked","試試到不了的地圖")+button("map-same","起點就是終點")+
       '</div><p class="alg-feedback" data-map-feedback role="status"></p></details>',
     bind(root,publish) {
       const cells=[...root.querySelectorAll("[data-map-cell]")];
@@ -1594,7 +1633,10 @@ function mapEditor() {
       function apply(next,message){
         state=next;
         render();
-        publish(state);
+        const original = defaultMap();
+        const isOriginal = state.start === original.start && state.target === original.target &&
+          state.walls.length === original.walls.length && state.walls.every(cell => original.walls.includes(cell));
+        publish(isOriginal ? undefined : state);
         status.textContent=message+"，已回到第 1 步。";
       }
       cells.forEach((element,cell)=>element.addEventListener("click",()=>{
@@ -1619,6 +1661,7 @@ function mapEditor() {
       root.querySelector('[data-lab-action="map-reset"]').addEventListener("click",()=>apply(defaultMap(),"已恢復範例"));
       root.querySelector('[data-lab-action="map-blocked"]').addEventListener("click",()=>apply({...defaultMap(),
         walls:Array.from({length:mapHeight},(_,row)=>row*mapWidth+3)},"中間一整欄的牆隔開兩側"));
+      root.querySelector('[data-lab-action="map-same"]').addEventListener("click",()=>apply({...defaultMap(), target:0},"起點和終點都在 A1"));
       render();
     }
   };
@@ -1730,12 +1773,97 @@ function gridWalk(map, method) {
   return {steps,distance:route.length?route.length-1:null};
 }
 
+function boundaryOptions(root, cases, refresh) {
+  const section = document.createElement("section");
+  section.hidden = true;
+  section.className = "workspace-panel";
+  section.innerHTML = '<h3>邊界挑戰</h3><div class="workspace-actions">' + cases.map(([label], index) =>
+    '<button class="utility" type="button" data-boundary-case="' + index + '">' + label + '</button>').join("") + '</div>';
+  section.addEventListener("click", event => {
+    const button = event.target.closest("[data-boundary-case]");
+    if (!button) return;
+    cases[Number(button.dataset.boundaryCase)][1]();
+    refresh?.dispatchEvent(new Event("change"));
+    const next = root.closest(".alg-lab").querySelector('[data-lab-action="next"]:not(:disabled)');
+    next?.focus();
+  });
+  root.append(section);
+  return section;
+}
+
+function gridComparison(root) {
+  const panel = document.createElement("details");
+  panel.className = "workspace-panel workspace-grid";
+  panel.innerHTML = '<summary>BFS 與 DFS 並排跑同一張地圖</summary><div class="workspace-grid-case">' +
+    ['BFS · 佇列', 'DFS · 堆疊'].map(name => '<section class="workspace-grid-card"><h4>' + name +
+      '</h4><div class="workspace-map" aria-hidden="true"></div><p data-dual-move></p><p data-dual-work></p>' +
+      '<p data-dual-visited></p><p data-dual-route></p></section>').join("") + '</div>' +
+    '<div class="workspace-actions"><button class="utility" type="button" data-dual="prev">← 上一步</button>' +
+    '<span role="status"></span><button class="btn secondary" type="button" data-dual="next">下一步 →</button>' +
+    '<button class="utility" type="button" data-dual="split">看第一次分歧</button></div>';
+  root.append(panel);
+  const cards = [...panel.querySelectorAll(".workspace-grid-card")];
+  const cells = cards.map(card => {
+    const board = card.querySelector(".workspace-map");
+    board.innerHTML = mapCells.map(() => "<span></span>").join("");
+    return [...board.children];
+  });
+  let map, traces, index = 0, split = 0, max = 0;
+  function paint(animate = false) {
+    cards.forEach((card, side) => {
+      const steps = traces[side].steps;
+      const step = steps[Math.min(index, steps.length - 1)];
+      card.querySelector("[data-dual-move]").textContent = step.title;
+      card.querySelector("[data-dual-work]").textContent = (side ? "堆疊（頂 → 底）" : "佇列（首 → 尾）") + " · " +
+        ((side ? [...step.work].reverse() : step.work).map(mapLabel).join(" → ") || "空");
+      card.querySelector("[data-dual-visited]").textContent = "依序取出 · " + (step.visited.map(mapLabel).join(" → ") || "—");
+      card.querySelector("[data-dual-route]").textContent = step.path.length ? "路線 · " + step.path.map(mapLabel).join(" → ") : "";
+      cells[side].forEach((tile, cell) => {
+        const active = cell === step.active;
+        tile.classList.toggle("is-current", active);
+        tile.classList.toggle("is-wall", map.walls.includes(cell));
+        tile.classList.toggle("is-path", step.path.includes(cell));
+        tile.textContent = cell === map.start && cell === map.target ? "起終" : cell === map.start ? "起" :
+          cell === map.target ? "終" : map.walls.includes(cell) ? "牆" : step.visited.includes(cell) ? "✓" :
+          step.work.includes(cell) ? "•" : "";
+        if (active && animate) StudyMotion.enter(tile, 0);
+      });
+    });
+    panel.querySelector("[role=status]").textContent = (index + 1) + " / " + (max + 1) +
+      (index === split && split > 0 ? " · 首次取出不同的格子" : "");
+    panel.querySelector('[data-dual="prev"]').disabled = !index;
+    panel.querySelector('[data-dual="next"]').disabled = index === max;
+    panel.querySelector('[data-dual="split"]').disabled = split < 1;
+  }
+  panel.addEventListener("click", event => {
+    const action = event.target.closest("[data-dual]")?.dataset.dual;
+    if (!action) return;
+    index = action === "split" ? split : index + (action === "next" ? 1 : -1);
+    paint(true);
+  });
+  return nextMap => {
+    map = nextMap;
+    traces = ["bfs", "dfs"].map(method => gridWalk(map, method));
+    const [first, second] = traces.map(trace => trace.steps);
+    max = Math.max(first.length, second.length) - 1;
+    split = first.findIndex((step, phase) => step.taken !== undefined && second[phase]?.taken !== undefined && step.taken !== second[phase].taken);
+    index = 0;
+    paint();
+  };
+}
+
 const gridTraversal = {
   page:42,concept:"grid-traversal",title:"網格 BFS／DFS：同一張地圖怎麼走？",
   visualAccessible:true,
   intro:"同一張地圖可在 BFS 和 DFS 間切換。試著放牆或移起點，再比較待處理格子的順序，以及最後找到的路線。",
   fields:[option("走訪方式",[["bfs","BFS：佇列（先進先出）"],["dfs","DFS：堆疊（後進先出）"]])],
   setup:mapEditor(),
+  boundaries(root) {
+    return boundaryOptions(root, [
+      ["終點無法抵達", () => root.closest(".alg-lab").querySelector('[data-lab-action="map-blocked"]').click()],
+      ["起點就是終點", () => root.closest(".alg-lab").querySelector('[data-lab-action="map-same"]').click()]
+    ]);
+  },
   legend:"地圖標有「待處理」、「處理」和「路線」，每張卡的座標都能在圖上找到。上方可以編輯地圖。",
   trace(method, custom) {
     const map=custom??defaultMap();

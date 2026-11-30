@@ -6,7 +6,7 @@ const StudyExamDrafts = (() => {
   const prefix = "ntou-past-exam:";
   const paper = examPaperIdPattern;
   const item = `${paper}/[1-9]\\d?[a-z]{0,5}`;
-  const draftId = new RegExp(`^(?:${paper}|notes-review|range:lecture-\\d{2}:${item}(?:,${item})*)$`);
+  const draftId = new RegExp(`^(?:${paper}|notes-review|retry:${paper}/[1-9]\\d?[a-z]?|range:lecture-\\d{2}:${item}(?:,${item})*)$`);
   const answerKey = /^[1-9]\d?[a-z]?$/;
   const scoreKey = /^[1-9]\d?$/;
   const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -20,6 +20,10 @@ const StudyExamDrafts = (() => {
         .map(([key, answer]) => [key, answer.slice(0, 3000)])),
       scores: Object.fromEntries(Object.entries(record(value.scores) ? value.scores : {})
         .filter(([key, score]) => scoreKey.test(key) && Number.isInteger(score) && score >= 0 && score <= 120)),
+      checks: Object.fromEntries(Object.entries(record(value.checks) ? value.checks : {})
+        .filter(([key, checks]) => scoreKey.test(key) && Array.isArray(checks))
+        .map(([key, checks]) => [key, [...new Set(checks.filter(index => Number.isInteger(index) && index >= 0 && index < 24))]])),
+      active: typeof value.active === "string" && answerKey.test(value.active) ? value.active : "",
       submitted: value.submitted === true
     };
   }

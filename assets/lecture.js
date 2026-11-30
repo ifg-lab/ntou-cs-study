@@ -171,10 +171,14 @@ const lessonComparisons = {
     ["Switch", "用來源 MAC 學進入哪個埠，再查目的 MAC 選輸出埠。"],
     ["Router", "查目的 IP 的最長匹配前綴，選下一跳並重做出去的鏈結層標頭。"],
     "回答轉送依據時，交換器寫目的 MAC，路由器寫目的 IP；寫學習時才用來源 MAC。"],
-  "lecture-06/42": ["Queue／Stack", "都依序放進 A、B、C，看看下一個取出的是誰。",
+  "lecture-06/42": ["BFS／DFS · Queue／Stack", "都依序放進 A、B、C，看看下一個取出的是誰。",
     ["Queue", "先進先出，先拿 A。BFS 用它把同一層的待走格子先處理完。"],
     ["Stack", "後進先出，先拿 C。DFS 可以用它保留要回來處理的路線。"],
-    "畫容器時標出從哪端加入、從哪端取出，比只背縮寫更容易追對。"]
+    "畫容器時標出從哪端加入、從哪端取出，比只背縮寫更容易追對。"],
+  "lecture-07/23": ["傳值／傳參考", "main.x 先設為 4。呼叫 f(x)，f 做 ++x，再把結果交給 g。",
+    ["傳值 int x", "f 操作自己的副本，main.x 最後仍是 4。"],
+    ["傳參考 int& x", "f 的 x 是 main.x 的別名，main.x 最後變成 5。"],
+    "追程式輸出時，把呼叫端的變數和參數別名畫在一起。"]
 };
 
 function comparisonCard(page) {
@@ -1056,9 +1060,13 @@ function fragments(total, mtu) {
   return result;
 }
 
+let requestedActivityStep;
 function bindActivity(element) {
   const activity = courseActivities().find(item => item.concept === element.dataset.activity);
-  if (activity) StudyActivities.bind(element, activity, { ipv4Number, ipv4String, subnetResult, fragments });
+  if (!activity) return;
+  element.studyStep = { path: activityHref(activity), title: `${course.label} · ${activity.title}`,
+    ...(activity.concept === route[3] ? requestedActivityStep : {}) };
+  StudyActivities.bind(element, activity, { ipv4Number, ipv4String, subnetResult, fragments });
 }
 
 
@@ -1180,13 +1188,18 @@ function questionCard(question) {
       return `<label class="option${state}"><input type="radio" name="${question.id}" value="${index}" ${selected ? "checked" : ""}>
         <span class="letter">${labels[index]}.</span><span${englishQuestions() ? ' lang="en"' : ""}>${esc(option.label)}</span>${marker ? `<span class="option-marker">${marker}</span>` : ""}</label>`;
     }).join("")}
-    </fieldset><div class="actions">
+    </fieldset>${graded ? "" : `<fieldset class="workspace-confidence"><legend>作答把握（選填）</legend>
+      <label><input type="radio" name="confidence-${question.id}" value="sure">有把握</label>
+      <label><input type="radio" name="confidence-${question.id}" value="guess">用猜的</label></fieldset>`}
+    <div class="actions">
       ${!graded || !inRandomPractice() ? `<button type="button" class="btn ${graded ? "secondary" : ""}" data-practice-action="${graded ? "retry" : "check"}" data-id="${question.id}">${graded ? "重作本題" : "確認答案"}</button>` : ""}
       ${!graded && !inRandomPractice() && lastAnswer(question) ? `<button type="button" class="btn secondary" data-practice-action="review" data-id="${question.id}">${wasWrong(question) ? "看錯題解析" : "看上次解析"}</button>` : ""}
       ${reviewButton("question", question.id, question.prompt, question.page)}
       ${reportButton("question", question.page, question.id)}
       <span class="tool-status" data-answer-status role="status"></span></div>
-      ${graded ? questionFeedback(question, savedAnswer) : ""}</article>`;
+      ${graded ? questionFeedback(question, savedAnswer) : ""}
+      ${graded && StudyWorkspace.confidence(course.id, question.id)?.choice === "guess" && lastAnswer(question)?.correct
+        ? '<p class="workspace-kicker">這題是猜對的，下次可在隨機練習中回練。</p>' : ""}</article>`;
 }
 
 function updateWrongTopics() {
@@ -1238,7 +1251,7 @@ const randomScope = () => {
 function restoreRandomPractice() {
   let saved;
   try { saved = JSON.parse(localStorage.getItem(randomPracticeKey())); } catch { return; }
-  if (!saved?.scope || saved.scope.unit !== route[1] || !["pending", "all"].includes(saved.pool) ||
+  if (!saved?.scope || saved.scope.unit !== route[1] || !["pending", "all", "unsure"].includes(saved.pool) ||
     !Array.isArray(saved.queue) || !Array.isArray(saved.passed)) return;
   const { from, to, readOnly, level, concept } = saved.scope;
   if ((from !== null && (!Number.isInteger(from) || !lessonUnit(from))) ||
@@ -1249,7 +1262,9 @@ function restoreRandomPractice() {
     level: course.practice.some(question => question.level === level) ? level : "all",
     concept: Object.hasOwn(course.concepts, concept) ? concept : "all"
   });
-  randomPractice = { scope: randomScope(), pool: saved.pool, queue: saved.queue, passed: saved.passed, checked: saved.checked === true };
+  const validIds = list => Array.isArray(list) ? [...new Set(list.filter(id => typeof id === "string" && questionFor(id)))] : [];
+  randomPractice = { scope: randomScope(), pool: saved.pool, queue: validIds(saved.queue), passed: validIds(saved.passed),
+    guessed: validIds(saved.guessed), misses: validIds(saved.misses), checked: saved.checked === true };
 }
 
 function storeRandomPractice() {
@@ -1280,6 +1295,7 @@ function randomPracticePanel() {
       <div class="random-pool" role="group" aria-label="出題方式">
         <button type="button" data-practice-action="random-pending" aria-pressed="true">只練未答對</button>
         <button type="button" data-practice-action="random-all" aria-pressed="false">全部題目</button>
+        <button type="button" data-practice-action="random-unsure" aria-pressed="false" hidden>回練猜對的題目</button>
       </div>
     </div>
     <div class="random-practice-count" id="random-practice-count" aria-live="polite"></div>
@@ -1288,12 +1304,15 @@ function randomPracticePanel() {
 }
 
 function randomRemaining(question) {
+  if (randomPractice.pool === "unsure") return randomPractice.guessed.includes(question.id);
   return randomPractice.pool === "all" ? !randomPractice.passed.includes(question.id) : lastAnswer(question)?.correct !== true;
 }
 
 function paintRandomStatus() {
   const remaining = practicePool.filter(randomRemaining).length;
-  const done = practicePool.length - remaining;
+  const unsure = randomPractice.pool === "unsure";
+  const total = unsure ? remaining + randomPractice.passed.length : practicePool.length;
+  const done = total - remaining;
   const pending = randomPractice.pool === "pending";
   const unit = course.units.find(unit => unit.id === route[1]);
   const { from, to, readOnly, level, concept } = practiceFilter;
@@ -1303,14 +1322,17 @@ function paintRandomStatus() {
     concept !== "all" ? course.concepts[concept] : "", level === "all" ? "" : level, readOnly ? "只考已讀頁" : ""].filter(Boolean).join(" · ");
   main.querySelector("#random-practice-scope").textContent = scope;
   main.querySelector('[data-practice-action="random-pending"]').setAttribute("aria-pressed", String(pending));
-  main.querySelector('[data-practice-action="random-all"]').setAttribute("aria-pressed", String(!pending));
+  main.querySelector('[data-practice-action="random-all"]').setAttribute("aria-pressed", String(!pending && !unsure));
+  const unsureButton = main.querySelector('[data-practice-action="random-unsure"]');
+  unsureButton.hidden = !unsure && !randomPractice.guessed.length;
+  unsureButton.setAttribute("aria-pressed", String(unsure));
   main.querySelector("#random-practice-count").innerHTML =
-    `<span><strong>${done} / ${practicePool.length}</strong> ${pending ? "題已答對" : "題本輪答對"}</span><span>還有 ${remaining} 題</span>`;
+    `<span><strong>${done} / ${total}</strong> ${pending ? "題已答對" : "題本輪答對"}</span><span>還有 ${remaining} 題</span>`;
   const meter = main.querySelector("#random-practice-progress");
-  meter.max = Math.max(1, practicePool.length);
+  meter.max = Math.max(1, total);
   meter.value = done;
   const current = questionFor(randomPractice.queue[0]);
-  const wrong = current && wasWrong(current);
+  const wrong = current && (wasWrong(current) || unsure && randomPractice.guessed.includes(current.id));
   main.querySelector("#practice-pager").innerHTML = randomPractice.checked ? `<div class="random-practice-next">
     ${wrong ? `<span>${remaining > 1 ? "這題稍後會再出現。" : "這是範圍內最後一題待答對的題目。"}</span>` : ""}
     <button class="btn" type="button" data-practice-action="random-next">${!remaining ? "完成練習" : wrong && remaining === 1 ? "再試這一題" : "下一題 →"}</button>
@@ -1320,11 +1342,17 @@ function paintRandomStatus() {
 function updateRandomPractice() {
   const scope = randomScope();
   if (JSON.stringify(randomPractice?.scope) !== JSON.stringify(scope)) {
-    randomPractice = { scope, pool: randomPractice?.pool ?? "pending", queue: [], passed: [], checked: false };
+    randomPractice = { scope, pool: randomPractice?.pool === "all" ? "all" : "pending", queue: [], passed: [], guessed: [], misses: [], checked: false };
   }
   practicePool = course.practice.filter(matchesPracticeRange);
   const ids = new Set(practicePool.map(question => question.id));
-  randomPractice.passed = [...new Set(randomPractice.passed)].filter(id => ids.has(id));
+  for (const key of ["passed", "guessed", "misses"]) randomPractice[key] = [...new Set(randomPractice[key] ?? [])].filter(id => ids.has(id));
+  const trackedGuesses = new Set(randomPractice.guessed);
+  randomPractice.guessed = practicePool.filter(question => {
+    const entry = StudyWorkspace.confidence(course.id, question.id);
+    return lastAnswer(question)?.correct && entry?.correct && entry.choice === "guess" ||
+      randomPractice.pool === "unsure" && trackedGuesses.has(question.id);
+  }).map(question => question.id);
   const first = questionFor(randomPractice.queue[0]);
   if (!first || !ids.has(first.id) || !lastAnswer(first)) randomPractice.checked = false;
   // Keep the checked card on screen until the learner moves on from its explanation.
@@ -1341,12 +1369,32 @@ function updateRandomPractice() {
   main.dataset.singlePractice = "false";
   main.querySelector("#quiz-list").innerHTML = question ? questionCard(question) : `<section class="random-finish">
     <span class="random-finish-mark" aria-hidden="true">${practicePool.length ? "✓" : "–"}</span>
-    <h2>${practicePool.length ? "這個範圍已全部答對" : "這個範圍沒有題目"}</h2>
+    <h2>${practicePool.length ? randomPractice.pool === "unsure" ? "猜對的題目已回練完畢" : "這個範圍已全部答對" : "這個範圍沒有題目"}</h2>
+    ${randomFollowup()}
     <p>${practicePool.length ? "可以調整範圍繼續練習，或用全部題目再練一輪。" : "試著調整頁碼、觀念或已讀頁設定。"}</p>
     <div class="actions">${practicePool.length ? '<button class="btn" type="button" data-practice-action="random-restart">全部題目再練一輪</button>' : ""}
       <button class="btn secondary" type="button" data-practice-action="random-refine">調整範圍</button></div>
   </section>`;
   paintRandomStatus();
+}
+
+function randomFollowup() {
+  const topics = new Map();
+  for (const id of randomPractice.misses) {
+    const question = questionFor(id);
+    if (!question) continue;
+    const item = topics.get(question.concept) ?? { question, count: 0 };
+    item.count++;
+    topics.set(question.concept, item);
+  }
+  const list = [...topics.values()].sort((a, b) => b.count - a.count).slice(0, 3);
+  return `<section class="workspace-panel"><h3>下一步複習</h3>
+    ${randomPractice.guessed.length ? `<p>${randomPractice.guessed.length} 題猜對，可先確認自己會不會解。</p>
+      <button class="utility" type="button" data-practice-action="random-unsure">只回練猜對的題目 →</button>` : ""}
+    ${list.length ? `<ul>${list.map(({ question, count }) => `<li><strong>${esc(course.concepts[question.concept])}</strong> · 本輪曾答錯 ${count} 題
+      <div class="workspace-actions"><a href="${lessonHref(question.page)}">看 p.${question.page} 詳解</a>
+      <a href="${href("practice", "all", "focus", question.concept)}">只練這個觀念 →</a></div></li>`).join("")}</ul>` :
+      randomPractice.guessed.length ? "" : "<p>這一輪沒有記到答錯或猜對的題目。</p>"}</section>`;
 }
 
 function changePracticeMode(random) {
@@ -1590,16 +1638,17 @@ function handlePracticeAnswer(control, action, id) {
     summary.scrollIntoView({ block: "start" });
     return;
   }
-  if (["random-pending", "random-all", "random-restart", "random-next"].includes(action)) {
+  if (["random-pending", "random-all", "random-unsure", "random-restart", "random-next"].includes(action)) {
     if (action === "random-next") {
       if (!randomPractice.checked) return;
       const id = randomPractice.queue.shift();
-      if (wasWrong(questionFor(id))) randomPractice.queue.push(id);
+      if (randomRemaining(questionFor(id))) randomPractice.queue.push(id);
       randomPractice.checked = false;
     } else {
-      const pool = action === "random-pending" ? "pending" : "all";
+      const pool = action === "random-pending" ? "pending" : action === "random-unsure" ? "unsure" : "all";
       if (randomPractice.pool === pool && action !== "random-restart") return;
-      randomPractice = { scope: randomScope(), pool, queue: [], passed: [], checked: false };
+      randomPractice = { scope: randomScope(), pool, queue: [], passed: [], checked: false,
+        guessed: randomPractice.guessed, misses: pool === "unsure" ? randomPractice.misses : [] };
     }
     updateRandomPractice();
     if (action === "random-next" || action === "random-restart") {
@@ -1672,7 +1721,7 @@ function handlePracticeAnswer(control, action, id) {
   const card = control.closest(".question");
   let newlyCorrect = false;
   if (action === "check") {
-    const selection = card.querySelector("input:checked");
+    const selection = card.querySelector(".option input:checked");
     if (!selection) {
       card.querySelector("[data-answer-status]").textContent = "請先選一個答案。";
       return;
@@ -1681,9 +1730,17 @@ function handlePracticeAnswer(control, action, id) {
     newlyCorrect = Boolean(lastAnswer(question)?.correct);
     if (newlyCorrect) playCorrectSound();
     persist();
+    const confidence = card.querySelector(".workspace-confidence input:checked")?.value ?? "unmarked";
+    const guessed = confidence === "guess";
+    StudyWorkspace.saveConfidence(course.id, id, confidence, newlyCorrect);
+    const path = inRandomPractice() ? href("practice", route[1], "random") : href("practice", "all", question.id);
+    StudyWorkspace.remember(path, `${course.label} · ${inRandomPractice() ? "隨機練習" : course.concepts[question.concept]}`);
     if (inRandomPractice()) {
       randomPractice.checked = true;
-      if (newlyCorrect && randomPractice.pool === "all") randomPractice.passed.push(id);
+      if (!newlyCorrect) randomPractice.misses = [...new Set([...randomPractice.misses, id])];
+      if (newlyCorrect && guessed) randomPractice.guessed = [...new Set([...randomPractice.guessed, id])];
+      if (newlyCorrect && !guessed) randomPractice.guessed = randomPractice.guessed.filter(key => key !== id);
+      if (newlyCorrect && (randomPractice.pool === "all" || randomPractice.pool === "unsure" && !guessed)) randomPractice.passed.push(id);
       storeRandomPractice();
       paintRandomStatus();
     } else if (!route[2]) updatePracticeStats();
@@ -2055,6 +2112,8 @@ function render(move = true, previousPage, examReturn) {
   let activityTarget;
   if (section === "learn") {
     const lesson = main.querySelector(".lesson");
+    const activeSlide = course.slides.find(slide => lesson.id === `slide-${slide.page}`);
+    StudyReading.bind(lesson, course, activeSlide, lessonHref, key => termPath(key, activeSlide.page), study);
     const story=lesson.querySelector("[data-bfs-story]");
     if (story) stopReadingStory=StudyBfsPractice.bindStory(story);
     refreshWritingRating();
@@ -2154,7 +2213,11 @@ function show(nextCourse, segments, move, nextStudy, trackReading = true, examRe
   sidebar.parentElement.dataset.studyChapter = course.id;
   study = nextStudy;
   progress = getProgress(course.id);
-  const [section, unitId, pageText, activityKey, returnQuestion] = segments;
+  const [section, unitId, pageText, activityKey, returnQuestion, stepNumber, stepOptions] = segments;
+  requestedActivityStep = returnQuestion === "step" && /^[1-9]\d{0,4}$/.test(stepNumber) ? {
+    index: Number(stepNumber) - 1,
+    profiles: typeof stepOptions === "string" && /^\d+(?:-\d+){0,7}$/.test(stepOptions) ? stepOptions.split("-").map(Number) : []
+  } : undefined;
   const validSection = Object.hasOwn(sectionNames, section)
     && (section !== "activities" || courseActivities().length)
     && (section !== "templates" || hasTemplates())
@@ -2190,6 +2253,10 @@ function show(nextCourse, segments, move, nextStudy, trackReading = true, examRe
       resetPracticeFilters();
       practiceFilter.scope = "wrong";
       route[3] = "wrong";
+    }
+    if (pageText === "focus" && Object.hasOwn(course.concepts, activityKey)) {
+      resetPracticeFilters();
+      practiceFilter.concept = activityKey;
     }
     if (pageText === "range") {
       const from = Number(activityKey);

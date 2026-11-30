@@ -171,19 +171,54 @@ const StudyMidterm = (() => {
     }
   }
 
+  function scoringPoints(question) {
+    if (question.paper.id === "2026-quiz3" && question.number === 9) return [
+      "說明 TCP 先建立連線，UDP 可直接送出 datagram。",
+      "說明 TCP 提供可靠且依序的位元組串流，可用 ACK 和重傳補失。",
+      "說明 UDP 本身不保證送達、順序或自動重傳，並保留各筆 datagram 的邊界。"
+    ];
+    if (!question.rubric) return question.steps ?? [];
+    const groups = question.rubric.split(/(?=\([a-z]\)\s*\d+\s*分)/i).filter(Boolean);
+    if (question.partial && question.parts?.length === 1) {
+      const label = "(" + question.parts[0][0] + ")";
+      const match = groups.find(line => line.startsWith(label));
+      return match ? [match.trim()] : question.steps;
+    }
+    return groups.flatMap(group => (group.match(/[^。!?！？]+[。!?！？]?/g) ?? []).map(text => text.trim())
+      .filter(Boolean)).slice(0, 12);
+  }
+
   function mock(container, paper, questions) {
     const archive = paper.back ?? (paper.id === "notes-review" ? courseLink("past-exams", "mock") : courseLink("past-exams", paper.id));
     const backLabel = paper.backLabel ?? (paper.id === "notes-review" ? "回模擬小考" : "回考古題");
     const name = paper.items || paper.questions ? `${examSourceLabel(paper)}模擬` : paper.name;
     const total = questions.reduce((sum, item) => sum + item.points, 0);
-    const emptyDraft = () => ({ answers: {}, scores: {}, submitted: false });
-    let draft = (paper.transient ? undefined : StudyExamDrafts.load(paper.id)) ?? emptyDraft();
+    const draftId = paper.draftId ?? paper.id;
+    const emptyDraft = () => ({ answers: {}, scores: {}, checks: {}, submitted: false });
+    let draft = StudyExamDrafts.load(draftId) ?? emptyDraft();
+    const attemptId = q => `${q.paper.id}/${q.number}${q.partial ? "(" + q.parts.map(part => part[0]).join("") + ")" : ""}`;
+    const pointsByQuestion = questions.map(scoringPoints);
+    const saveHref = location.hash;
+    let previousAttempts = questions.map(q => StudyWorkspace.attempt(attemptId(q)));
     for (const [key, points] of Object.entries(draft.scores)) {
       const question = questions[Number(key) - 1];
       if (!question || points > question.points) delete draft.scores[key];
     }
-    const keep = () => { if (!paper.transient) StudyExamDrafts.save(paper.id, draft); };
-    const render = () => {
+    const keep = () => StudyExamDrafts.save(draftId, draft);
+    function assessment(q, index, submitted) {
+      const points = pointsByQuestion[index];
+      const previous = previousAttempts[index];
+      const chosen = draft.checks[index + 1] ?? [];
+      const list = submitted && points.length ? `<fieldset class="workspace-exam-rubric"><legend>逐點自評</legend>
+        ${points.map((point, key) => `<label><input type="checkbox" data-point="${key}" data-question-number="${index + 1}"${chosen.includes(key) ? " checked" : ""}>
+          <span>${formatTechnical(point)}</span></label>`).join("")}<p data-check-difference role="status"></p></fieldset>` : "";
+      const earlier = previous ? `<details class="workspace-attempt"><summary>看上一次作答與自評</summary>
+        ${previous.answers.map((answer, part) => `<section><strong>${q.parts ? "小題 (" + q.parts[part]?.[0] + ")" : "上次答案"}</strong><pre>${escape(answer || "（未填寫）")}</pre></section>`).join("")}
+        <p>上次勾選 ${previous.checks.length} 項得分重點</p>${previous.checks.length ? `<ul>${previous.checks
+          .filter(key => points[key]).map(key => `<li>${formatTechnical(points[key])}</li>`).join("")}</ul>` : ""}</details>` : "";
+      return list + earlier;
+    }
+    const render = (resuming = false) => {
       const submitted = draft.submitted;
       let awaitingConfirmation = false;
       container.innerHTML = `<section class="midterm-mock"><a class="exam-back" href="${archive}">← ${backLabel}</a>
@@ -198,6 +233,7 @@ const StudyMidterm = (() => {
           ${submitted ? `<a class="past-source" href="${courseLink("past-exams", q.paper.id, q.number)}">${escape(examSourceLabel(q.paper))} · 原卷第 ${q.number} 題</a>`
             : paper.sourceBeforeSubmit ? `<p class="past-source">${escape(examSourceLabel(q.paper))} · 原卷第 ${q.number} 題</p>` : ""}
           ${prompt(q)}${q.parts ? q.parts.map(([label]) => answer(index, label)).join("") : answer(index)}
+          ${assessment(q, index, submitted)}
           ${submitted ? `${q.steps.length ? `<details><summary>看詳解</summary>${solution(q)}</details>` : ""}
             <label class="midterm-self-score">第 ${index + 1} 題自評 <input class="field" type="number" min="0" max="${q.points}" step="1" name="score-${index + 1}" value="${escape(draft.scores[index + 1])}">／${q.points} 分</label>
             ${StudyPastExams.reviewButtons(q, true)}` : ""}</article>`).join("")}
@@ -209,6 +245,26 @@ const StudyMidterm = (() => {
       }
       const form = container.querySelector("form"), submit = form.querySelector('[type="submit"]');
       const feedback = submit.nextElementSibling;
+      function paintPointCounts() {
+        for (const row of form.querySelectorAll(".workspace-exam-rubric")) {
+          const number = Number(row.querySelector("input").dataset.questionNumber);
+          const chosen = draft.checks[number] ?? [];
+          const previous = previousAttempts[number - 1];
+          const added = previous ? chosen.filter(key => !previous.checks.includes(key)).length : 0;
+          const missing = previous ? previous.checks.filter(key => !chosen.includes(key)).length : 0;
+          row.querySelector("[data-check-difference]").textContent = `這次寫到 ${chosen.length}／${pointsByQuestion[number - 1].length} 項` +
+            (previous ? ` · 比上次新增 ${added} 項，這次少寫 ${missing} 項` : "");
+        }
+      }
+      paintPointCounts();
+      form.addEventListener("change", event => {
+        const { point, questionNumber } = event.target.dataset;
+        if (point === undefined) return;
+        const article = event.target.closest("article");
+        draft.checks[questionNumber] = [...article.querySelectorAll("[data-point]:checked")].map(input => Number(input.dataset.point));
+        keep();
+        paintPointCounts();
+      });
       function paintScore() {
         const score = container.querySelector(".midterm-score");
         if (!score) return;
@@ -251,7 +307,10 @@ const StudyMidterm = (() => {
       form.addEventListener("input", event => {
         if (event.target.tagName !== "TEXTAREA" || draft.submitted) return;
         draft.answers[event.target.name] = event.target.value;
-        keep(); awaitingConfirmation = false; submit.textContent = "交卷"; feedback.textContent = "";
+        draft.active = event.target.name;
+        keep();
+        StudyWorkspace.remember(saveHref, name);
+        awaitingConfirmation = false; submit.textContent = "交卷"; feedback.textContent = "";
       });
       form.addEventListener("submit", event => {
         event.preventDefault();
@@ -262,15 +321,29 @@ const StudyMidterm = (() => {
           feedback.textContent = draft.submitted ? "重新作答會清除本卷的答案。" : `還有 ${blanks} 個作答欄空白。`;
           return;
         }
-        if (draft.submitted) draft = emptyDraft();
-        else draft.submitted = true;
+        if (draft.submitted) {
+          questions.forEach((q, index) => {
+            const ordinal = index + 1;
+            const keys = q.parts ? q.parts.map(([part]) => ordinal + part) : [String(ordinal)];
+            StudyWorkspace.saveAttempt(attemptId(q), keys.map(key => draft.answers[key] ?? ""), draft.checks[ordinal] ?? []);
+          });
+          previousAttempts = questions.map(q => StudyWorkspace.attempt(attemptId(q)));
+          draft = emptyDraft();
+        } else draft.submitted = true;
+        StudyWorkspace.remember(saveHref, name);
         keep(); render();
       });
       bind(container);
       StudyPastExams.bindReview(container);
-      container.querySelector("h2").focus();
+      const lastField = resuming && !submitted && draft.active && form.elements.namedItem(draft.active);
+      if (lastField) {
+        requestAnimationFrame(() => {
+          if (form.isConnected) lastField.scrollIntoView({ block: "center", behavior: "instant" });
+        });
+      }
+      container.querySelector("h2").focus({ preventScroll: Boolean(lastField) });
     };
-    render();
+    render(true);
   }
 
   return { figure, prompt, solution, bind, mock };
