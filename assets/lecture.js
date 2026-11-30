@@ -6,7 +6,7 @@ const sections = [
   ["overview", "課程總覽"], ["learn", "逐頁教學"], ["activities", "互動實驗"], ["templates", "C++ 競程模板"], ["terms", "術語表"],
   ["practice", "選擇練習"], ["exam", "模擬小考"]
 ];
-const sectionNames = { ...Object.fromEntries(sections), guide: "從連上 Wi‑Fi 到開啟網站", forwarding: "MAC／IP 考前速查" };
+const sectionNames = { ...Object.fromEntries(sections), "review-sprint": "考前 15 分鐘", guide: "從連上 Wi‑Fi 到開啟網站", forwarding: "MAC／IP 考前速查" };
 const main = document.querySelector("#lecture-view");
 const sidebar = document.querySelector("#sidebar");
 const sidebarToggle = sidebar.querySelector(".sidebar-toggle");
@@ -201,6 +201,7 @@ function overview() {
         course.exam.length ? [course.exam.length,"題模擬小考"] : [courseActivities().length,"個互動實驗"]]
         .map(([n, label]) => `<div class="stat"><strong>${n}</strong><span>${label}</span></div>`).join("")}
     </div>
+    ${reviewSprintEntry()}
     <div class="section-heading"><h2>課程目錄</h2><p>${course.units.length} 個單元 · 依投影片順序</p></div>
     <ol class="module-index">${course.units.map(unit => {
       const current = started && unit === lessonUnit(progress.lastPage);
@@ -856,12 +857,17 @@ function bindForwarding() {
   showStage(0);
 }
 
+function reviewSprintEntry() {
+  return course.id === "lecture-07" ? `<aside class="review-entry"><div><strong>考前 15 分鐘</strong>
+    <p>練四個考點，做完就知道要回練哪一個。</p></div>${link(href("review-sprint"), "開始複習")}</aside>` : "";
+}
+
 function activityIndex() {
   const activities = courseActivities();
   return head("互動實驗", "跟著範例做一次，再換條件看看結果怎麼變。") +
     (study?.guide ? `<aside class="review-entry"><div><strong>${sectionNames.guide}</strong>
       <p>適合學完 DHCP、DNS 和 TCP 後複習，約 10 分鐘。</p></div>${link(href("guide"), "開始複習")}</aside>` : "") +
-    StudyActivities.starterLinks(activities, activityHref) +
+    reviewSprintEntry() + StudyActivities.starterLinks(activities, activityHref) +
     (hasTemplates() ? `<aside class="review-entry"><div><strong>C++ 競程模板</strong><p>沿著互動實驗讀虛擬碼，再下載可以直接編譯的範例。</p></div>${link(href("templates"), "開啟模板")}</aside>` : "") +
     `<div class="toolbar"><label for="activity-search">找活動</label>
     <input class="field search" id="activity-search" type="search" placeholder="觀念名稱或頁碼"></div>
@@ -2021,7 +2027,7 @@ function render(move = true, previousPage, examReturn) {
   StudyPageTools.close();
   paintNavigation();
   const [section, , pageText, activityKey] = route;
-  const views = { overview, learn, activities: activityIndex, templates, terms: glossary, practice, exam: examView, guide, forwarding };
+  const views = { overview, learn, activities: activityIndex, templates, terms: glossary, practice, exam: examView, "review-sprint": () => Chapter6Review.render(), guide, forwarding };
   main.dataset.section = section;
   main.innerHTML = views[section]();
   let activityTarget;
@@ -2072,6 +2078,7 @@ function render(move = true, previousPage, examReturn) {
   if (section === "terms") bindGlossary();
   if (section === "templates") Lecture06Templates.bind(main);
   if (section === "guide") bindGuide();
+  if (section === "review-sprint") Chapter6Review.bind(main, course, concept => activityHref(lookupActivity(concept)));
   if (section === "forwarding") bindForwarding();
   if (section === "practice" && !route[2]) bindPractice();
   if (section === "exam" && progress.exam) {
@@ -2127,6 +2134,7 @@ function show(nextCourse, segments, move, nextStudy, trackReading = true, examRe
     && (section !== "activities" || courseActivities().length)
     && (section !== "templates" || hasTemplates())
     && (section !== "guide" || study?.guide?.length)
+    && (section !== "review-sprint" || course.id === "lecture-07")
     && (section !== "forwarding" || study?.forwarding?.length);
   route = [validSection ? section : "overview", unitId, pageText];
   if (route[0] === "learn") {

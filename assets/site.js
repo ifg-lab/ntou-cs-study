@@ -475,16 +475,17 @@ const StudySite = (() => {
     return StudySlideInk;
   }
 
-  const courseDataVersions = { "lecture-02": "answer-conditions", "lecture-05": "packet-lab", "lecture-06": "algorithm-practice", "lecture-07": "programming-challenges" };
+  const courseDataVersions = { "lecture-02": "answer-conditions", "lecture-05": "packet-lab", "lecture-06": "algorithm-practice", "lecture-07": "chapter6-traces" };
   const loadCourseData = entry => loadResource(`assets/${entry.id}/data.js?v=${courseDataVersions[entry.id] ?? "chapters"}`);
 
   async function loadActivities(entry) {
-    const version = entry.id === "lecture-07" ? "programming-challenges" : entry.id === "lecture-06" ? "guided-labs" : entry.id === "lecture-05" ? "chapters" : "study-edition";
+    const version = entry.id === "lecture-07" ? "chapter6-traces" : entry.id === "lecture-06" ? "guided-labs" : entry.id === "lecture-05" ? "chapters" : "study-edition";
     await Promise.all([
       loadResource("assets/activity-guides.js?v=1"),
       loadResource("assets/activities.js?v=programming-languages"),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/compiler.js?v=programming-challenges"),
-      entry.id === "lecture-07" && loadResource("assets/lecture-07/challenges.js?v=1")
+      entry.id === "lecture-07" && loadResource("assets/lecture-07/challenges.js?v=2"),
+      entry.id === "lecture-07" && loadResource("assets/lecture-07/trace-labs.js?v=1")
     ]);
     await loadResource(`assets/${entry.id}/activities.js?v=${version}`);
     if (entry.id === "lecture-05") {
@@ -503,7 +504,8 @@ const StudySite = (() => {
       entry.study && loadResource(`assets/${entry.id}/study.js?v=answer-conditions`),
       !indexOnly && entry.reading && loadResource(`assets/${entry.id}/reading.js?v=source-audit`),
       !indexOnly && entry.translations && loadResource(`assets/${entry.id}/translations.js?v=${entry.translations}`),
-      !indexOnly && entry.id === "lecture-07" && loadResource("assets/lecture-07/labs.css?v=programming-challenges", true),
+      !indexOnly && entry.id === "lecture-07" && loadResource("assets/lecture-07/labs.css?v=chapter6-traces", true),
+      !indexOnly && entry.id === "lecture-07" && loadResource("assets/lecture-07/review.js?v=1"),
       !indexOnly && entry.id === "lecture-06" && loadResource("assets/lecture-06/labs.css?v=guided-labs", true),
       !indexOnly && entry.id === "lecture-06" && loadResource("assets/exam-figures.js?v=quiz3-2026"),
       entry.activities && loadActivities(entry)
@@ -701,7 +703,7 @@ const StudySite = (() => {
           loadResource("assets/slide-text.js?v=source-tables"), loadResource("assets/concept-checks.js?v=1"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=programming-languages"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=programming-languages")),
+        ]).then(() => loadResource("assets/lecture.js?v=chapter6-traces")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;

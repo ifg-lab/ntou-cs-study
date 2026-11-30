@@ -81,9 +81,9 @@ const glossary = {
 const concepts = {
   paradigms: "程式設計典範", types: "型別與聚合資料",
   "array-layout": "列優先陣列定位", "loop-control": "迴圈控制",
-  "parameter-passing": "傳值與傳參考", "compiler-pipeline": "編譯器工作台", "debug-challenge": "編譯除錯挑戰",
+  "parameter-passing": "傳值與傳參考", "call-stack":"函式呼叫堆疊", "compiler-pipeline": "編譯器工作台", "debug-challenge": "編譯除錯挑戰",
   "build-linking": "跨平台建置與連結", "virtual-machine": "直譯與 JIT",
-  "cfg-tree": "運算式的文法推導", "cfg-challenge": "自己畫語法樹", "dangling-else": "巢狀條件的 else",
+  "cfg-tree": "運算式的文法推導", "cfg-challenge": "自己畫語法樹", "tree-compare":"剖析樹與 AST 對照", "dangling-else": "巢狀條件的 else",
   "object-state": "物件與封裝", "thread-lock": "執行緒交錯與互斥",
   "resolution-proof": "解析法與矛盾", "prolog-query": "Prolog 規則查詢"
 };
@@ -91,14 +91,14 @@ const concepts = {
 const activityLinks = {
   8:["loop-control"],9:["compiler-pipeline"],11:["array-layout"],12:["array-layout"],14:["loop-control"],
   15:["dangling-else"],16:["dangling-else"],17:["loop-control"],18:["loop-control"],
-  22:["parameter-passing"],23:["parameter-passing"],24:["parameter-passing"],26:["parameter-passing"],27:["parameter-passing"],
+  22:["call-stack","parameter-passing"],23:["parameter-passing"],24:["call-stack","parameter-passing"],25:["call-stack"],26:["call-stack","parameter-passing"],27:["call-stack","parameter-passing"],
   29:["compiler-pipeline"],30:["build-linking","virtual-machine"],31:["build-linking"],32:["build-linking"],
   33:["virtual-machine"],34:["virtual-machine"],35:["virtual-machine"],36:["compiler-pipeline"],37:["virtual-machine"],38:["virtual-machine"],
   39:["build-linking"],40:["build-linking"],41:["build-linking"],42:["build-linking"],43:["build-linking"],44:["build-linking"],
   46:["virtual-machine"],48:["virtual-machine"],49:["build-linking"],50:["compiler-pipeline"],51:["compiler-pipeline"],
   52:["compiler-pipeline"],53:["compiler-pipeline"],54:["compiler-pipeline"],55:["compiler-pipeline"],
-  56:["cfg-tree"],57:["compiler-pipeline","debug-challenge","cfg-tree"],58:["cfg-tree","compiler-pipeline"],59:["cfg-tree"],60:["cfg-tree","cfg-challenge"],61:["dangling-else"],
-  62:["cfg-tree","cfg-challenge"],63:["cfg-tree","cfg-challenge"],65:["cfg-tree","cfg-challenge","compiler-pipeline"],67:["cfg-tree"],68:["cfg-tree"],69:["cfg-tree"],70:["cfg-tree"],
+  56:["cfg-tree"],57:["compiler-pipeline","debug-challenge","cfg-tree"],58:["tree-compare","cfg-tree","compiler-pipeline"],59:["cfg-tree"],60:["cfg-tree","cfg-challenge"],61:["dangling-else"],
+  62:["cfg-tree","cfg-challenge","tree-compare"],63:["cfg-tree","cfg-challenge","tree-compare"],65:["cfg-tree","cfg-challenge","tree-compare","compiler-pipeline"],67:["cfg-tree"],68:["cfg-tree"],69:["cfg-tree"],70:["cfg-tree"],
   71:["compiler-pipeline"],72:["compiler-pipeline"],73:["compiler-pipeline"],74:["compiler-pipeline"],75:["compiler-pipeline","debug-challenge"],
   76:["compiler-pipeline"],77:["compiler-pipeline","debug-challenge"],78:["compiler-pipeline"],79:["compiler-pipeline"],
   80:["compiler-pipeline"],81:["compiler-pipeline"],82:["compiler-pipeline"],83:["compiler-pipeline","object-state"],

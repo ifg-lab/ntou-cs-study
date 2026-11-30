@@ -41,7 +41,7 @@ const Chapter6Challenges = (() => {
   ];
   const ruleText = (symbol,rule) => symbol+" → "+rule.join(" ");
 
-  function parseDerivation(tokens) {
+  function parseDerivation(tokens, start = "Expression") {
     const results = new Map();
     function find(symbol,start,end) {
       const key = symbol+"/"+start+"/"+end;
@@ -71,7 +71,7 @@ const Chapter6Challenges = (() => {
       results.set(key,found);
       return found;
     }
-    return find("Expression",0,tokens.length);
+    return find(start,0,tokens.length);
   }
 
   function startTree(plan) {
@@ -101,6 +101,102 @@ const Chapter6Challenges = (() => {
       return outer ? expression : "("+expression+")";
     }
     return node.children.length ? group(node.children[0],outer) : node.value;
+  }
+
+  const transferExamples = {
+    1:["x = y # 2;",51,"掃描器無法把 # 辨認成教學語言中的符號。"],
+    2:["x = y * (2 + );",57,"每個符號都有 token，但 + 右邊還少了一個運算元。"],
+    3:["x = missing * 2;",72,"名稱符合識別字規則，符號表卻沒有 missing 的宣告。"],
+    7:["x = 6 / (d - d);",77,"d 已宣告，直到執行除法才遇到分母為 0。"]
+  };
+
+  function compilerRecovery(stage,detail) {
+    const [source,page,explanation] = transferExamples[stage];
+    const units = {51:"tokens",57:"grammar",72:"codegen",77:"codegen"};
+    return {
+      title:"回顧"+phaseName(stage), detail,
+      page,unit:units[page], prompt:"這段新程式最早在哪個階段出錯？", source,
+      choices:phases.map(([,label])=>label),correct:phases.findIndex(([index])=>index===stage),
+      explanation
+    };
+  }
+
+  function repairRecovery(scenario,stage,failed,index) {
+    const {page,unit} = compilerRecovery(stage,"");
+    const inputs = {y:scenario.checks[0].y+2,d:scenario.checks[1].d+1};
+    const output = Chapter6Compiler.compile(scenario.fix,inputs).trace.at(-1).memory.x;
+    return {
+      title:"回顧第 "+(index+1)+" 組測試",
+      detail:scenario.repair+" 這組預期 x = "+scenario.checks[index].expected+"。"+failed.message,
+      page,unit,source:"y = "+inputs.y+" · d = "+inputs.d,
+      prompt:"換成這組輸入，照原關卡的目標，x 應該是多少？",
+      choices:[output+2,output,output-1].map(String),correct:1,
+      explanation:"照關卡目標代入這組輸入，結果應寫入 x = "+output+"。"
+    };
+  }
+
+  function treeRecovery(current,tokens,choice) {
+    const {value,plan} = current;
+    const span = tokens.slice(plan.start,plan.end).join(" ");
+    const expected = plan.children.map(child=>child.value);
+    const examples = {Expression:["y * z","z - x * y"],Term:["z","y / x"],Factor:["z","y","x"],OP1:["-","+"],OP2:["/","*"]};
+    const example = examples[value].find(text=>text!==span);
+    const target = parseDerivation(example.split(" "),value);
+    const correct = grammar[value].findIndex(rule=>rule.join(" ")===target.children.map(child=>child.value).join(" "));
+    return {
+      title:"回顧 "+value+" 的這一次展開",
+      detail:"剛才選了 "+ruleText(value,choice)+"。這個節點要把「"+span+"」全部讀完，符合的規則是 "+ruleText(value,expected)+"。",
+      page:62,unit:"grammar",source:example,
+      prompt:"同一個 "+value+" 節點改讀這段新字串，要用哪條規則？",
+      choices:grammar[value].map(rule=>ruleText(value,rule)),correct,
+      explanation:"這一段可用 "+ruleText(value,grammar[value][correct])+" 完整推出。"
+    };
+  }
+
+  function enableRecovery(lab,code) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "c6-recovery-dialog";
+    dialog.setAttribute("aria-label","這一步的解說與同觀念練習");
+    lab.append(dialog);
+    let trigger, selectedReview;
+    dialog.addEventListener("close",()=>trigger?.isConnected && trigger.focus({preventScroll:true}));
+    dialog.addEventListener("click",event=>{
+      const choice = event.target.closest("[data-c6-review-choice]");
+      if (!choice) return;
+      const {correct,explanation} = selectedReview;
+      const passed = Number(choice.dataset.c6ReviewChoice)===correct;
+      dialog.querySelectorAll("[data-c6-review-choice]").forEach(control=>control.setAttribute("aria-pressed",String(control===choice)));
+      const report = dialog.querySelector("[data-c6-recovery-feedback]");
+      report.dataset.feedback = passed ? "pass" : "retry";
+      report.textContent = passed ? "答對了。"+explanation : "再試一次。把上方說明用在這段新的例子。";
+    });
+    return (scope,review) => {
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "c6-control";
+      open.textContent = "看這一步詳解";
+      open.addEventListener("click",()=>{
+        trigger = open;
+        selectedReview = review;
+        const link = StudySite.courseLink("lecture-07","learn",review.unit,review.page);
+        dialog.innerHTML = `<div class="c6-recovery-top">
+          <div><h4>${esc(review.title)}</h4><a href="${link}" target="_blank" rel="noopener" aria-label="另開講義 p.${review.page}">講義 p.${review.page} ↗</a></div>
+          <form method="dialog"><button class="c6-control" autofocus>回原本這一步</button></form>
+        </div>
+        <p class="c6-explanation">${esc(review.detail)}</p>
+        <section class="c6-challenge-block"><h4>換一題確認</h4>${code(review.source)}
+          <fieldset class="c6-rule-select"><legend>${esc(review.prompt)}</legend>
+            <div class="c6-choice-list">${review.choices.map((choice,index)=>
+              `<button type="button" data-c6-review-choice="${index}" aria-pressed="false">${esc(choice)}</button>`).join("")}</div>
+          </fieldset><p data-c6-recovery-feedback role="status"></p>
+        </section>`;
+        dialog.showModal();
+      });
+      const actions = document.createElement("div");
+      actions.className = "c6-challenge-actions";
+      actions.append(open);
+      scope.append(actions);
+    };
   }
 
   function create({button,code,treeMarkup,useCases}) {
@@ -154,6 +250,7 @@ const Chapter6Challenges = (() => {
         const repair = lab.querySelector("[data-c6-repair]");
         const prediction = lab.querySelector("[data-c6-predict]");
         const brief = lab.querySelector("[data-c6-brief]");
+        const recover = enableRecovery(lab,code);
         const report = lab.querySelector("[data-c6-diagnose-feedback]");
         const tests = lab.querySelector("[data-c6-tests]");
         const followup = lab.querySelector("[data-c6-debug-followup]");
@@ -204,7 +301,7 @@ const Chapter6Challenges = (() => {
           const source = input.value.trim();
           const run = scenario.checks.map(check=>{
             const result = Chapter6Compiler.compile(source,test(check));
-            if (result.error) return {pass:false,message:describe(result.error)};
+            if (result.error) return {pass:false,message:describe(result.error),stage:result.error.stage};
             if (result.tree.left.value!=="x") return {pass:false,message:"請把計算結果存進 x。"};
             const actual = result.trace.at(-1).memory.x;
             return {pass:actual===check.expected,message:"實得 x = "+actual};
@@ -218,6 +315,11 @@ const Chapter6Challenges = (() => {
           });
           show(completed ? "pass" : "retry",completed ? "兩組測試都通過，可以試下一關。" :
             passed+" / "+run.length+" 組通過。對照預期與實得，再試一次。");
+          if (!completed) {
+            const failed = run.find(item=>!item.pass);
+            recover(report,failed.stage ? compilerRecovery(failed.stage,failed.message)
+              : repairRecovery(scenario,original.error.stage,failed,run.indexOf(failed)));
+          }
           markStep(2);
           followup.hidden = !completed;
           example.hidden = completed;
@@ -234,7 +336,11 @@ const Chapter6Challenges = (() => {
           if (c6Guess!==undefined && !diagnosed) {
             const correct = Number(c6Guess)===original.error.stage;
             guesses.forEach(choice=>choice.setAttribute("aria-pressed",String(choice===control)));
-            if (!correct) { show("retry","再試一次。"+scenario.diagnosis); return; }
+            if (!correct) {
+              show("retry","再試一次。"+scenario.diagnosis);
+              recover(report,compilerRecovery(original.error.stage,describe(original.error)+" "+scenario.diagnosis));
+              return;
+            }
             diagnosed = true;
             prediction.hidden = true;
             const {position} = original.error;
@@ -303,6 +409,7 @@ const Chapter6Challenges = (() => {
         const controls = lab.querySelector("[data-c6-rule-controls]");
         const view = lab.querySelector("[data-c6-derive-tree]");
         const report = lab.querySelector("[data-c6-derive-feedback]");
+        const recover = enableRecovery(lab,code);
         const progress = lab.querySelector("[data-c6-derive-progress]");
         const undo = lab.querySelector('[data-c6-action="undo-rule"]');
         const history = [];
@@ -385,6 +492,7 @@ const Chapter6Challenges = (() => {
             if (children.map(child=>child.value).join(" ")!==rule.join(" ")) {
               controls.querySelectorAll("[data-c6-rule]").forEach(choice=>choice.setAttribute("aria-pressed",String(choice===control)));
               show("retry","請再看 "+current.value+" 的「"+tokens.slice(current.plan.start,current.plan.end).join(" ")+"」。"+hint());
+              recover(report,treeRecovery(current,tokens,rule));
               return;
             }
             history.push(current);
@@ -418,5 +526,5 @@ const Chapter6Challenges = (() => {
     return {diagnose,derive};
   }
 
-  return {create};
+  return {create,expressions,parseDerivation};
 })();
