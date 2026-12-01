@@ -19,7 +19,7 @@ const StudyWorkspace = (() => {
       const region = Array.isArray(entry.region) && entry.region.length === 4 &&
         entry.region.every(value => typeof value === "number" && value >= 0 && value <= 1) &&
         entry.region[0] < entry.region[2] && entry.region[1] < entry.region[3] ? entry.region : null;
-      const pageKey = typeof entry.pageKey === "string" && /^lecture-0[1-7]\/[1-9]\d{0,2}$/.test(entry.pageKey) ? entry.pageKey : "";
+      const pageKey = typeof entry.pageKey === "string" && /^lecture-0[1-8]\/[1-9]\d{0,2}$/.test(entry.pageKey) ? entry.pageKey : "";
       if ((quote || (region && pageKey)) && source) next.clips[id] = {
         quote: quote || "投影片截取", source, note: label(entry.note, 800), href: entry.href,
         ...(region && pageKey ? { region, pageKey } : {}),

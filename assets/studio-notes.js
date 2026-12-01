@@ -137,7 +137,7 @@ const StudyNotebook = (() => {
       '<div class="studio-note-filters"><label>章別<select class="field" data-notes-chapter><option value="all">全部章節</option>'+studyCatalog.filter(ch=>!ch.pending).map(ch=>'<option value="'+ch.id+'">'+ch.label+' · '+escape(ch.title)+'</option>').join("")+'</select></label>'+
       '<label>搜尋筆記<input class="field" data-notes-query type="search" placeholder="找關鍵字、頁數或章別" maxlength="100"></label></div><p data-notes-status role="status"></p><div data-note-items></div></section>';
     const filter=root.querySelector("[data-notes-chapter]"), query=root.querySelector("[data-notes-query]"), results=root.querySelector("[data-note-items]");
-    if(/^lecture-0[1-7]$/.test(mode)) filter.value=mode;
+    if(/^lecture-0[1-8]$/.test(mode)) filter.value=mode;
     let sheets={};
     let edits=null;
     const statuses=root.querySelector("[data-notes-status]");

@@ -1,12 +1,5 @@
 "use strict";
 
-const pendingChapter = (number, title, english, sourcePdf) => ({
-  id: `lecture-${String(number).padStart(2, "0")}`,
-  number: String(number).padStart(2, "0"),
-  title, english, sourcePdf,
-  pending: true
-});
-
 const studyCatalog = [
   {"id":"lecture-01","number":"01","title":"概論","english":"Introduction","pages":99,"questions":33,"activities":4,"study":true,"reading":true,"translations":"intro-direct-translation","examPoints":100,"bonusPoints":10},
   {"id":"lecture-02","number":"02","title":"資料儲存","english":"Data storage","pages":101,"questions":54,"activities":8,"study":true,"reading":true,"translations":"storage-direct-translation","examPoints":100,"bonusPoints":10},
@@ -28,8 +21,7 @@ const studyCatalog = [
   },
   {"id":"lecture-06","number":"06","title":"演算法","english":"Algorithms","pages":91,"questions":48,"activities":23,"study":true,"reading":true,"translations":"algorithm-direct-translation","examPoints":0,"bonusPoints":0},
   {"id":"lecture-07","number":"07","title":"程式語言","english":"Programming Languages","pages":97,"questions":43,"activities":19,"translations":"programming-languages","examPoints":0,"bonusPoints":0},
-  pendingChapter(8, "資料抽象", "Data Abstraction",
-    "http://www.deepsea9.taipei/wp-content/uploads/2024/12/Lecture-9-Data-Abstratction-Distribute.pdf")
+  {"id":"lecture-08","number":"08","title":"資料抽象","english":"Data Abstraction","pages":55,"questions":35,"activities":10,"study":true,"translations":"abstraction","examPoints":0,"bonusPoints":0}
 ].map(entry => {
   const chapter = Number(entry.number) - 1;
   return { ...entry, chapter, slug: `chapter-${String(chapter).padStart(2, "0")}`, label: `Chapter ${chapter}` };

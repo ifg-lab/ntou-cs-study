@@ -143,7 +143,7 @@ const StudySite = (() => {
     if (!record(courses)) return courses;
     const review = id => Array.isArray(courses[id]?.review) ? courses[id].review : [];
     const programming = new Set(["2025-quiz3/5", "2025-quiz3/6", "2025-quiz3/7",
-      "2025-quiz3/8", "2025-quiz3/9", "2025-quiz3/10", "2025-final/5", "2025-final/6"]);
+      "2025-quiz3/9", "2025-quiz3/10", "2025-final/5"]);
     const isProgramming = item => item?.type === "exam" && typeof item.id === "string" &&
       programming.has(item.id.split("/").slice(0, 2).join("/"));
     const current = review("lecture-08");
@@ -579,7 +579,7 @@ const StudySite = (() => {
 
   async function loadExamSources() {
     await Promise.all([
-      loadResource("assets/past-exam-data.js?v=programming-languages"),
+      loadResource("assets/past-exam-data.js?v=chapter-seven"),
       loadResource("assets/exam-transcripts.js?v=2"),
       loadResource("assets/midterm-2026.js?v=answer-conditions")
     ]);
@@ -594,7 +594,7 @@ const StudySite = (() => {
       loadResource("assets/midterm-tools.js?v=studio"), loadResource("assets/exam-topics.js?v=quiz3-2026"),
       loadResource("assets/studio-exam.js?v=1"), loadResource("assets/studio-bilingual.js?v=1")
     ]);
-    await loadResource("assets/past-exams.js?v=studio");
+    await loadResource("assets/past-exams.js?v=booklet");
   }
 
   async function loadSlideInk() {
@@ -602,7 +602,7 @@ const StudySite = (() => {
     return StudySlideInk;
   }
 
-  const courseDataVersions = { "lecture-02": "answer-conditions", "lecture-05": "packet-lab", "lecture-06": "path-and-loop", "lecture-07": "path-and-loop" };
+  const courseDataVersions = { "lecture-02": "answer-conditions", "lecture-05": "packet-lab", "lecture-06": "path-and-loop", "lecture-07": "path-and-loop", "lecture-08": "abstraction" };
   const loadCourseData = entry => loadResource(`assets/${entry.id}/data.js?v=${courseDataVersions[entry.id] ?? "chapters"}`);
 
   async function loadActivities(entry, withSpatial) {
@@ -615,7 +615,7 @@ const StudySite = (() => {
       withSpatial && loadResource("assets/spatial-labs.js?v=2"),
       withSpatial && loadResource("assets/spatial-scenes.js?v=2").then(() => Promise.all([
         hasFirstSpatialRelease && loadResource(`assets/${entry.id}/spatial.js?v=1`),
-        loadResource(`assets/${entry.id}/spatial-expansion.js?v=1`)
+        entry.id !== "lecture-08" && loadResource(`assets/${entry.id}/spatial-expansion.js?v=1`)
       ])),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/compiler.js?v=programming-challenges"),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/challenges.js?v=3")
@@ -623,7 +623,8 @@ const StudySite = (() => {
       entry.id === "lecture-07" && loadResource("assets/lecture-07/trace-labs.js?v=spatial-labs"),
       entry.id === "lecture-06" && loadResource("assets/lecture-06/counterexample.js?v=1"),
       entry.id === "lecture-06" && loadResource("assets/lecture-06/bfs-practice.js?v=reading-layout"),
-      entry.id === "lecture-07" && loadResource("assets/lecture-07/pseudocode-lab.js?v=reading-layout")
+      entry.id === "lecture-07" && loadResource("assets/lecture-07/pseudocode-lab.js?v=reading-layout"),
+      entry.id === "lecture-08" && withSpatial && loadResource("assets/lecture-08/labs.css?v=1", true)
     ]);
     await loadResource(`assets/${entry.id}/activities.js?v=${version}`);
     if (entry.id === "lecture-05") {
@@ -640,7 +641,7 @@ const StudySite = (() => {
     const examPractice = !indexOnly && ["lecture-06","lecture-07"].includes(entry.id);
     await Promise.all([
       loadCourseData(entry),
-      entry.study && loadResource(`assets/${entry.id}/study.js?v=answer-conditions`),
+      entry.study && entry.id !== "lecture-08" && loadResource(`assets/${entry.id}/study.js?v=answer-conditions`),
       !indexOnly && entry.reading && loadResource(`assets/${entry.id}/reading.js?v=source-audit`),
       !indexOnly && entry.translations && loadResource(`assets/${entry.id}/translations.js?v=${entry.translations}`),
       examPractice && loadResource("assets/lecture-07/labs.css?v=study-motion", true),
@@ -744,8 +745,9 @@ const StudySite = (() => {
       const module = Object.hasOwn(StudyStudio.modules, area) ? StudyStudio.modules[area] : undefined;
       studio.innerHTML = '<p class="site-message" role="status">正在載入學習工作台…</p>';
       try {
-        if (module) await loadResource("assets/" + module + ".js?v=1");
-        if (area === "exam") await loadPastExams();
+        if (module) await loadResource("assets/" + module + ".js?v=chapter-seven");
+        if (area === "exam" || area === "booklet") await loadPastExams();
+        if (area === "booklet") await loadResource("assets/studio-booklet.css?v=1", true);
         if (area === "notes") await loadSlideInk();
         if (revision !== routing) return;
         const heading = StudyStudio.render(studio, area, mode, escape);
@@ -870,10 +872,10 @@ const StudySite = (() => {
         loadResource("assets/lecture.css?v=reader-width", true),
         Promise.all([
           loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=notebook")),
-          loadResource("assets/slide-text.js?v=source-tables"), loadResource("assets/concept-checks.js?v=1"),
+          loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=1"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=programming-languages"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=study-studio")),
+        ]).then(() => loadResource("assets/lecture.js?v=chapter-seven")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;

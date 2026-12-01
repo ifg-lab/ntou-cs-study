@@ -72,7 +72,17 @@ const StudyDiagnosis = (() => {
       ["A 和 B 指向同一個可變物件，透過 A 修改欄位，透過 B 讀到什麼？","該物件的新值","永遠讀到舊值","一定產生新物件",
        "A、B 是同一物件的兩條參照。修改的是共享物件。","B 的參照仍然指向被修改的那個物件。","寫入欄位並未要求複製。"],
       ["先建立一份獨立複本，再修改複本的整數欄位，原本的欄位會怎樣？","保持原值","一起被修改","被清為 0",
-       "兩個物件各有自己的整數欄位。","只有共同指向同一份狀態才會互相看到更改。","複製與更改沒有清零原始值的步驟。"],"#chapter-06/learn//84/object-alias-copy/3d"]
+       "兩個物件各有自己的整數欄位。","只有共同指向同一份狀態才會互相看到更改。","複製與更改沒有清零原始值的步驟。"],"#chapter-06/learn//84/object-alias-copy/3d"],
+    ["circular","環形佇列",7,29,"",
+      ["容量 5、tail 是下一次寫入位置。第 4 格寫完後，tail 移到哪裡？","索引 0","索引 5","留在索引 4",
+       "更新式是 (4+1)%5，因此繞回 0。","合法索引只到 4。","成功寫入後，位置會向前移。"],
+      ["容量 5、head 和 tail 都是 2、count 是 5。狀態為何？","全滿","空","有 2 筆",
+       "count 等於容量。head 與 tail 相等也可能出現在空的情況。","空的判斷條件是 count=0。","指標指向位置，count 才是資料筆數。"],"#chapter-07/learn/lists/29/circular-queue"],
+    ["bst","二元搜尋樹",7,40,"2025-final/11",
+      ["目標 35，正在看 BST 的節點 40。接下來保留哪一側？","左子樹","右子樹","這個節點和右子樹",
+       "左子樹的鍵全部小於 40，所以較小的 35 若存在，一定在左側。","右子樹全部大於 40。","目前鍵已比較完畢。"],
+      ["要用嚴格遞增的順序印出 BST 鍵值，選哪個順序？","左、自己、右","自己、左、右","左、右、自己",
+       "整棵左子樹比較小，印完才印自己，再印右子樹。","這是前序。","這是後序。"],"#chapter-07/learn/search-heap/39/bst-operations"]
   ];
   // Vary where the right answer appears, preserving the feedback attached to each option.
   const questions=(question,order)=>{
@@ -83,7 +93,7 @@ const StudyDiagnosis = (() => {
   const practiceMapping = {
     stored: [77,85], encoding: [86,94], twos: [62,69], huffman: [91,93], pipeline: [57,63], endian: [30,32],
     "time-slice": [22,23,37,39], deadlock: [43,47], forward: ["switch-source","switch-destination","default-gateway","router-ip"],
-    transport: ["transport","transport-ports","tcp-handshake"], binary: [33,40], graph: [41,48], compiler: [40,45], alias: [81,86]
+    transport: ["transport","transport-ports","tcp-handshake"], binary: [33,40], graph: [41,48], compiler: [40,45], alias: [81,86], circular: [28,29], bst: [38,44]
   };
   function isRelated(question, topic) {
     const [a,b,c,d] = practiceMapping[topic[0]];
@@ -93,7 +103,7 @@ const StudyDiagnosis = (() => {
 
   function render(root, mode, escape) {
     const selected=topics.find(topic=>topic[0]===mode);
-    const chapterRoute=/^chapter-0([0-6])$/.exec(mode??"");
+    const chapterRoute=/^chapter-0([0-7])$/.exec(mode??"");
     const wrongByTopic=new Map();
     root.innerHTML='<div class="studio-diagnosis-layout"><aside class="studio-card studio-diagnosis-index"><h2>按章選考點</h2><p>每個考點有兩題概念檢核。進度保存在這個裝置。</p><label>章別<select class="field" data-diag-chapter><option value="all">全部章節</option>'+studyCatalog.filter(ch=>!ch.pending).map(ch=>'<option value="'+ch.chapter+'">'+ch.label+' · '+escape(ch.title)+'</option>').join("")+'</select></label><div data-diag-index></div></aside><div class="studio-card" data-diag-body></div></div>';
     const filter=root.querySelector("[data-diag-chapter]"), body=root.querySelector("[data-diag-body]");

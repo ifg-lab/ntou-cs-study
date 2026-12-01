@@ -145,6 +145,10 @@ function overviewDiagram() {
       return `<div class="cover-diagram cover-flow cover-compiler" aria-hidden="true">
         ${[["Source","原始碼"],["Tokens","詞彙"],["Tree","語法樹"],["Code","目標碼"]].map(([title,label])=>
           `<span class="cover-node"><strong>${title}</strong><small>${label}</small></span>`).join("")}</div>`;
+    case "lecture-08":
+      return `<div class="cover-diagram cover-flow cover-compiler" aria-hidden="true">
+        ${[["Interface","介面"],["Storage","儲存"],["Operation","操作"],["Result","回傳"]].map(([title,label])=>
+          `<span class="cover-node"><strong>${title}</strong><small>${label}</small></span>`).join("")}</div>`;
     default:
       return "";
   }
@@ -507,11 +511,11 @@ function learn() {
         ${hasBfsStory(slide.page) ? '<button class="btn secondary" type="button" data-open-bfs-story>看 BFS 圖解 ↓</button>' : ""}
       </div>
     </header>
-    <button type="button" class="reader-ai-launch" data-page-study="ask" aria-haspopup="dialog">
+    ${course.id !== "lecture-08" ? `<button type="button" class="reader-ai-launch" data-page-study="ask" aria-haspopup="dialog">
       <span class="reader-ai-icon" aria-hidden="true">✦</span>
       <span class="reader-ai-label"><strong>AI 助教</strong><span>針對這一頁提問</span></span>
       <span class="reader-ai-arrow" aria-hidden="true">↗</span>
-    </button>
+    </button>` : ""}
     <div class="reader-bar">
       <nav class="reader-actions" aria-label="教材翻頁">
         ${previousPage}
@@ -547,7 +551,7 @@ function learn() {
     </dialog>
     <nav class="pager" aria-label="延伸練習和討論">${link(href("practice", unit.id, "range", unit.start, slide.page), `練習 p.${unit.start}–${slide.page}`)}
       ${link(href("practice", unit.id), "練習本單元")}
-      <button type="button" class="btn secondary" data-page-study="practice" aria-haspopup="dialog">生成練習題</button>
+      ${course.id !== "lecture-08" ? '<button type="button" class="btn secondary" data-page-study="practice" aria-haspopup="dialog">生成練習題</button>' : ""}
       ${link(href("past-exams", "page", slide.page), "本頁相關考古題")}
       ${StudyCommunity.enabled ? link(StudySite.courseLink("discussion", course.id, unit.id), "本單元討論") +
         link(StudySite.courseLink("discussion", course.id, unit.id, slide.page, "ask"), "問這一頁") : ""}
@@ -1156,7 +1160,7 @@ function wrongFeedbackLinks(question, activity, term) {
       ${link(reviewLessonHref(question), `看教材 p.${question.page}`)}
       ${activity ? link(activityHref(activity, question.id), "做同觀念的實驗") : ""}
       ${variant || ""}
-      <button type="button" class="btn secondary" data-page-study="practice" data-study-page="${question.page}" aria-haspopup="dialog">依這頁出題</button>
+      ${course.id !== "lecture-08" ? `<button type="button" class="btn secondary" data-page-study="practice" data-study-page="${question.page}" aria-haspopup="dialog">依這頁出題</button>` : ""}
     </div>
     ${term || (study?.forwarding && forwardingConcepts.has(question.concept)) ? `<div class="feedback-actions">
       ${term ? `<a href="${termPath(term)}">看術語詳解</a>` : ""}

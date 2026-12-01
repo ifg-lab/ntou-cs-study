@@ -5,7 +5,7 @@ const { readFileSync, readdirSync, writeFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 const root = join(__dirname, "..");
-const chapter = /^lecture-0[1-7]$/;
+const chapter = /^lecture-0[1-8]$/;
 const allowed = /\.(?:js|css|json|jpg|png|webp|svg|pdf|cpp)$/i;
 
 function assets(directory) {

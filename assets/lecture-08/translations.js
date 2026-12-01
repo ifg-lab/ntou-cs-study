@@ -1,0 +1,71 @@
+"use strict";
+
+(() => {
+  const text=(text,heading)=>({text,heading});
+  const list=(heading,...items)=>({heading,items});
+  const bullets=(...items)=>list("",...items);
+  const item=(lead,...items)=>({lead,items});
+  const code=(heading,...lines)=>({heading,code:lines.join("\n")});
+  const page=(title,...sections)=>({title,sections});
+  StudySite.registerCourseTranslations("lecture-08",{
+    1:page("計算機概論",bullets("許為元（William Hsu）","國立臺灣海洋大學資訊工程學系")),
+    2:page("第 8 章　資料抽象",
+      bullets("LIFO（後進先出），也稱為堆疊（stack）。","FIFO（先進先出），也稱為佇列（queue）。",
+      "FISH（先進，還在這裡），也就是卡住的印表機。","FIGL（先進，卻走丟），也就是官僚體系。",
+      "LIGL（後進，卻走丟），也就是資料流模組。","FIGO（先進，亂出），也就是亂數產生器。",
+      "GHNW（到了，接下來呢？），也就是搞砸了的 longjmp 非區域跳轉。")),
+    3:page("本章大綱",bullets("8.1 基本資料結構","8.2 相關概念","8.3 資料結構的實作","8.4 簡短案例","8.5 自訂資料型別","8.6 類別與物件","8.7 機器語言中的指標")),
+    4:page("基本資料結構",bullets("陣列","聚合型別",item("串列","堆疊","佇列"),"樹")),
+    5:page("串列、堆疊與佇列",list("圖中標籤","a. 姓名串列，標出頭部（Head）和尾部（Tail）。","b. 一疊書，標出頂端（Top）和底部（Bottom）。","c. 排隊的人，標出隊首、隊尾，以及售票處（Tickets）。")),
+    6:page("陣列術語",bullets("陣列（Array）是一區由相同型別項目組成的資料。","二維陣列由列與欄組成。","索引用來辨認各項目的位置。")),
+    7:page("聚合型別術語",bullets("聚合型別（Aggregate）是一區資料項目，各項型別和大小可能不同。","每個資料項目稱為欄位（field）。","欄位通常以名稱存取。")),
+    8:page("串列術語",bullets("串列（List）是一組依先後排列的資料項目。","頭部（Head）是串列的開頭。","尾部（Tail）是串列的末端。")),
+    9:page("堆疊術語",bullets("堆疊（Stack）是一種只在串列頭部插入和移除項目的串列。","LIFO 是後進先出。","頂端（Top）就是堆疊串列的頭部。","底部（Bottom 或 base）就是堆疊串列的尾部。","Pop 表示移除頂端項目。","Push 表示將項目插入頂端。")),
+    10:page("佇列術語",bullets("佇列（Queue）是一種從頭部移除項目、從尾部插入項目的串列。","FIFO 是先進先出。")),
+    11:page("樹的術語",bullets("樹（Tree）是一組按階層組織的資料項目。","節點（Node）是樹中的一筆資料。","根節點（Root node）是最上面的節點。","終端節點或葉節點（Terminal or leaf node）是分支末端的節點。","父節點（Parent）是指定節點的直上一層節點。","子節點（Child）是指定節點的直下一層節點。","祖先（Ancestor）包括父節點、父節點的父節點等。","後代（Descendant）包括子節點、子節點的子節點等。","兄弟節點（Siblings）共享同一個父節點。")),
+    12:page("樹的術語（續）",bullets(item("二元樹（Binary tree）中，每個節點最多有兩個子節點。","滿二元樹（Full Binary Tree）","完全二元樹（Complete Binary tree）"),"深度（Depth）指根到葉最長路徑上的節點數。")),
+    13:page("樹的術語圖",list("圖中標籤","Root node 是根節點。","Subtree 是子樹。","Siblings 是兄弟節點。","Terminal or leaf nodes 是終端節點或葉節點。")),
+    14:page("相關概念",bullets(item("抽象（Abstraction）","讓使用者（應用軟體）無須處理實際的資料儲存細節。"),item("靜態與動態結構","形狀及大小會隨時間改變嗎？"),item("指標（Pointer）","一處用來記錄資料儲存位址的儲存空間。","之後用它存取資料。"))),
+    15:page("小說按書名排列，依作者串起",list("圖中標籤","三本小說分別是《戰地春夢》（A Farewell to Arms）、《戰地鐘聲》（For Whom the Bell Tolls）與《太陽依舊升起》（The Sun Also Rises），作者都是海明威。","每一本的 Pointer（指標）串到同一作者的下一筆，圖中最後一筆指回第一筆。")),
+    16:page("儲存陣列",bullets("可以算出特定儲存格的記憶體位址。","比較列優先（row-major order）與欄優先（column-major order）。","位址多項式（address polynomial）。")),
+    17:page("從位址 x 起，在記憶體儲存溫度讀數陣列",list("圖中標籤","Addresses 是位址，如 x、x+1、x+2。","Memory cells 是記憶體儲存格。","Readings[1]、Readings[2]、Readings[3]、Readings[4] 依序對應各自的儲存格。")),
+    18:page("四列五欄的二維陣列，以列優先儲存",list("圖中標籤","Conceptual array 是概念中的陣列，分成第 1 到第 4 列。","Machine’s memory 是機器的記憶體。","圖中標出的項目是第 3 列第 4 欄。")),
+    19:page("儲存聚合型別",bullets(item("欄位可以一個接一個地存入連續區塊。","可計算每個欄位所在儲存格的位址。"),"欄位也可以分別放在不同位置，透過指標找到。")),
+    20:page("儲存 Employee 聚合型別",list("圖中標籤","Employee.Name 是員工姓名，Employee.Age 是年齡，Employee.SkillRating 是技能評分。","a. 聚合資料存於一段連續記憶體區塊。圖下標出各欄位起點位址。","b. 聚合欄位透過指標指向個別的儲存位置。")),
+    21:page("儲存串列",bullets("連續串列（Contiguous list）把項目存放在陣列中。","鏈結串列（Linked list）使用指標連接項目。","頭指標（Head pointer）指向串列的第一項。","null 是表示串列結束的「非指標」值。")),
+    22:page("把姓名當作連續串列存入記憶體",list("圖中標籤","Contiguous block of memory cells 是一段連續的記憶體儲存格。","圖中標出第一個、第二個以及最後一個姓名各自從哪裡開始。")),
+    23:page("鏈結串列的結構",list("圖中標籤","Head pointer 是頭指標。","Name 是姓名欄位，Pointer 是指標欄位。","最末一筆的指標是 null（空指標）。")),
+    24:page("從鏈結串列刪除一項",list("圖中標籤","Deleted entry 是將被刪除的項目。","Old pointer 是原先指向這一項的指標。","New pointer 是改為指向下一項的新指標。","每個節點包含姓名與指標。")),
+    25:page("向鏈結串列插入一項",list("圖中標籤","Head pointer 是頭指標。","New entry 是新項目。","原指標（Old pointer）連接原本的兩個相鄰節點。","新指標（New pointer）把新項目接入鏈結。")),
+    26:page("儲存堆疊與佇列",bullets("堆疊通常以連續串列儲存。",item("佇列通常以環形佇列（Circular Queue）儲存。","放在一段連續區塊，把第一個位置視為緊接在最後一個位置後面。","這樣可避免佇列逐步跑出分配給它的儲存空間。"))),
+    27:page("記憶體中的堆疊",list("圖中標籤","Stack’s base 是堆疊底部。","Reserved block of memory cells 是保留給堆疊的記憶體區塊。","Stack entries 是堆疊內已有的項目。","Stack pointer 是堆疊指標。","Space for growth 是可供堆疊繼續成長的空間。")),
+    28:page("使用頭指標與尾指標實作的佇列",list("圖中標籤","Head pointer 是頭指標，Tail pointer 是尾指標。","a. 空佇列。","b. 插入 A、B、C 後。","c. 取出 A 並插入 D 後。","d. 取出 B 並插入 E 後。")),
+    29:page("含有 P 至 V 的環形佇列",list("圖中標籤","頭指標指向 P，尾指標指向下一個可寫入的位置。","First cell in block 是區塊第一格，Last cell in block 是區塊最後一格。","a. 佇列實際的儲存樣貌。","b. 概念中的儲存方式，把最後一格視為和第一格相鄰。")),
+    30:page("儲存二元樹",bullets(item("鏈結結構","每個節點包含若干資料格與兩個子節點指標。","透過根節點指標開始存取。"),item("連續陣列結構","A[1] 是根。","A[2]、A[3] 是 A[1] 的子節點。","A[4]、A[5] 是 A[2] 的子節點。","A[6]、A[7] 是 A[3] 的子節點。"))),
+    31:page("二元樹節點的結構",list("圖中欄位","存放資料的格子。","左子節點指標。","右子節點指標。")),
+    32:page("以鏈結儲存的二元樹之概念和實際組織",list("圖中標籤","Conceptual tree 是概念樹。","Actual storage organization 是實際儲存結構。","Root pointer 是根指標，指向 A。","A 的左右孩子為 B、C。B 的左右孩子為 D、E。C 只有右孩子 F。","null 表示對應分支沒有子節點。")),
+    33:page("不用指標來儲存一棵樹",list("圖中標籤","Conceptual tree 是概念樹。","Actual storage organization 是實際的儲存結構。","Root node 是根節點。","Nodes in 2nd level 與 Nodes in 3rd level 分別指第 2 層與第 3 層的節點。")),
+    34:page("稀疏而不平衡的樹及其無指標儲存方式",list("圖中標籤","Conceptual tree 是概念樹。","Actual storage organization 是實際的儲存結構。","Root node 是根節點。","其餘位置按第 2、3、4 層索引排列，沒有節點的位置可留空。")),
+    35:page("操作資料結構",bullets("理想情況下，只透過預先定義的函式操作資料結構。","例如，串列通常有 insert 函式，用來插入新項目。","資料結構和這些函式一起組成一套完整的抽象工具。")),
+    36:page("列印鏈結串列的函式",code("原程式","def PrintList(List):","    CurrentPointer = List.Head","    while (CurrentPointer is not None):","        print(CurrentPointer.Value)","        CurrentPointer = CurrentPointer.Next"),bullets("CurrentPointer 是目前指標。Head 是串列開頭。Value 是值，Next 是下一個指標。")),
+    37:page("案例研究",text("建立一個抽象工具，內容是一份按字母排序的姓名串列，並提供搜尋（search）、列印（print）和插入（insert）操作。","問題")),
+    38:page("將 A 到 M 依序組織成一棵搜尋樹",list("圖示","G 是根。","G 的左子樹以 D 為根，右子樹以 K 為根。","其餘英文字母是各節點的鍵。")),
+    39:page("把串列以鏈結二元樹實作時的二元搜尋",code("原程式","def Search(Tree, TargetValue):","    if (Tree is None):","        return None       # 搜尋失敗","    elif (TargetValue == Tree.Value):","        return Tree       # 搜尋成功","    elif (TargetValue < Tree.Value):","        # 從左子樹繼續搜尋","        return Search(Tree.Left, TargetValue)","    elif (TargetValue > Tree.Value):","        # 從右子樹繼續搜尋","        return Search(Tree.Right, TargetValue)")),
+    40:page("搜尋 J 時，函式依序考慮越來越小的樹",list("圖示","陰影依序標出的範圍包含整棵樹、以 K 為根的子樹、以 I 為根的子樹，以及目標節點 J。")),
+    41:page("依字母順序列印搜尋樹",list("圖中步驟","1. 按字母順序印出左分支。","2. 印出根節點。","3. 按字母順序印出右分支。","結果依序為 A、B、C、D、E、F、G、H、I、J。")),
+    42:page("列印二元樹中資料的函式",code("原程式","def PrintTree(Tree):","    if (Tree is not None):","        PrintTree(Tree.Left)","        print(Tree.Value)","        PrintTree(Tree.Right)"),text("Left 和 Right 分別是左子樹、右子樹，Value 是節點的值。")),
+    43:page("把 M 插入以樹儲存的 B、E、G、H、J、K、N、P 串列",list("圖中步驟","a. 搜尋新項目，直到確定樹中沒有這個項目。","b. 圖中標出新項目應接上的位置，M 接到 K 的右側。")),
+    44:page("將新項目插入以二元樹儲存的串列",code("原程式","def Insert(Tree, NewValue):","    if (Tree is None):   # 建立含有 NewValue 的新葉","        Tree = TreeNode()","        Tree.Value = NewValue","    elif (NewValue < Tree.Value):","        # 將 NewValue 插入左子樹","        Tree.Left = Insert(Tree.Left, NewValue)","    elif (NewValue > Tree.Value):","        # 將 NewValue 插入右子樹","        Tree.Right = Insert(Tree.Right, NewValue)","    else:   # 不改變樹","    return Tree"),text("最後回傳 Tree。投影片的 else 行只有註解，直接執行 Python 時須補上 pass。","原文排版說明")),
+    45:page("堆積（Heap）",bullets("是一種完全二元樹結構。","每個子節點相對於其父節點，要符合較大或較小的關係。",item("最小堆積（Min-heap）","父節點 < 子節點。"),item("最大堆積（Max-heap）","父節點 > 子節點。"))),
+    46:page("插入堆積",bullets("把要加入的值放在堆積末端。","將該值和父節點的值比較。","若是最大堆積且新值較大，或是最小堆積且新值較小，交換新節點和父節點。","重複以上過程。")),
+    47:page("從堆積刪除",bullets("用最大值或最小值取代要刪除的值。","反覆把這個最大值或最小值與父節點交換，直到根節點。","交換根節點與最後一個節點。","刪除最後一個節點。","重新調整成堆積（Heapify）。")),
+    48:page("自訂資料型別",text("在 C 中，用聚合結構定義新型別。"),code("宣告結構","struct EmployeeType {","    char Name[25];","    int Age;","    float SkillRating;","};"),text("接著用新型別定義變數。"),code("宣告變數","struct EmployeeType DistManager, SalesRep1;")),
+    49:page("抽象資料型別",bullets("抽象資料型別是一種自訂資料型別，可包含資料（表示）及函式（行為）。"),code("介面範例","interface StackType {","    public int pop();","    public int push(int item);","    public boolean isEmpty();","    public boolean isFull();","}"),text("pop 取出頂端，push 放入一項，isEmpty 測試是否為空，isFull 測試是否已滿。")),
+    50:page("類別",bullets("一種帶有額外功能的抽象資料型別。","其性質可以被繼承。","可用建構子初始化新物件。","內容可以封裝。")),
+    51:page("在 Java 和 C# 實作整數堆疊",list("程式各段的翻譯","StackOfIntegers 類別實作 StackType，使用私有陣列 StackEntries 儲存 20 個整數，StackPointer 初值為 0。","push(NewEntry) 在指標小於 20 時寫入新項目，再將指標加一。","pop() 在指標大於 0 時先減一，再回傳該位置的項目，否則回傳 0。","isEmpty() 測試指標是否等於 0。","isFull() 測試指標是否大於或等於 MAX。")),
+    52:page("機器語言中的指標",bullets("立即定址（Immediate addressing）把要存取的資料放在指令中。","直接定址（Direct addressing）讓指令包含要存取資料的位址。","間接定址（Indirect addressing）讓指令包含一個位置，在該處存的是要存取資料的位址。")),
+    53:page("首次嘗試擴充附錄 C 的機器語言以使用指標",list("圖中標籤","CPU 中有暫存器 5，以及存於指令暫存器的 0xD5 AA。","指令中的位址指出指標存放在記憶體中的位置。","主記憶體中，指標存於位址 0xAA。","指標指向實際資料的位置。","資料在機器週期的執行階段經過匯流排送進暫存器。")),
+    54:page("利用暫存器中的指標，從記憶體格載入資料到暫存器",list("圖中標籤","CPU 中有暫存器 4、暫存器 5，以及指令暫存器中的 0xD5 04。","指令指出哪個暫存器包含指標。","指標指出主記憶體內的資料位置。","資料在機器週期的執行階段經匯流排傳送到暫存器。")),
+    55:page("圖（Graphs）",text("發現距離只是一個數字。","圖片中的文字"),text("下方圖以 A 至 I 標示頂點，邊上的數字表示各段距離的權重。"))
+  });
+})();

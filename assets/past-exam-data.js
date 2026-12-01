@@ -257,7 +257,7 @@ const studyPastExams = [
 6:28,7:17|While and do–while loops|Compare pre-test and post-test loops.|while 先檢查條件，可能一次也不做；do–while 先執行一次，再檢查是否繼續。
 7:28|Compiler stages|Describe what a lexer, parser and code generator produce.|Lexer 把字元分成 token；parser 依文法建立語法結構；code generator 把中間表示轉成目標程式碼。
 7:32|Cross-compilation|Explain what cross-compiling means.|編譯器執行的平台和輸出的程式所要執行的平台不同，例如在 x86 電腦上產生給 ARM 裝置執行的程式。
-7:12|Row-major array layout|Use row-major order to relate an index into a flat integer sequence to a position in a C two-dimensional array.|每列有 c 個元素時，索引 k 對應第 ⌊k/c⌋ 列和第 k mod c 欄。實際作答仍需依題目的陣列尺寸與初始化方式。
+7:12,8:18|Row-major array layout|Use row-major order to relate an index into a flat integer sequence to a position in a C two-dimensional array.|每列有 c 個元素時，索引 k 對應第 ⌊k/c⌋ 列和第 k mod c 欄。實際作答仍需依題目的陣列尺寸與初始化方式。
 7:64|Context-free grammar parse tree|Use the supplied context-free grammar to parse x * y + x * z.|以加法作外層 Expression，左右各是乘法 Term；x、y、z 落在對應的 Factor。依原文法的遞迴方向展開各分支。
 7:7,5:88|Is HTML a programming language?|Explain how HTML is used and what it can express by itself.|HTML 標記內容的結構和語意。可以用 HTML 描述連結、資料表和表單，程式控制流程及一般運算通常由其他語言提供。
 |Minimum number of tests|Identify one poisoned bottle among 1000 using a single round of independent binary outcomes.|每個案例可以用結果位元唯一識別，需最小 k 滿足 2ᵏ≥1000，所以 k=10。按瓶號的二進位編號分配每組測試。
@@ -271,12 +271,12 @@ const studyPastExams = [
 5:30|Ethernet contention and hidden terminals|Explain CSMA/CD and how wireless LANs mitigate hidden-terminal collisions.|半雙工共享乙太網可偵測碰撞並退避。隱藏終端是兩發送端互相聽不到但會在接收端衝突，無線網以 CSMA/CA 與可選的 RTS/CTS 降低機率。
 1:24,6:65|Maximum-search strategy|Explain when a direct maximum scan is suitable and when a sorted structure could help.|求單一最大值用線性掃描即可。若其他查詢需要有序資料、範圍查詢或頻繁插入，才依工作量評估資料結構與維護成本。
 7:28|Lexing, parsing and code generation|Describe the role of the three translation stages.|把字元切成 token，依文法建立語法結構，再把程式的表示轉成目標指令。
-7:12|Flattened C array indexing|Read positions in a C two-dimensional array using row-major order.|用索引除以欄數找列、取餘數找欄，再依初始化規則取值。此處保留題意與通用解法。
+7:12,8:18|Flattened C array indexing|Read positions in a C two-dimensional array using row-major order.|用索引除以欄數找列、取餘數找欄，再依初始化規則取值。此處保留題意與通用解法。
 8|Selection in a relation|Relation A(L,M,N) has rows (X,P,1), (Y,Q,7) and (Z,R,6). Relation B(X,Y) has rows (9,7) and (4,3). Select from B where X equals 9, then from A where L equals Z.|B 的結果是 (9,7)，A 的結果是 (Z,R,6)。選擇依條件篩列，保留原來的欄位。
 8,5:52|CAP theorem|Explain consistency, availability and partition tolerance, including the trade-off during a partition.|發生分區時，若仍要每個可達節點回應，部分回應可能看不到最新提交；若堅持一致性，系統可拒絕或延後某些請求。CAP 的可用性有特定定義。
 8|Hash indexing with seven buckets|Group 9, 12, 5, 2, 88, 23, 55, 72, 21, 67, 22, 7, 13 and 4 by their remainder modulo 7, using separate chaining.|0:21,7；1:22；2:9,2,23,72；3:空；4:88,67,4；5:12,5；6:55,13。用餘數決定桶，依插入順序列出同桶項目。
 6:45|Minimum spanning tree cost|Select a minimum spanning tree for the given undirected graph and compute its cost.|挑出不形成環且能連通全部頂點的最小權重邊，再把所選 V−1 條邊的權重加總。
-8|Binary search tree operations|A BST has root 75. Its left and right children are 40 and 84. The children of 40 are 23 and 42, and those of 84 are 83 and 90. Nodes 23 and 90 have pairs of children 21/28 and 89/93, respectively. Node 28 has only a right child, 30. Find the inorder and postorder traversals, the inorder predecessor of 90, the height in edges, and the insertion point for 70.|中序：21, 23, 28, 30, 40, 42, 75, 83, 84, 89, 90, 93。後序：21, 30, 28, 23, 42, 40, 83, 89, 93, 90, 84, 75。90 的中序前驅為 89，高度為 4，70 插在 42 的右側。
+8:40|Binary search tree operations|A BST has root 75. Its left and right children are 40 and 84. The children of 40 are 23 and 42, and those of 84 are 83 and 90. Nodes 23 and 90 have pairs of children 21/28 and 89/93, respectively. Node 28 has only a right child, 30. Find the inorder and postorder traversals, the inorder predecessor of 90, the height in edges, and the insertion point for 70.|中序：21, 23, 28, 30, 40, 42, 75, 83, 84, 89, 90, 93。後序：21, 30, 28, 23, 42, 40, 83, 89, 93, 90, 84, 75。90 的中序前驅為 89，高度為 4，70 插在 42 的右側。
 ` },
   { id: "2026-quiz1", year: 2026, month: 10, name: "第一次小考", questions: `
 1:81|The stored-program idea|Explain what it means for a computer’s program to be stored in memory.|記憶體可存程式指令與資料。CPU 使用 PC 指向下一條待取指令，同一台電腦可載入不同程式來改變工作。

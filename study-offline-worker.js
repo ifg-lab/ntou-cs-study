@@ -6,7 +6,7 @@ const scope = new URL(self.registration.scope);
 const manifestUrl = new URL("assets/offline-manifest.json", scope).href;
 const jobs = new Map();
 const text = (value) => new Response(JSON.stringify(value), { headers: { "Content-Type": "application/json" } });
-const chapterId = id => /^lecture-0[1-7]$/.test(id);
+const chapterId = id => /^lecture-0[1-8]$/.test(id);
 const versionId = id => /^[0-9a-f]{20}$/.test(id);
 const indexUrl = id => new URL(".__offline__/" + id, scope).href;
 const assetUrl = path => new URL(path, scope).href;
@@ -21,7 +21,7 @@ async function readMeta(id) {
 }
 
 async function localResponse(path) {
-  const section = path.match(/^assets\/(lecture-0[1-7])\//)?.[1] ?? "shell";
+  const section = path.match(/^assets\/(lecture-0[1-8])\//)?.[1] ?? "shell";
   const entry = await readMeta(section);
   if (!entry || !versionId(entry.version)) return undefined;
   return (await caches.open(cacheName(section, entry.version))).match(assetUrl(path));
@@ -112,7 +112,7 @@ async function prepare(id, part, signal, progress) {
 }
 
 async function status() {
-  const entries = await Promise.all(["shell", ...Array.from({ length: 7 }, (_, index) => "lecture-0" + (index + 1))]
+  const entries = await Promise.all(["shell", ...Array.from({ length: 8 }, (_, index) => "lecture-0" + (index + 1))]
     .map(async id => {
       const entry = await readMeta(id);
       return entry && [id, { version: entry.version, bytes: entry.bytes, saved: entry.saved }];

@@ -4,9 +4,27 @@ const StudyOffline = (() => {
   const format = bytes => new Intl.NumberFormat("zh-TW", { maximumFractionDigits:1, minimumFractionDigits:0 }).format(bytes / (1024*1024)) + " MB";
   const support = () => "serviceWorker" in navigator && "caches" in window;
   let worker;
+  async function activeWorker(registration){
+    const updating=registration.installing??registration.waiting;
+    if(updating && updating.state!=="activated" && updating.state!=="redundant"){
+      await new Promise(resolve=>{
+        let timeout;
+        function finish(){
+          clearTimeout(timeout);
+          updating.removeEventListener("statechange",changed);
+          resolve();
+        }
+        function changed(){if(["activated","redundant"].includes(updating.state))finish();}
+        updating.addEventListener("statechange",changed);
+        timeout=setTimeout(finish,6000);
+        changed();
+      });
+    }
+    return registration.active??(await navigator.serviceWorker.ready).active;
+  }
   async function start(){
     if(!support())throw Error("此瀏覽器或目前瀏覽模式無法下載離線教材。");
-    if(!worker)worker=navigator.serviceWorker.register("study-offline-worker.js").then(()=>navigator.serviceWorker.ready).then(registration=>registration.active).catch(error=>{
+    if(!worker)worker=navigator.serviceWorker.register("study-offline-worker.js").then(activeWorker).catch(error=>{
       worker=undefined;throw error;
     });
     return worker;

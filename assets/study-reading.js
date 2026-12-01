@@ -152,6 +152,10 @@ const StudyReading = (() => {
     }
     StudyNotebook.bind(lesson, course, slide, lessonHref);
     linkTerms(notes, slide.terms.map(key => [key, course.terms.get(key)]).filter(([, entry]) => entry), termHref, study?.terms);
+    const booklet = element("a", "utility");
+    booklet.href = "#studio/booklet/add-p:" + course.id + ":" + slide.page;
+    booklet.textContent = "加入分享題本";
+    nav.append(booklet);
     const button = nav.querySelector("[data-work-clip]");
     const floating = element("button", "btn workspace-floating-clip");
     floating.type = "button";

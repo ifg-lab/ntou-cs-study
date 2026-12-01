@@ -228,6 +228,7 @@ const StudyPastExams = (() => {
       ${comparison ? `<details class="exam-answer-compare-disclosure"><summary>這題要交什麼 <span>跨年份比較</span></summary>
         ${answerComparison(comparison, scoped, reference)}</details>` : ""}
       ${question.bonus ? "" : reviewButtons(question)}
+      ${question.bonus ? "" : `<a class="utility" href="#studio/booklet/add-x:${paper.id}:${number}">加入分享題本</a>`}
       ${question.bonus ? "" : `<div class="workspace-actions">${(question.partial ? question.parts.map(([part]) => part) : [""])
         .map(part => `<a class="utility" href="${courseLink("past-exams", "retry", paper.id, number, ...(part ? [part] : []))}">
           ${part && question.parts.length > 1 ? "(" + part + ") " : ""}試寫並逐點自評 →</a>`).join("")}</div>`}
@@ -278,6 +279,7 @@ const StudyPastExams = (() => {
       ${scope?.pending ? "" : `<a class="btn secondary" href="${archivePath(scope, "range")}">依頁碼練原題</a>`}
       <a class="btn secondary" href="#review/exam">考古題重做清單</a>
       <a class="btn secondary" href="#studio/exam">整卷作答工作台</a>
+      <a class="btn secondary" href="#studio/booklet">整理與分享題本</a>
     </div><div class="exam-archive">
     <aside class="archive-index" aria-label="考古題篩選">
       <div class="archive-index-heading"><h2>選擇考卷</h2><button class="utility" type="button" data-clear-past>清除篩選</button></div>
@@ -667,5 +669,9 @@ const StudyPastExams = (() => {
         chapterNames: studyCatalog.filter(entry => lectures.has(Number(entry.number))).map(entry => entry.label) };
     }).filter(paper => paper.questions);
   }
-  return { show, reviewButtons, bindReview, papersForPractice, originalSheetLinks };
+  const bookletIndex = () => questions.filter(item => !item.bonus).map(item => ({
+    title: item.title, number: item.number, points: item.points, label: sourceLabel(item.paper) + " · 第 " + item.number + " 題",
+    chapters: item.topics.map(([n]) => "lecture-" + String(n).padStart(2, "0")), paper: item.paper.id
+  }));
+  return { show, reviewButtons, bindReview, papersForPractice, originalSheetLinks, bookletIndex };
 })();
