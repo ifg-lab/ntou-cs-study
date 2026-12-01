@@ -6,6 +6,7 @@ const StudySpatial = (() => {
     mint: "#75ead2", blue: "#81baff", gold: "#ffc480", rose: "#ff91a9",
     violet: "#c6afff", neutral: "#59788f", dim: "#364d63", text: "#edf7ff"
   };
+  const hueFor = color => colors[color] ?? (/^#[a-f0-9]{6}$/i.test(color ?? "") ? color : colors.neutral);
   const desktop = matchMedia("(min-width: 801px) and (pointer: fine)");
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
   const mix = (a, b, t) => a.map((value, i) => value + (b[i] - value) * t);
@@ -67,7 +68,7 @@ const StudySpatial = (() => {
 
       function paintTraces() {
         for (const line of scene.lines ?? []) {
-          const hue = colors[line.color] ?? colors.neutral;
+          const hue = hueFor(line.color);
           const points = line.points.map(project);
           ctx.save();
           if (line.dashed) ctx.setLineDash([5, 7]);
@@ -105,7 +106,7 @@ const StudySpatial = (() => {
       faces.sort((a,b) => a.depth - b.depth);
       function paintFace({ points, light, box }) {
         const active = box.active || (box.id && box.id === selected);
-        const hue = colors[box.color] ?? colors.blue;
+        const hue = hueFor(box.color ?? "blue");
         ctx.save();
         ctx.globalAlpha = box.alpha ?? 1;
         if (active && light > .7) { ctx.shadowColor = hue; ctx.shadowBlur = 14; }
@@ -114,13 +115,20 @@ const StudySpatial = (() => {
         ctx.restore();
       }
       for (const face of faces) if (face.box.base) paintFace(face);
+      for (const surface of scene.surfaces ?? []) {
+        ctx.save();
+        ctx.globalAlpha = surface.alpha ?? 1;
+        polygon(surface.points.map(project), surface.color ? tint(hueFor(surface.color),surface.brightness ?? .75) : null,
+          surface.stroke ? hueFor(surface.stroke) : null, surface.width ?? 1);
+        ctx.restore();
+      }
       paintTraces();
       for (const face of faces) if (!face.box.base) paintFace(face);
       const labels = [...(scene.labels ?? [])].sort((a,b) => Number(Boolean(a.primary)) - Number(Boolean(b.primary)));
       for (const label of labels) {
         let [x, y] = project(label.at);
         const font = clamp(width * (label.small ? .024 : .03), label.small ? 8 : 10, label.small ? 12 : 15);
-        const hue = colors[label.color] ?? colors.text;
+        const hue = hueFor(label.color ?? "text");
         ctx.font = (label.primary ? "700 " : "600 ") + font + "px system-ui, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -164,6 +172,16 @@ const StudySpatial = (() => {
     </section>`;
   }
 
+  function index(scenes, href, query = "") {
+    const words = query.normalize("NFKC").toLowerCase().trim().split(/\s+/);
+    const matches = scenes.filter(scene => words.every(word =>
+      (`3d p.${scene.page} ${scene.title} ${scene.label} ${scene.teaser}`).normalize("NFKC").toLowerCase().includes(word)));
+    if (!matches.length) return "";
+    return `<details class="spatial-index"${query.trim() ? " open" : ""}><summary>3D 互動實驗 <span>${matches.length} 個</span></summary>
+      <div class="spatial-index-links">${matches.map(scene => `<a href="${href(scene)}">
+        <span>p.${scene.page} · ${esc(scene.label)}</span><strong>${esc(scene.title)}</strong></a>`).join("")}</div></details>`;
+  }
+
   function configMarkup(fields) {
     return fields.map(field => {
       const control = field.options
@@ -180,7 +198,7 @@ const StudySpatial = (() => {
   function open(scene, opener, helpers) {
     close();
     const modal = document.createElement("dialog");
-    modal.className = "spatial-dialog";
+    modal.className = "spatial-dialog" + (scene.task ? " has-spatial-task" : "");
     modal.setAttribute("aria-labelledby", "spatial-title");
     modal.innerHTML = `<div class="spatial-shell">
       <header class="spatial-header"><div><p>3D 互動實驗 · p.${scene.page}</p><h2 id="spatial-title">${esc(scene.title)}</h2></div>
@@ -195,7 +213,7 @@ const StudySpatial = (() => {
             <button type="button" class="utility" data-spatial-action="zoom-in" aria-label="放大">＋</button>
             <span>拖曳可旋轉</span>
           </div>
-          <p class="spatial-mobile-tip">用下方的上一步、下一步切換場景</p>
+          <p class="spatial-mobile-tip">${scene.task ? "用操作區的按鈕推進實驗" : "用下方的上一步、下一步切換場景"}</p>
         </section>
         <section class="spatial-info" aria-label="實驗步驟與資料">
           ${scene.fields?.length ? `<form class="spatial-options">${configMarkup(scene.fields)}
@@ -204,6 +222,8 @@ const StudySpatial = (() => {
             ${scene.fields.some(field => field.type === "text") ? '<button class="utility" type="submit">套用輸入</button>' : ""}</form>` : ""}
           <p class="spatial-objective">${esc(scene.teaser)}</p>
           <div class="spatial-step" aria-live="polite" aria-atomic="true"><p class="spatial-kicker"></p><h3></h3><p data-spatial-note></p></div>
+          <div class="spatial-task" hidden><p class="spatial-task-title"></p><div class="spatial-task-actions"></div>
+            <p data-task-feedback role="status"></p></div>
           <dl class="spatial-facts"></dl><div class="spatial-inspector" hidden><p class="spatial-inspector-title"></p>
             <div class="spatial-inspector-choices"></div><dl class="spatial-inspector-facts" aria-live="polite"></dl></div>
         </section>
@@ -227,7 +247,10 @@ const StudySpatial = (() => {
     const inspector = modal.querySelector(".spatial-inspector");
     const list = modal.querySelector(".spatial-inspector-choices");
     const state = { view: viewFor(scene), top: false, steps: [], index: 0, selected: null };
-    let timer, frame, progress = 1, drag;
+    let timer, frame, progress = 1, drag, task;
+    const taskPanel = modal.querySelector(".spatial-task");
+    const taskActions = taskPanel.querySelector(".spatial-task-actions");
+    const taskFeedback = taskPanel.querySelector("[data-task-feedback]");
     const stage = () => state.steps[state.index];
     const facts = data => (data ?? []).map(([name, value]) => `<div><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`).join("");
     const draw = () => { if (modal.open && stage()) board.draw(stage().scene(progress, state.selected), state.view, state.selected); };
@@ -245,12 +268,16 @@ const StudySpatial = (() => {
     function describe() {
       const step = stage();
       modal.querySelector("[data-spatial-stage-label]").textContent = scene.label + " · " + step.phase;
-      modal.querySelector(".spatial-kicker").textContent = step.phase + " · " + (state.index + 1) + "／" + state.steps.length;
+      modal.querySelector(".spatial-kicker").textContent = step.phase + " · " + (task ? "第 "+(state.index+1)+" 步" : (state.index+1)+"／"+state.steps.length);
       modal.querySelector(".spatial-step h3").textContent = step.title;
       modal.querySelector("[data-spatial-note]").textContent = step.note;
       modal.querySelector(".spatial-facts").innerHTML = facts(step.facts);
       action("prev").disabled = state.index === 0;
-      action("next").disabled = state.index === state.steps.length - 1;
+      const latest = state.index === state.steps.length - 1;
+      const readyForAction = task && step.actions?.some(item => !item.disabled);
+      action("next").disabled = latest && !readyForAction;
+      action("next").textContent = task ? latest ? readyForAction ? "操作區 ↓" : "操作完成" : "重做一步 →" : "下一步 →";
+      describeTask(step);
       action("play").disabled = state.steps.length < 2 || reduced();
       jump.value = state.index;
       inspector.hidden = !step.inspect?.length;
@@ -262,6 +289,42 @@ const StudySpatial = (() => {
       if (selected) inspect(selected.id);
       else inspector.querySelector(".spatial-inspector-facts").replaceChildren();
     }
+    function describeTask(step) {
+      taskPanel.hidden = !task;
+      if (!task) return;
+      taskPanel.querySelector(".spatial-task-title").textContent = step.actionTitle ?? "你的操作";
+      taskActions.innerHTML = (step.actions ?? []).map(({id,label,selected,disabled}) =>
+        `<button type="button" class="utility" data-task-action="${esc(id)}"
+          ${disabled ? " disabled" : ""}${selected === undefined ? "" : ` aria-pressed="${Boolean(selected)}"`}>${esc(label)}</button>`).join("");
+      setFeedback(step.feedback);
+    }
+
+    function setFeedback(feedback) {
+      const [tone,message] = feedback ?? [];
+      taskFeedback.textContent = message ?? "";
+      taskFeedback.dataset.tone = tone ?? "";
+    }
+
+    function useTask(id) {
+      const before = stage();
+      if (!before.actions?.some(item => item.id === id && !item.disabled)) return;
+      const result = task.apply(before.snapshot,id);
+      if (!result.state) { setFeedback(result.feedback); return; }
+      const nextStep = task.paint(result.state);
+      nextStep.snapshot = result.state;
+      nextStep.feedback = result.feedback;
+      state.steps = [...state.steps.slice(0,state.index+1),nextStep];
+      syncJump();
+      go(state.index+1);
+      const target = [...taskActions.querySelectorAll("button:not(:disabled)")].find(button => button.dataset.taskAction === id) ??
+        taskActions.querySelector("button:not(:disabled)") ?? action("reset");
+      target.focus({ preventScroll:true });
+    }
+
+    function syncJump() {
+      jump.innerHTML = state.steps.map((step,index) => `<option value="${index}">${index+1}／${state.steps.length} · ${esc(step.phase)}</option>`).join("");
+    }
+
     function animate() {
       cancelAnimationFrame(frame);
       progress = 0;
@@ -286,14 +349,21 @@ const StudySpatial = (() => {
     function rebuild(keepStep = false) {
       const options = Object.fromEntries([...(form?.querySelectorAll("[data-spatial-field]") ?? [])].map(field => [field.dataset.spatialField, field.value]));
       for (const field of form?.querySelectorAll('input[type="range"]') ?? []) {
-        field.closest("label").querySelector("output").textContent = "/" + field.value;
+        const def = scene.fields.find(item => item.id === field.dataset.spatialField);
+        field.closest("label").querySelector("output").textContent = (def.prefix ?? "/") + field.value + (def.suffix ?? "");
       }
       stop();
-      state.steps = scene.build({ ...options, helpers });
+      task = scene.task?.({ ...options, helpers });
+      if (task) {
+        const first = task.paint(task.initial);
+        first.snapshot = task.initial;
+        state.steps = [first];
+      } else state.steps = scene.build({ ...options, helpers });
+      action("play").hidden = Boolean(task);
       const shortcut = state.steps.shortcut;
       action("shortcut").hidden = !shortcut;
       action("shortcut").textContent = shortcut?.label ?? "";
-      jump.innerHTML = state.steps.map((step, index) => `<option value="${index}">${index + 1}／${state.steps.length} · ${esc(step.phase)}</option>`).join("");
+      syncJump();
       state.selected = null;
       go(keepStep ? state.index : 0, false);
     }
@@ -331,14 +401,20 @@ const StudySpatial = (() => {
       const key = event.target.closest("[data-spatial-action]")?.dataset.spatialAction;
       const id = event.target.closest("[data-inspect]")?.dataset.inspect;
       if (id) inspect(id);
+      const taskAction = event.target.closest("[data-task-action]");
+      if (taskAction) useTask(taskAction.dataset.taskAction);
       if (key === "close") finish();
-      if (key === "prev" || key === "next") { stop(); go(state.index + (key === "next" ? 1 : -1)); }
+      if (key === "next" && task && state.index === state.steps.length - 1) {
+        const first = taskActions.querySelector("button:not(:disabled)");
+        taskPanel.scrollIntoView({ block: "nearest", behavior: "instant" });
+        first?.focus({ preventScroll:true });
+      } else if (key === "prev" || key === "next") { stop(); go(state.index + (key === "next" ? 1 : -1)); }
       const preset = event.target.closest("[data-spatial-preset]");
       if (preset) {
         form.querySelector('[data-spatial-field="expression"]').value = scene.presets[Number(preset.dataset.spatialPreset)][1];
         rebuild();
       }
-      if (key === "reset") { stop(); go(0, false); }
+      if (key === "reset") { if (task) rebuild(); else { stop(); go(0, false); } }
       if (key === "shortcut") { stop(); go(state.steps.shortcut.index); }
       if (key === "orbit" || key === "top") setView(key === "top");
       if (key?.startsWith("zoom")) {
@@ -396,5 +472,5 @@ const StudySpatial = (() => {
     modal.showModal();
     rebuild();
   }
-  return { entry, open, close, mix };
+  return { entry, index, open, close, mix };
 })();

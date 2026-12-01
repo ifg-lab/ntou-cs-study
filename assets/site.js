@@ -592,15 +592,18 @@ const StudySite = (() => {
   const courseDataVersions = { "lecture-02": "answer-conditions", "lecture-05": "packet-lab", "lecture-06": "path-and-loop", "lecture-07": "path-and-loop" };
   const loadCourseData = entry => loadResource(`assets/${entry.id}/data.js?v=${courseDataVersions[entry.id] ?? "chapters"}`);
 
-  async function loadActivities(entry) {
-    const version = entry.id === "lecture-06" ? "spatial-labs" : entry.id === "lecture-07" ? "study-workspace" : entry.id === "lecture-05" ? "chapters" : "study-edition";
-    const spatial = ["lecture-03", "lecture-05", "lecture-06", "lecture-07"].includes(entry.id);
+  async function loadActivities(entry, withSpatial) {
+    const version = entry.id === "lecture-06" ? "spatial-expansion" : entry.id === "lecture-07" ? "study-workspace" : entry.id === "lecture-05" ? "chapters" : "study-edition";
+    const hasFirstSpatialRelease = ["lecture-03", "lecture-05", "lecture-06", "lecture-07"].includes(entry.id);
     await Promise.all([
       loadResource("assets/activity-guides.js?v=1"),
-      loadResource("assets/activities.js?v=spatial-labs"),
-      spatial && loadResource("assets/spatial-labs.css?v=1", true),
-      spatial && loadResource("assets/spatial-labs.js?v=1"),
-      spatial && loadResource("assets/spatial-scenes.js?v=1").then(() => loadResource(`assets/${entry.id}/spatial.js?v=1`)),
+      loadResource("assets/activities.js?v=spatial-expansion"),
+      withSpatial && loadResource("assets/spatial-labs.css?v=2", true),
+      withSpatial && loadResource("assets/spatial-labs.js?v=2"),
+      withSpatial && loadResource("assets/spatial-scenes.js?v=2").then(() => Promise.all([
+        hasFirstSpatialRelease && loadResource(`assets/${entry.id}/spatial.js?v=1`),
+        loadResource(`assets/${entry.id}/spatial-expansion.js?v=1`)
+      ])),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/compiler.js?v=programming-challenges"),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/challenges.js?v=3")
         .then(() => loadResource("assets/lecture-07/tree-exam.js?v=1")),
@@ -631,7 +634,7 @@ const StudySite = (() => {
       examPractice && loadResource("assets/lecture-07/review.js?v=2"),
       !indexOnly && entry.id === "lecture-06" && loadResource("assets/lecture-06/labs.css?v=study-motion", true),
       !indexOnly && entry.id === "lecture-06" && loadResource("assets/exam-figures.js?v=quiz3-2026"),
-      entry.activities && loadActivities(entry)
+      entry.activities && loadActivities(entry, !indexOnly)
     ]);
     const course = dataset.get(entry.id);
     const study = courseStudies.get(entry.id);
@@ -832,7 +835,7 @@ const StudySite = (() => {
           loadResource("assets/slide-text.js?v=source-tables"), loadResource("assets/concept-checks.js?v=1"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=programming-languages"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=spatial-labs")),
+        ]).then(() => loadResource("assets/lecture.js?v=spatial-expansion")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;

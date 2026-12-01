@@ -721,7 +721,7 @@ const insertion = {
       add("插入 "+values[key],"放入索引 "+j+"。前 "+(i+1)+" 項現在已排好。",4,i+1);
     }
     add("排序完成",order.map(index=>values[index]).join(" → ")+(firstTieShift?"。第 "+firstTieShift+" 步第一次移動相等的值。":""),5,order.length);
-    return {steps,pseudo,mount:insertionBoard(values)};
+    return {steps,pseudo,values,mount:insertionBoard(values)};
   }
 };
 
@@ -834,7 +834,7 @@ const mst = {
       add("選入 "+a+"–"+b,prim?"頂點 "+newPoint+" 加入樹，跨界候選將重新計算。":"合併原先分開的兩個成分。",3);
     }
     add("最小生成樹完成",chosen.map(i=>edgeName(graph[i])).join("、")+"，總權重 "+cost+"。",4);
-    return {steps,pseudo,mount:graphBoard(points,graph)};
+    return {steps,pseudo,points,graph,mount:graphBoard(points,graph)};
   }
 };
 
@@ -915,7 +915,7 @@ const fibonacci={
       return result;
     }
     fib(Number(n),null);
-    return {steps,pseudo,mount:treeBoard(nodes)};
+    return {steps,pseudo,nodes,mount:treeBoard(nodes)};
   }
 };
 
@@ -2206,5 +2206,5 @@ function bindTemplates(main) {
   }
 }
 
-return {render:templateMarkup,bind:bindTemplates,defaultMap,gridWalk};
+return {render:templateMarkup,bind:bindTemplates,defaultMap,gridWalk,sortTrace:insertion.trace,mstTrace:mst.trace,fibTrace:fibonacci.trace};
 })();
