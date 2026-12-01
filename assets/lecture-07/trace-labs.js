@@ -461,5 +461,5 @@ const Chapter6TraceLabs = (() => {
     };
     return {callStack,compare,handOutput};
   }
-  return {create};
+  return {create,traceCalls};
 })();

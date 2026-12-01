@@ -19,20 +19,24 @@ const StudyActivities = (() => {
     return { ...guide, task, observation, check };
   }
 
+  const spatialFor = (courseId, activity) => typeof StudySpatialScenes === "undefined" ? null : StudySpatialScenes.forActivity(courseId, activity.concept);
+  const pageBadge = (courseId, activity) => `<span class="activity-page">p.${activity.page}${spatialFor(courseId, activity) ? ' <span class="spatial-index-tag">· 3D</span>' : ""}</span>`;
+
   function indexCards(activities, course, linkFor, query = "") {
     const normalize = text => text.normalize("NFKC").toLowerCase();
     const words = normalize(query).trim().replace(/\bp\s*\.?\s*(?=\d)/g, "p.").split(/\s+/);
     return course.units.map(unit => {
       const matching = activities.filter(activity => {
         if (activity.page < unit.start || activity.page > unit.end) return false;
-        const description = normalize(`${activity.title} ${activityGuide(activity)?.task ?? activity.intro} ${activity.packetLab ?? ""} ${course.concepts[activity.concept] ?? ""} ${unit.title} p.${activity.page}`);
+        const spatial = spatialFor(course.id, activity);
+        const description = normalize(`${spatial ? "3D " + spatial.title : ""} ${activity.title} ${activityGuide(activity)?.task ?? activity.intro} ${activity.packetLab ?? ""} ${course.concepts[activity.concept] ?? ""} ${unit.title} p.${activity.page}`);
         return words.every(word => description.includes(word));
       }).sort((first, second) => first.page - second.page);
       if (!matching.length) return "";
       return `<section class="activity-unit">
         <h2>${esc(unit.title)}</h2>
         <div class="activity-grid">${matching.map(activity => `<a class="activity-link" href="${linkFor(activity)}">
-          <span class="activity-page">p.${activity.page}</span>
+          ${pageBadge(course.id, activity)}
           <strong>${esc(activity.title)}</strong><span class="activity-link-arrow" aria-hidden="true">→</span>
           ${activityGuide(activity) ? `<span class="activity-link-task">${esc(activityGuide(activity).task)}</span>` : ""}
         </a>`).join("")}</div>
@@ -40,13 +44,13 @@ const StudyActivities = (() => {
     }).join("") || '<p class="empty">找不到符合的活動。試試觀念名稱或頁碼。</p>';
   }
 
-  function starterLinks(activities, linkFor) {
+  function starterLinks(activities, linkFor, courseId) {
     const packetLabs = activities.filter(activity => activity.packetLab);
     if (packetLabs.length) {
       return `<section class="packet-collection" aria-labelledby="packet-collection-title">
         <h2 id="packet-collection-title">封包實驗室</h2>
         <div class="activity-starters">${packetLabs.map(activity => `<a class="activity-starter" href="${linkFor(activity)}">
-          <span class="activity-page">p.${activity.page}</span><strong>${esc(activity.title)}</strong>
+          ${pageBadge(courseId, activity)}<strong>${esc(activity.title)}</strong>
           <span class="activity-starter-detail">${esc(activity.packetLab)}</span><span class="activity-link-arrow" aria-hidden="true">→</span>
         </a>`).join("")}</div>
       </section>`;
@@ -63,7 +67,7 @@ const StudyActivities = (() => {
     const links = starters.filter(([concept]) => byConcept.has(concept)).map(([concept, name, detail]) => {
       const activity = byConcept.get(concept);
       return `<a class="activity-starter" href="${linkFor(activity)}">
-        <span class="activity-page">p.${activity.page}</span><strong>${name}</strong>
+        ${pageBadge(courseId, activity)}<strong>${name}</strong>
         <span class="activity-starter-detail">${detail}</span><span class="activity-link-arrow" aria-hidden="true">→</span></a>`;
     });
     return links.length ? `<section class="activity-start" aria-labelledby="activity-start-title">
@@ -228,7 +232,7 @@ const StudyActivities = (() => {
     return { clearMotion, setLinks, send };
   }
 
-  function card(activity) {
+  function card(activity, spatial) {
     const render = activity.scene?.render ?? (activity.steps ? sequenceMarkup : modelMarkup);
     const guide = activityGuide(activity);
     return `<details class="study-activity" id="activity-${activity.concept}" data-activity="${activity.concept}">
@@ -239,6 +243,7 @@ const StudyActivities = (() => {
           <p class="activity-guide-watch"><strong>注意看</strong><span>${esc(guide.observation)}</span></p>
           <details class="activity-guide-setup"><summary>情境與假設</summary><p>${esc(activity.intro)}</p></details>
         </div>` : `<p class="activity-intro">${esc(activity.intro)}</p>`}
+        ${spatial ? StudySpatial.entry(spatial, true) : ""}
         ${render(activity)}
         ${guide ? `<details class="activity-guide-check"><summary>核對觀察結果</summary><p>${esc(guide.check)}</p></details>` : ""}
       </div>

@@ -2206,5 +2206,5 @@ function bindTemplates(main) {
   }
 }
 
-return {render:templateMarkup,bind:bindTemplates};
+return {render:templateMarkup,bind:bindTemplates,defaultMap,gridWalk};
 })();

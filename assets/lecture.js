@@ -388,6 +388,7 @@ function slideCard(slide) {
   const answer = examWritingByCourse[course.id]?.[slide.page] ?? notes?.exam ?? slide.exam;
   const examCallout = examWritingCallout(answer, slide.page);
   const activities = courseActivities().filter(activity => activity.page === slide.page);
+  const spatial = typeof StudySpatialScenes === "undefined" ? null : StudySpatialScenes.forPage(course.id, slide.page);
   const story = hasBfsStory(slide.page);
   const cards = slide.terms.map(name => {
     const term = course.terms.get(name);
@@ -416,12 +417,13 @@ function slideCard(slide) {
     ${route[4] && !route[3] ? reviewReturn(questionFor(route[4])) : ""}
     ${comparisonCard(slide.page)}
     ${conceptCheck(slide.page)}
-    ${story || activities.length ? `<section class="lesson-practice" aria-labelledby="lesson-practice-title">
+    ${story || spatial || activities.length ? `<section class="lesson-practice" aria-labelledby="lesson-practice-title">
     <h2 id="lesson-practice-title">動手試</h2>
+    ${spatial ? StudySpatial.entry(spatial) : ""}
     ${story ? StudyBfsPractice.renderStory() : ""}
     ${activities.map(activity => {
       const returnQuestion = activity.concept === route[3] && route[4];
-      return `${StudyActivities.card(activity)}${returnQuestion ? reviewReturn(questionFor(returnQuestion)) : ""}`;
+      return `${StudyActivities.card(activity, spatial?.activity === activity.concept ? spatial : null)}${returnQuestion ? reviewReturn(questionFor(returnQuestion)) : ""}`;
     }).join("")}</section>` : ""}
     ${relatedActivities(slide.page)}
     ${course.widgets?.[slide.page] ?? ""}
@@ -886,7 +888,7 @@ function activityIndex() {
   return head("互動實驗", "跟著範例做一次，再換條件看看結果怎麼變。") +
     (study?.guide ? `<aside class="review-entry"><div><strong>${sectionNames.guide}</strong>
       <p>適合學完 DHCP、DNS 和 TCP 後複習，約 10 分鐘。</p></div>${link(href("guide"), "開始複習")}</aside>` : "") +
-    reviewSprintEntry() + StudyActivities.starterLinks(activities, activityHref) +
+    reviewSprintEntry() + StudyActivities.starterLinks(activities, activityHref, course.id) +
     (hasTemplates() ? `<aside class="review-entry"><div><strong>C++ 競程模板</strong><p>沿著互動實驗讀虛擬碼，再下載可以直接編譯的範例。</p></div>${link(href("templates"), "開啟模板")}</aside>` : "") +
     `<div class="toolbar"><label for="activity-search">找活動</label>
     <input class="field search" id="activity-search" type="search" placeholder="觀念名稱或頁碼"></div>
@@ -2104,6 +2106,7 @@ function render(move = true, previousPage, examReturn) {
   stopReadingStory=undefined;
   StudySlideViewer.close();
   StudyPageTools.close();
+  if (typeof StudySpatial !== "undefined") StudySpatial.close();
   paintNavigation();
   const [section, , pageText, activityKey] = route;
   const views = { overview, learn, activities: activityIndex, templates, terms: glossary, practice, exam: examView, "review-sprint": () => StudyQuickReview.render(course), guide, forwarding };
@@ -2281,11 +2284,26 @@ function show(nextCourse, segments, move, nextStudy, trackReading = true, examRe
   examPage = 1;
   document.title = `${course.label} · ${sectionNames[route[0]]}｜海洋大學計算機概論`;
   render(move, previousPage, examReturn);
+  if (route[0] === "learn" && returnQuestion === "3d" && typeof StudySpatialScenes !== "undefined") {
+    const scene = StudySpatialScenes.forPage(course.id, route[2]);
+    if (scene?.activity === route[3]) {
+      const opener = main.querySelector(`[data-spatial-open="${scene.id}"]`);
+      if (opener) {
+        opener.scrollIntoView({ block: "center", behavior: "instant" });
+        opener.click();
+      }
+    }
+  }
 }
 
 main.addEventListener("click", event => {
   const control = event.target.closest("button, a");
   if (!control) return;
+  if (control.dataset.spatialOpen && typeof StudySpatialScenes !== "undefined") {
+    const scene = StudySpatialScenes.get(control.dataset.spatialOpen);
+    if (scene) StudySpatial.open(scene, control, { ipv4Number, ipv4String, subnetResult });
+    return;
+  }
   if (control.dataset.lessonPane) {
     changeLessonPane(control);
     return;
@@ -2476,6 +2494,7 @@ StudySite.registerLectureView({
     clearInterval(examClock);
     StudySlideViewer.close();
     StudyPageTools.close();
+    if (typeof StudySpatial !== "undefined") StudySpatial.close();
     main.querySelector("#page-note")?.close();
   },
   refreshNote(courseId, page) {
