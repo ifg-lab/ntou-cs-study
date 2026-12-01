@@ -603,11 +603,11 @@ textarea { width:100%; resize:vertical; min-height:100px; }
 }
 .lesson-reading img { width: 100%; }
 .lesson .study-activity { scroll-margin-top: 82px; }
-@container (min-width: 690px) {
+@container (min-width: 1000px) {
   :root:not([data-layout="stacked"]) .lesson-reading:has(> .original-figure[open], > .original-slide-region > .original-figure[open]) { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:clamp(18px, 2.5cqi, 30px); }
   :root:not([data-layout="stacked"]) .lesson-reading--detailed:has(.original-figure[open]) { grid-template-columns:minmax(0,1fr); }
 }
-@container (min-width: 810px) {
+@container (min-width: 1000px) {
   :root:not([data-layout="stacked"]) .lesson-reading--detailed:has(.original-figure[open]) {
     grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);
   }
