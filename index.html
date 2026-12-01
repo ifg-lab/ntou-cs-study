@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="assets/search.css?v=1">
   <link rel="stylesheet" href="assets/ui-motion.css?v=1">
   <link rel="stylesheet" href="assets/study-workspace.css?v=1">
+  <link rel="stylesheet" href="assets/studio.css?v=1">
   <script defer src="assets/catalog.js?v=path-and-loop"></script>
   <script defer src="assets/preferences.js?v=exam-recall"></script>
   <script defer src="assets/community-config.js?v=republish"></script>
@@ -32,13 +33,15 @@
   <script defer src="assets/notifications.js?v=1"></script>
   <script defer src="assets/community.js?v=otp-six"></script>
   <script defer src="assets/exam-coverage.js?v=programming-languages"></script>
-  <script defer src="assets/exam-drafts.js?v=study-workspace"></script>
+  <script defer src="assets/exam-drafts.js?v=studio"></script>
   <script defer src="assets/motion.js?v=1"></script>
   <script defer src="assets/ui-motion.js?v=1"></script>
   <script defer src="assets/site-art.js?v=2"></script>
-  <script defer src="assets/study-workspace.js?v=1"></script>
-  <script defer src="assets/study-reading.js?v=1"></script>
-  <script defer src="assets/site.js?v=spatial-expansion"></script>
+  <script defer src="assets/study-workspace.js?v=studio"></script>
+  <script defer src="assets/studio-notes.js?v=1"></script>
+  <script defer src="assets/study-reading.js?v=studio"></script>
+  <script defer src="assets/studio.js?v=1"></script>
+  <script defer src="assets/site.js?v=study-studio"></script>
   <script defer src="assets/search.js?v=exam-results"></script>
   <script defer src="assets/traffic.js?v=3"></script>
   <script defer src="assets/announcements.js?v=5"></script>
@@ -190,6 +193,7 @@
         <noscript><p class="site-message">請啟用 JavaScript 以開啟講義與練習。</p></noscript>
       </div>
     </div>
+    <section class="studio-shell" id="study-studio" aria-label="學習工作台" hidden></section>
     <section class="home-shell past-exams-shell" id="past-exams" aria-labelledby="past-exams-title" hidden>
       <header class="past-exams-heading">
         <h1 id="past-exams-title" tabindex="-1">歷年考古題</h1>
@@ -222,6 +226,7 @@
       </div>
       <p class="review-count" id="review-count" role="status"></p>
       <div class="review-empty" id="review-empty" hidden></div>
+      <div class="studio-choices"><a class="utility" href="#studio/diagnosis">考前診斷</a><a class="utility" href="#studio/notes">我的筆記</a></div>
       <div id="review-workspace"></div>
       <ul class="review-items" id="review-items"></ul>
     </section>

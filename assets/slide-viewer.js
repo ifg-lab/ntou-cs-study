@@ -360,7 +360,7 @@ const StudySlideViewer = (() => {
 
   return {
     translationMarkup,
-    open(deck, page, control, { compare = false, writing = false, chapter = "" } = {}) {
+    open(deck, page, control, { compare = false, writing = false, surface = "slide", chapter = "" } = {}) {
       if (dialog.open) return;
       const start = deck.findIndex(entry => entry.page === page);
       if (start === -1) return;
@@ -372,7 +372,7 @@ const StudySlideViewer = (() => {
       pageField.max = String(pages.at(-1).page);
       dialog.showModal();
       showPage(start);
-      if (writing) setWriting(true, "slide");
+      if (writing) setWriting(true, surface);
     },
     close() { if (dialog.open) dialog.close(); }
   };

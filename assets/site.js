@@ -10,6 +10,7 @@ const StudySite = (() => {
   const homeMistakesLink = document.querySelector("#home-mistakes-link");
   const lecture = document.querySelector("#lecture");
   const loading = document.querySelector("#lecture-loading");
+  const studio = document.querySelector("#study-studio");
   const review = document.querySelector("#review");
   const pastExams = document.querySelector("#past-exams");
   const community = document.querySelector("#community");
@@ -232,6 +233,7 @@ const StudySite = (() => {
   const catalogNavigation = (current, section) => `<a href="#courses"${section === "courses" ? ' aria-current="location"' : ""}>課程目錄</a>
     <a href="#past-exams"${current === "past-exams" ? ' aria-current="page"' : ""}>考古題</a>
     <a href="#past-exams/mock"${current === "mock" ? ' aria-current="page"' : ""}>模擬小考</a>
+    <a href="#studio"${current === "studio" ? ' aria-current="page"' : ""}>學習工作台</a>
     ${current === "home" ? `<a href="#updates"${section === "updates" ? ' aria-current="location"' : ""}>更新日誌</a>` : ""}`;
 
   function findReview(courseId, type, id) {
@@ -584,8 +586,19 @@ const StudySite = (() => {
     return [studyMidterm2026, ...studyPastExams];
   }
 
+  async function loadPastExams() {
+    if (typeof StudyPastExams !== "undefined") return;
+    await Promise.all([
+      loadExamSources().then(() => loadResource("assets/exam-solutions.js?v=studio")),
+      loadResource("assets/exam-figures.js?v=quiz3-2026"), loadResource("assets/exam-interactions.js?v=worked"),
+      loadResource("assets/midterm-tools.js?v=studio"), loadResource("assets/exam-topics.js?v=quiz3-2026"),
+      loadResource("assets/studio-exam.js?v=1"), loadResource("assets/studio-bilingual.js?v=1")
+    ]);
+    await loadResource("assets/past-exams.js?v=studio");
+  }
+
   async function loadSlideInk() {
-    await loadResource("assets/slide-ink.js?v=inline-preview");
+    await loadResource("assets/slide-ink.js?v=notebook");
     return StudySlideInk;
   }
 
@@ -693,6 +706,9 @@ const StudySite = (() => {
     account.hidden = id !== "account" || !StudyCommunity.enabled;
     review.hidden = id !== "review";
     pastExams.hidden = id !== "past-exams" && !examLecture;
+    StudyStudio.leave();
+    studio.hidden = id !== "studio";
+    if (studio.hidden) studio.replaceChildren();
     if (review.hidden) reviewLink.removeAttribute("aria-current");
     document.querySelector("#discussion-link").removeAttribute("aria-current");
     document.querySelector("#account-button").removeAttribute("aria-current");
@@ -716,6 +732,33 @@ const StudySite = (() => {
       topNav.innerHTML = catalogNavigation();
       document.querySelector("#discussion-link").setAttribute("aria-current", "page");
       StudyCommunity.showDiscussion(segments, move);
+      return;
+    }
+    if (!studio.hidden) {
+      lectureView?.leave();
+      currentCourse = undefined;
+      lecture.hidden = loading.hidden = home.hidden = true;
+      document.documentElement.dataset.view = "home";
+      topNav.innerHTML = catalogNavigation("studio");
+      const [area, mode] = segments;
+      const module = Object.hasOwn(StudyStudio.modules, area) ? StudyStudio.modules[area] : undefined;
+      studio.innerHTML = '<p class="site-message" role="status">正在載入學習工作台…</p>';
+      try {
+        if (module) await loadResource("assets/" + module + ".js?v=1");
+        if (area === "exam") await loadPastExams();
+        if (area === "notes") await loadSlideInk();
+        if (revision !== routing) return;
+        const heading = StudyStudio.render(studio, area, mode, escape);
+        if (move) {
+          heading.focus({ preventScroll: true });
+          window.scrollTo(0, 0);
+        }
+      } catch (error) {
+        if (revision !== routing) return;
+        studio.innerHTML = '<div class="site-message"><p role="status">工作台載入失敗。</p><button class="utility" type="button">重試</button></div>';
+        studio.querySelector("button").onclick = () => navigate(false);
+        console.error(error);
+      }
       return;
     }
     if (!pastExams.hidden) {
@@ -751,12 +794,7 @@ const StudySite = (() => {
       try {
         if (typeof StudyPastExams === "undefined") {
           content.innerHTML = '<p class="site-message" role="status">正在載入考古題…</p>';
-          await Promise.all([
-            loadExamSources().then(() => loadResource("assets/exam-solutions.js?v=source-audit")),
-            loadResource("assets/exam-figures.js?v=quiz3-2026"), loadResource("assets/exam-interactions.js?v=worked"),
-            loadResource("assets/midterm-tools.js?v=study-workspace"), loadResource("assets/exam-topics.js?v=quiz3-2026")
-          ]);
-          await loadResource("assets/past-exams.js?v=study-workspace");
+          await loadPastExams();
         }
         const origin = history.state?.examFromLesson;
         if (revision === routing) {
@@ -831,11 +869,11 @@ const StudySite = (() => {
       await Promise.all([
         loadResource("assets/lecture.css?v=reader-width", true),
         Promise.all([
-          loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=reading-layout")),
+          loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=notebook")),
           loadResource("assets/slide-text.js?v=source-tables"), loadResource("assets/concept-checks.js?v=1"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=programming-languages"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=spatial-expansion")),
+        ]).then(() => loadResource("assets/lecture.js?v=study-studio")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;
@@ -967,7 +1005,8 @@ const StudySite = (() => {
       }
       const importedDrafts = merge ? Object.fromEntries(Object.entries(next.examDrafts).filter(([id]) => {
         const current = StudyExamDrafts.load(id);
-        return !current?.submitted && !Object.keys(current?.answers ?? {}).length && !Object.keys(current?.scores ?? {}).length;
+        return !current?.submitted && !Object.keys(current?.answers ?? {}).length && !Object.keys(current?.scores ?? {}).length &&
+          !Object.values(current?.sketches ?? {}).some(strokes => strokes.length);
       })) : next.examDrafts;
       const rollbackDrafts = StudyExamDrafts.restore(importedDrafts);
       if (!rollbackDrafts) {
@@ -1166,6 +1205,10 @@ const StudySite = (() => {
 
   return {
     start, escape, formatTechnical, courseLink, loadCourseContent, loadExamSources, getProgress, persist, soundEnabled, setSound, findReview, updateReview, saveNote,
+    async loadCourseQuestions(entry) {
+      if (!dataset.has(entry.id)) await loadCourseData(entry);
+      return dataset.get(entry.id)?.practice ?? [];
+    },
     writingRatings: Object.freeze(writingRatings), rememberLessonExam,
     registerCourse: data => dataset.set(data.id, data),
     registerCourseStudy: (id, data) => courseStudies.set(id, data),

@@ -12,9 +12,18 @@ const StudyExamDrafts = (() => {
   const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
   const keyFor = id => id === midtermId ? midtermKey : prefix + id;
 
+  function cleanSketches(value) {
+    const validPoint = point => Array.isArray(point) && point.length === 2 &&
+      point.every(n => Number.isInteger(n) && n >= 0 && n <= 1000);
+    return Object.fromEntries(Object.entries(record(value) ? value : {}).filter(([key, strokes]) =>
+      answerKey.test(key) && Array.isArray(strokes)).slice(0, 24).map(([key, strokes]) =>
+      [key, strokes.slice(0, 60).filter(Array.isArray).map(stroke => stroke.slice(0, 240).filter(validPoint)).filter(stroke => stroke.length)]));
+  }
+
   function cleanDraft(value) {
     if (!record(value) || !record(value.answers)) return undefined;
     return {
+      sketches: cleanSketches(value.sketches),
       answers: Object.fromEntries(Object.entries(value.answers)
         .filter(([key, answer]) => answerKey.test(key) && typeof answer === "string")
         .map(([key, answer]) => [key, answer.slice(0, 3000)])),
@@ -47,7 +56,7 @@ const StudyExamDrafts = (() => {
         if (key !== midtermKey && !key?.startsWith(prefix)) continue;
         const id = key === midtermKey ? midtermId : key.slice(prefix.length);
         const draft = load(id);
-        if (draft && (draft.submitted || Object.keys(draft.answers).length || Object.keys(draft.scores).length)) drafts[id] = draft;
+        if (draft && (draft.submitted || Object.keys(draft.answers).length || Object.values(draft.sketches).some(strokes => strokes.length) || Object.keys(draft.scores).length)) drafts[id] = draft;
       }
     } catch {}
     return drafts;

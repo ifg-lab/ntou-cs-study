@@ -150,6 +150,7 @@ const StudyReading = (() => {
         back.hidden = true;
       });
     }
+    StudyNotebook.bind(lesson, course, slide, lessonHref);
     linkTerms(notes, slide.terms.map(key => [key, course.terms.get(key)]).filter(([, entry]) => entry), termHref, study?.terms);
     const button = nav.querySelector("[data-work-clip]");
     const floating = element("button", "btn workspace-floating-clip");
@@ -169,7 +170,8 @@ const StudyReading = (() => {
       if (surface && surface === parent(range.focusNode) && lesson.contains(surface)) {
         const quote = range.toString().trim().slice(0, 1600);
         if (quote) {
-          selected = { quote, source: `${course.label} · p.${slide.page} · ${surface === notes ? "逐頁詳解" : "原投影片"}`, href: lessonHref(slide.page) };
+          selected = { quote, source: `${course.label} · p.${slide.page} · ${surface === notes ? "逐頁詳解" : "原投影片"}`, href: lessonHref(slide.page),
+            ...(surface === notes ? {} : StudyNotebook.captureRange(range, surface, course.id + "/" + slide.page)) };
           button.disabled = false;
           floating.hidden = false;
           clearTimeout(staleSelection);
@@ -189,7 +191,7 @@ const StudyReading = (() => {
       const modal = dialog("儲存小便條", `<p class="workspace-kicker">${esc(draft.source)}</p>
         <blockquote class="workspace-inset">${esc(draft.quote)}</blockquote>
         <form data-work-clip-form><label>我的想法（選填）<textarea class="field" maxlength="800" rows="4"></textarea></label>
-        <div class="actions"><button class="btn" type="submit">儲存便條</button><a href="#review">查看複習清單</a></div>
+        <div class="actions"><button class="btn" type="submit">儲存便條</button><a href="#studio/notes">查看我的筆記</a></div>
         <p role="status"></p></form>`);
       modal.addEventListener("click", event => { if (event.target.closest("a")) modal.close(); });
       modal.querySelector("[data-work-clip-form]").addEventListener("submit", event => {
@@ -200,7 +202,7 @@ const StudyReading = (() => {
         floating.hidden = true;
         window.getSelection()?.removeAllRanges();
         button.disabled = true;
-        nav.querySelector("[role=status]").textContent = "已存到複習清單。";
+        nav.querySelector("[role=status]").textContent = "已存到我的筆記和複習清單。";
         modal.close();
       });
     });

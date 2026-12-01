@@ -202,6 +202,7 @@ function overview() {
       <div class="hero-actions">${link(lessonHref(last?.page ?? 1), resume, "light")}${link(href("practice"), "開始練習", "ghost")}
       ${courseActivities().length ? link(href("activities"), "互動實驗", "ghost") : ""}
       ${hasTemplates() ? link(href("templates"), "C++ 競程模板", "ghost") : ""}
+      ${link("#studio/offline/" + course.id, "下載離線章節", "ghost")}
       ${course.originalPdf ? `<a class="btn ghost" href="${originalPdfPath()}" target="_blank" rel="noopener">原投影片 PDF <span aria-hidden="true">↗</span></a>` : ""}</div>
     </div>${overviewDiagram()}</section>
     <div class="stats" aria-label="${esc(course.label)} 教材內容">
@@ -893,7 +894,8 @@ function activityIndex() {
     (study?.guide ? `<aside class="review-entry"><div><strong>${sectionNames.guide}</strong>
       <p>適合學完 DHCP、DNS 和 TCP 後複習，約 10 分鐘。</p></div>${link(href("guide"), "開始複習")}</aside>` : "") +
     reviewSprintEntry() + StudyActivities.starterLinks(activities, activityHref, course.id) +
-    (hasTemplates() ? `<aside class="review-entry"><div><strong>C++ 競程模板</strong><p>沿著互動實驗讀虛擬碼，再下載可以直接編譯的範例。</p></div>${link(href("templates"), "開啟模板")}</aside>` : "") +
+    (course.id === "lecture-05" ? `<aside class="review-entry"><div><strong>網路模擬工作台</strong><p>接線、設定 IP、排查連線故障，觀察整條封包路徑。</p></div>${link("#studio/network", "開啟工作台")}</aside>` : "") +
+    (hasTemplates() ? `<aside class="review-entry"><div><strong>C++ 競程模板</strong><p>沿著互動實驗讀虛擬碼，再下載可以直接編譯的範例。</p></div>${link(href("templates"), "開啟模板")} ${link("#studio/cpp/bfs", "同步除錯台")}</aside>` : "") +
     `<div class="toolbar"><label for="activity-search">找活動</label>
     <input class="field search" id="activity-search" type="search" placeholder="觀念名稱、3D 或頁碼"></div>
     <div id="spatial-activity-index">${StudySpatial.index(StudySpatialScenes.forCourse(course.id), spatialHref)}</div>
@@ -1466,7 +1468,7 @@ function practice() {
     return head(original ? "同觀念再練" : "單題練習", course.concepts[focusQuestion.concept]) +
       `<div class="study-breadcrumb practice-single-tools">
         ${original ? `<a href="${questionPath(original)}">← 回原題</a>` : `<a href="${href("practice", focusQuestion.unit)}">← 回這個單元的題庫</a>`}
-        <a href="${wrongQuestionsPath()}">本章錯題</a>${soundToggle()}</div>
+        <a href="${wrongQuestionsPath()}">本章錯題</a><a href="#studio/diagnosis/${href().slice(1)}">考前診斷</a>${soundToggle()}</div>
         <div id="quiz-list" class="quiz-list" tabindex="-1">${questionCard(focusQuestion)}</div>`;
   }
   const { from, to, readOnly, level, scope } = practiceFilter;
@@ -1474,7 +1476,8 @@ function practice() {
   const firstPage = course.slides[0].page;
   const lastPage = course.slides.at(-1).page;
   return `<header class="page-head"><p class="small-label">${esc(course.label)}</p>
-    <h1 id="practice-heading">選擇練習</h1><p id="practice-intro">${random ? "「只練未答對」會抽尚未作答和上次答錯的題目。" : ""}</p></header>` +
+    <h1 id="practice-heading">選擇練習</h1><p id="practice-intro">${random ? "「只練未答對」會抽尚未作答和上次答錯的題目。" : ""}</p>
+    <a class="utility" href="#studio/diagnosis/${href().slice(1)}">開啟本章考前診斷</a></header>` +
     (hasRandomPractice() ? practiceModeControl(random) : "") +
     `<details class="practice-refine" ${compactLayout.matches || random ? "" : "open"}><summary>出題範圍與設定<span id="practice-range-caption"></span></summary>
     <div class="practice-controls" aria-label="出題範圍">
@@ -2383,7 +2386,8 @@ main.addEventListener("click", event => {
     if (image) StudySlideViewer.open(deck, Number(image.dataset.slideText.split("/")[1]), control, {
       chapter: course.id,
       compare: control.hasAttribute("data-translate-slide"),
-      writing: control.hasAttribute("data-open-slide-ink")
+      writing: control.hasAttribute("data-open-slide-ink"),
+      surface: control.dataset.noteInkSurface === "paper" ? "paper" : "slide"
     });
     return;
   }

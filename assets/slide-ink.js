@@ -158,11 +158,20 @@ const StudySlideInk = (() => {
     context.restore();
   }
 
-  function drawSlidePreview(canvas, image, strokes) {
-    const width = Math.min(1800, image.naturalWidth);
+  function drawSlidePreview(canvas, image, strokes, { background = false, maxWidth = 1800 } = {}) {
+    const width = Math.min(maxWidth, image.naturalWidth);
     canvas.width = width;
     canvas.height = Math.round(width * image.naturalHeight / image.naturalWidth);
     const context = canvas.getContext("2d");
+    if (background) context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    for (const stroke of strokes) drawStroke(context, stroke);
+  }
+
+  function drawPaperPreview(canvas, strokes) {
+    canvas.height = Math.round(canvas.width * .75);
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#fffdf9";
+    context.fillRect(0, 0, canvas.width, canvas.height);
     for (const stroke of strokes) drawStroke(context, stroke);
   }
 
@@ -549,6 +558,6 @@ const StudySlideInk = (() => {
     };
   }
 
-  return { create, exportSheets, validateSheets, restoreSheets, drawSlidePreview,
+  return { create, exportSheets, validateSheets, restoreSheets, drawSlidePreview, drawPaperPreview,
     readSlide: pageKey => readStrokes(pageKey + "/slide") };
 })();

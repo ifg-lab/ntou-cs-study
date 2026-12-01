@@ -13,7 +13,7 @@ const StudyPastExams = (() => {
           if (!topics.some(([number]) => number === lecture)) topics.push([lecture]);
         }
       }
-      return { ...item, paper, topics, partScopes };
+      return { ...item, ...studyExamCompanion(paper.id, item.number, item), paper, topics, partScopes };
     });
   });
   const referenceFor = question => `${question.paper.id}/${question.number}`;
@@ -277,6 +277,7 @@ const StudyPastExams = (() => {
       ${scope?.pending ? "" : `<a class="btn secondary" href="${archivePath(scope, "plan")}">考前練習</a>`}
       ${scope?.pending ? "" : `<a class="btn secondary" href="${archivePath(scope, "range")}">依頁碼練原題</a>`}
       <a class="btn secondary" href="#review/exam">考古題重做清單</a>
+      <a class="btn secondary" href="#studio/exam">整卷作答工作台</a>
     </div><div class="exam-archive">
     <aside class="archive-index" aria-label="考古題篩選">
       <div class="archive-index-heading"><h2>選擇考卷</h2><button class="utility" type="button" data-clear-past>清除篩選</button></div>
@@ -657,5 +658,14 @@ const StudyPastExams = (() => {
       }).join("")}</ul>`;
   }
 
-  return { show, reviewButtons, bindReview };
+  function papersForPractice() {
+    return papers.map(paper => {
+      const items = mockQuestionsFor(paper);
+      const lectures = new Set(items.flatMap(item => item.topics.map(([number]) => number)));
+      return { id: paper.id, label: sourceLabel(paper), questions: items.length,
+        points: items.reduce((sum, item) => sum + item.points, 0),
+        chapterNames: studyCatalog.filter(entry => lectures.has(Number(entry.number))).map(entry => entry.label) };
+    }).filter(paper => paper.questions);
+  }
+  return { show, reviewButtons, bindReview, papersForPractice, originalSheetLinks };
 })();

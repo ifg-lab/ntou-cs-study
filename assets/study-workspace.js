@@ -16,7 +16,15 @@ const StudyWorkspace = (() => {
       if (!/^[a-f0-9-]{36}$/.test(id) || !object(entry) || !route(entry.href)) continue;
       const quote = label(entry.quote, 1600);
       const source = label(entry.source, 100);
-      if (quote && source) next.clips[id] = { quote, source, note: label(entry.note, 800), href: entry.href };
+      const region = Array.isArray(entry.region) && entry.region.length === 4 &&
+        entry.region.every(value => typeof value === "number" && value >= 0 && value <= 1) &&
+        entry.region[0] < entry.region[2] && entry.region[1] < entry.region[3] ? entry.region : null;
+      const pageKey = typeof entry.pageKey === "string" && /^lecture-0[1-7]\/[1-9]\d{0,2}$/.test(entry.pageKey) ? entry.pageKey : "";
+      if ((quote || (region && pageKey)) && source) next.clips[id] = {
+        quote: quote || "投影片截取", source, note: label(entry.note, 800), href: entry.href,
+        ...(region && pageKey ? { region, pageKey } : {}),
+        ...(entry.kind === "region" && region && pageKey ? { kind: "region" } : {})
+      };
     }
     for (const [id, entry] of Object.entries(value.attempts ?? {}).slice(0, 1000)) {
       if (!/^[a-z0-9:/()._-]{1,180}$/i.test(id) || !object(entry) || !time(entry.at)) continue;
@@ -83,6 +91,15 @@ const StudyWorkspace = (() => {
     delete state.clips[id];
     return null;
   }
+  function editClip(id, note) {
+    const before = state.clips[id];
+    if (!before) return false;
+    state.clips[id] = { ...before, note: label(note, 800) };
+    if (write()) return true;
+    state.clips[id] = before;
+    return false;
+  }
+
   function removeClip(id) {
     const before = state.clips[id], plan = state.plan;
     delete state.clips[id];
@@ -129,7 +146,7 @@ const StudyWorkspace = (() => {
 
   return {
     stepTools, normalize, exportData: () => copy(state), restore, remember,
-    resume: () => state.resume, clips: () => state.clips, saveClip, removeClip,
+    resume: () => state.resume, clips: () => state.clips, saveClip, editClip, removeClip,
     plan: () => [...state.plan],
     setPlan(items) { const before = state.plan; state.plan = items.slice(0, 500); if (write()) return true; state.plan = before; return false; },
     attempt: id => state.attempts[id],

@@ -194,7 +194,7 @@ const StudyMidterm = (() => {
     const name = paper.items || paper.questions ? `${examSourceLabel(paper)}模擬` : paper.name;
     const total = questions.reduce((sum, item) => sum + item.points, 0);
     const draftId = paper.draftId ?? paper.id;
-    const emptyDraft = () => ({ answers: {}, scores: {}, checks: {}, submitted: false });
+    const emptyDraft = () => ({ answers: {}, scores: {}, checks: {}, sketches: {}, submitted: false });
     let draft = StudyExamDrafts.load(draftId) ?? emptyDraft();
     const attemptId = q => `${q.paper.id}/${q.number}${q.partial ? "(" + q.parts.map(part => part[0]).join("") + ")" : ""}`;
     const pointsByQuestion = questions.map(scoringPoints);
@@ -205,6 +205,10 @@ const StudyMidterm = (() => {
       if (!question || points > question.points) delete draft.scores[key];
     }
     const keep = () => StudyExamDrafts.save(draftId, draft);
+    const answerKeys = (question, index) => question.parts
+      ? question.parts.map(([part]) => String(index + 1) + part) : [String(index + 1)];
+    const finished = (question, index) => answerKeys(question, index).every(key => draft.answers[key]?.trim()) ||
+      ((!question.parts || question.parts.length === 1) && draft.sketches[index + 1]?.length);
     function assessment(q, index, submitted) {
       const points = pointsByQuestion[index];
       const previous = previousAttempts[index];
@@ -225,16 +229,20 @@ const StudyMidterm = (() => {
         <header class="mock-sheet-heading">
           <p class="mock-sheet-meta">${questions.length} 大題 <span>·</span> ${total} 分 <span>·</span> ${submitted ? "已交卷" : "不限時"}</p>
           <h2 tabindex="-1">${escape(name)}</h2>
-          <p class="past-note">${submitted ? "展開詳解後可依給分重點自評。" : "可用繁體中文搭配英文專有名詞作答。畫圖題可在紙上完成，交卷後再對照。"}</p>
+          <p class="past-note">${submitted ? "展開詳解後可依給分重點自評。" : "可用繁體中文搭配英文專有名詞作答。需要畫圖時可展開題目下面的畫布，筆跡會隨草稿儲存。"}</p>
           ${submitted ? '<div class="mock-results"><p class="midterm-score" role="status"></p><a href="#review/exam">考古題重做清單 <span aria-hidden="true">→</span></a></div><section class="mock-focus" aria-labelledby="mock-focus-title"><h3 id="mock-focus-title">接下來練什麼</h3><div data-mock-focus></div></section>' : ""}
         </header>
-        <form>${questions.map((q, index) => `<article class="past-question">
-          <header class="past-question-heading"><h3>第 ${index + 1} 題</h3><span class="exam-points">${q.points} 分</span></header>
+        ${StudyExamStudio.paperNav(questions, submitted)}
+        <form>${questions.map((q, index) => `<article class="past-question studio-paper-question" data-paper-question="${index + 1}">
+          <header class="past-question-heading"><h3 tabindex="-1">第 ${index + 1} 題</h3><span class="exam-points">${q.points} 分</span></header>
           ${submitted ? `<a class="past-source" href="${courseLink("past-exams", q.paper.id, q.number)}">${escape(examSourceLabel(q.paper))} · 原卷第 ${q.number} 題</a>`
-            : paper.sourceBeforeSubmit ? `<p class="past-source">${escape(examSourceLabel(q.paper))} · 原卷第 ${q.number} 題</p>` : ""}
+            : `<p class="past-source">${escape(examSourceLabel(q.paper))} · 原卷第 ${q.number} 題</p>`}
           ${prompt(q)}${q.parts ? q.parts.map(([label]) => answer(index, label)).join("") : answer(index)}
+          ${StudyExamStudio.sketchMarkup(index + 1, draft.sketches[index + 1], submitted)}
+          ${submitted && StudyPastExams.originalSheetLinks(q.paper, q.number)
+            ? '<div class="exam-original-links">' + StudyPastExams.originalSheetLinks(q.paper, q.number) + "</div>" : ""}
           ${assessment(q, index, submitted)}
-          ${submitted ? `${q.steps.length ? `<details><summary>看詳解</summary>${solution(q)}</details>` : ""}
+          ${submitted ? `${q.steps.length ? `<details><summary>看詳解</summary>${solution(q, { answerFirst: true })}</details>` : ""}
             <label class="midterm-self-score">第 ${index + 1} 題自評 <input class="field" type="number" min="0" max="${q.points}" step="1" name="score-${index + 1}" value="${escape(draft.scores[index + 1])}">／${q.points} 分</label>
             ${StudyPastExams.reviewButtons(q, true)}` : ""}</article>`).join("")}
         <div class="mock-submit"><button class="btn" type="submit">${submitted ? "重新作答" : "交卷"}</button><p role="status"></p></div></form></section>`;
@@ -245,6 +253,33 @@ const StudyMidterm = (() => {
       }
       const form = container.querySelector("form"), submit = form.querySelector('[type="submit"]');
       const feedback = submit.nextElementSibling;
+      const questionNav = container.querySelector(".studio-paper-nav");
+      function paintNavigation() {
+        const filled = questions.filter((q, index) => finished(q, index)).length;
+        questionNav.querySelector("[data-exam-count]").textContent = submitted
+          ? filled + "／" + questions.length + " 題有作答"
+          : "已作答 " + filled + "／" + questions.length + " 題";
+        for (const key of questionNav.querySelectorAll("[data-exam-jump]")) {
+          const index = Number(key.dataset.examJump) - 1;
+          const ready = Boolean(finished(questions[index], index));
+          key.classList.toggle("is-filled", ready);
+          key.setAttribute("aria-label", "第 " + (index + 1) + " 題 · " + (ready ? "已作答" : "待作答"));
+        }
+      }
+      questionNav.addEventListener("click", event => {
+        const number = event.target.closest("[data-exam-jump]")?.dataset.examJump;
+        const article = number && form.querySelector('[data-paper-question="' + number + '"]');
+        if (!article) return;
+        article.querySelector("h3").focus({ preventScroll: true });
+        article.scrollIntoView({ block: "start" });
+      });
+      paintNavigation();
+      StudyExamStudio.bindSketches(form, draft, keep, () => {
+        awaitingConfirmation = false;
+        submit.textContent = "交卷";
+        feedback.textContent = "";
+        paintNavigation();
+      });
       function paintPointCounts() {
         for (const row of form.querySelectorAll(".workspace-exam-rubric")) {
           const number = Number(row.querySelector("input").dataset.questionNumber);
@@ -272,8 +307,7 @@ const StudyMidterm = (() => {
         const points = marked.reduce((sum, value) => sum + value, 0);
         score.textContent = `目前自評 ${points}／${total} 分 · 已評 ${marked.length}／${questions.length} 題`;
         const priorities = questions.flatMap((question, index) => {
-          const keys = question.parts ? question.parts.map(([part]) => `${index + 1}${part}`) : [String(index + 1)];
-          const blanks = keys.filter(key => !draft.answers[key]?.trim()).length;
+          const blanks = finished(question, index) ? 0 : answerKeys(question, index).filter(key => !draft.answers[key]?.trim()).length;
           const grade = draft.scores[index + 1];
           const missed = Number.isInteger(grade) ? Math.max(0, question.points - grade) : 0;
           return blanks || missed ? [{ question, index, blanks, grade, missed }] : [];
@@ -311,14 +345,16 @@ const StudyMidterm = (() => {
         keep();
         StudyWorkspace.remember(saveHref, name);
         awaitingConfirmation = false; submit.textContent = "交卷"; feedback.textContent = "";
+        paintNavigation();
       });
       form.addEventListener("submit", event => {
         event.preventDefault();
-        const blanks = [...form.querySelectorAll("textarea")].filter(field => !field.value.trim()).length;
+        const blanks = questions.reduce((sum, q, index) => sum + (finished(q, index) ? 0 :
+          answerKeys(q, index).filter(key => !draft.answers[key]?.trim()).length), 0);
         if (!awaitingConfirmation && (draft.submitted || blanks)) {
           awaitingConfirmation = true;
           submit.textContent = draft.submitted ? "確認重新作答" : "確認交卷";
-          feedback.textContent = draft.submitted ? "重新作答會清除本卷的答案。" : `還有 ${blanks} 個作答欄空白。`;
+          feedback.textContent = draft.submitted ? "重新作答會清除本卷的答案和筆跡。" : `還有 ${blanks} 個作答欄空白。`;
           return;
         }
         if (draft.submitted) {
