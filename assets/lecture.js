@@ -215,6 +215,8 @@ function overview() {
         .map(([n, label]) => `<div class="stat"><strong>${n}</strong><span>${label}</span></div>`).join("")}
     </div>
     ${reviewSprintEntry()}
+    ${course.id === "lecture-08" ? `<aside class="review-entry"><div><strong>跟著 C++ 看資料怎麼移動</strong><p>串列看指標接線與記憶體，堆積看同一筆資料如何在樹和陣列同步換位。</p></div>
+      <div class="hero-actions">${link("#studio/trace/linked", "單向鏈結串列 · p.24")}${link("#studio/trace/heap", "最小堆積 · p.46")}</div></aside>` : ""}
     <div class="section-heading"><h2>課程目錄</h2><p>${course.units.length} 個單元 · 依投影片順序</p></div>
     <ol class="module-index">${course.units.map(unit => {
       const current = started && unit === lessonUnit(progress.lastPage);

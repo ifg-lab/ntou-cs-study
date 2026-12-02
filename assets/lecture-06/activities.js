@@ -533,7 +533,7 @@ const bounds = (low,high,reason) => ({
 const examNames = ["Amelia","Ava","Benjamin","Charlotte","David","Elijah","Emma","Ethan","Evelyn","Harper",
   "Isabella","James","Liam","Lucas","Mason","Mia","Noah","Oliver","Olivia","Peter","Sophia","Tuvoc","William","Xavier"];
 const binary = {
-  page:37, concept:"binary-search", title:"二元搜尋：縮小搜尋區間",
+  page:37, concept:"binary-search", traceId:"binary", title:"二元搜尋：縮小搜尋區間",
   prediction:true, setup:customArraySetup({array:"2, 4, 7, 9",target:7}),
   boundaries(root, fields) {
     return boundaryOptions(root, [["找第一個重複值", () => { fields[0].value = "7"; fields[1].value = "first"; }],
@@ -2127,7 +2127,7 @@ const twoPointers = {
 
 const labs = [sequential,loops,insertion,recursiveBinary,binary,gridTraversal,mst,maze,prefix,twoPointers,maxCount,fibonacci,growthLab,soldiers,invariant];
 const puzzles = [traversal,prefixQuery,differenceArray,chain,river,coins];
-const activity = ({page,concept,title,intro},scene)=>({page,concept,title,intro,scene,starter:starterGuides[concept]});
+const activity = ({page,concept,title,intro,traceId},scene)=>({page,concept,title,intro,traceId,scene,starter:starterGuides[concept]});
 StudyActivities.register("lecture-06",[
   StudyBinaryCounterexample,
   StudyBfsPractice,

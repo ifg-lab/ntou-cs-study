@@ -78,6 +78,8 @@
 .studio-cell { display:grid; place-items:center; aspect-ratio:1; max-block-size:62px; color:var(--muted); background:var(--white); border:1px solid var(--border); border-radius:5px; font:700 clamp(.76rem,2.6vw,1.12rem) var(--mono); }
 .studio-cell.is-current { color:var(--ink); background:var(--tint); outline:2px solid var(--accent); }
 .studio-cell.is-neighbor { outline:2px dashed var(--accent); z-index:1; }
+.studio-cell.is-waiting { color:var(--accent); border-color:currentColor; }
+.studio-cell.is-processed { color:var(--green); }
 .studio-cell.is-route { color:var(--green); font-weight:bold; border-color:currentColor; }
 .studio-legend { color:var(--muted); font-size:.83rem; }
 .studio-frontier { margin:12px 0; }

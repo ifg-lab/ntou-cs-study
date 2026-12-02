@@ -26,10 +26,10 @@ const StudyCppStudio = (() => {
 
   function trace(rows, mode) {
     const bfs=mode==="bfs", box=bfs?"q":"st", dist=rows.map(row=>Array(row.length).fill(-1)), frontier=[];
-    const frames=[], visit=[], parent=new Map();
+    const frames=[], visit=[], processed=[], parent=new Map();
     let current=null,candidate=null,i=null,output=null,path=[];
     const frame=(line,title,description)=>frames.push({line,title,description,
-      frontier:frontier.slice(),dist:dist.map(row=>row.slice()),current,candidate,i,output,path,visit:visit.slice()});
+      frontier:frontier.slice(),dist:dist.map(row=>row.slice()),current,candidate,i,output,path,visit:visit.slice(),processed:processed.slice()});
     const startRow=rows.findIndex(row=>row.includes("S")), start=[startRow,rows[startRow].indexOf("S")];
     const valid=([x,y])=>x>=0 && x<rows.length && y>=0 && y<rows[0].length;
     frame("cin>>n>>m;","讀入迷宮尺寸","n 是列數，m 是欄數。程式使用從 0 起算的座標 (列, 欄)。");
@@ -78,6 +78,9 @@ const StudyCppStudio = (() => {
         frontier.push(candidate);
         frame(box+".push({nx,ny})","加入 "+display(candidate),bfs?"新格子排在佇列尾端。":"新格子放在堆疊頂端。");
       }
+      processed.push(current);
+      current=null;candidate=null;i=null;
+      frame("while (!","鄰格全部檢查完畢","這格已處理。接著回到 while，查看容器是否還有格子。");
     }
     candidate=null; i=null;
     if (output===null) {
@@ -94,11 +97,11 @@ const StudyCppStudio = (() => {
     let taskAnswered=false, previousFrontier=[];
     let revision=0;
     function stop(){clearInterval(speed);speed=null;}
-    root.innerHTML='<nav class="studio-choices" aria-label="走訪演算法"><a class="utility" '+(algorithm==="bfs"?'aria-current="page" ':'')+'href="#studio/cpp/bfs">BFS · 佇列</a><a class="utility" '+(algorithm==="dfs"?'aria-current="page" ':'')+'href="#studio/cpp/dfs">DFS · 堆疊</a><a class="utility" href="#chapter-05/templates">Chapter 5 競程模板</a></nav>'+
+    root.innerHTML='<nav class="studio-choices" aria-label="走訪演算法"><a class="utility" '+(algorithm==="bfs"?'aria-current="page" ':'')+'href="#studio/cpp/bfs">BFS · 佇列</a><a class="utility" '+(algorithm==="dfs"?'aria-current="page" ':'')+'href="#studio/cpp/dfs">DFS · 堆疊</a><a class="utility" href="#chapter-05/templates">Chapter 5 競程模板</a><a class="utility" href="#studio/trace/binary">二元搜尋同步圖解 ↗</a></nav>'+
       '<p class="studio-task"><strong>任務</strong> 用同一份迷宮比較 BFS 和 DFS。這裡可改測資、逐步追蹤內建的 C++ 範例。</p>'+
       '<div class="studio-cpp-layout"><section class="studio-card studio-cpp-scene"><h2>迷宮與容器</h2>'+
       '<div class="studio-actions studio-cpp-buttons"><button data-cpp-step="-1" class="utility">上一步</button><button data-cpp-step="1" class="btn">下一步</button><button data-cpp-play class="utility">播放</button><button data-cpp-end class="utility">看輸出</button><button data-cpp-reset class="utility">回到第一步</button></div>'+
-      '<div class="studio-maze" data-cpp-grid aria-label="迷宮狀態"></div><p class="studio-legend">S 起點 · T 終點 · ■ 牆壁 · ○ 已發現 · ★ 回傳路徑</p><div data-cpp-container class="studio-frontier"></div><p class="studio-departure" data-cpp-departure hidden></p><p class="studio-visited" data-cpp-visited></p>'+
+      '<div class="studio-maze" data-cpp-grid aria-label="迷宮狀態"></div><p class="studio-legend">S 起點 · T 終點 · ■ 牆壁 · ○ 已記距離 · ▣ 容器內 · ◆ 正在處理 · ✓ 已檢查鄰格 · ★ 回傳路徑</p><div data-cpp-container class="studio-frontier"></div><p class="studio-departure" data-cpp-departure hidden></p><p class="studio-visited" data-cpp-visited></p>'+
       '<label class="studio-range"><span data-cpp-count></span><input name="frame" type="range" min="0" aria-label="執行步數"></label><div data-cpp-explain class="studio-current" aria-live="polite"></div></section>'+
       '<section class="studio-code"><header><h2>C++ 程式</h2><a class="utility" download href="'+codeFile(algorithm)+'">下載 .cpp</a></header><div class="studio-code-scroll" tabindex="0" aria-label="C++ 原始碼"><ol data-cpp-code><li>載入中…</li></ol></div></section></div>'+
       '<div class="studio-trace-layout"><section class="studio-card"><h2>測資</h2><div class="studio-actions">'+Object.entries({paths:"有岔路",unreachable:"無法到達",short:"短迷宮"}).map(([id,name])=>'<button class="utility" data-cpp-example="'+id+'">'+name+'</button>').join("")+
@@ -137,8 +140,11 @@ const StudyCppStudio = (() => {
       grid.innerHTML=rows.flatMap((row,x)=>[...row].map((cell,y)=>{
         const is=point=>point?.[0]===x&&point?.[1]===y;
         const active=is(f.current),neighbor=is(f.candidate),finished=f.path.some(is),value=f.dist[x][y];
-        const text=cell==="#"?"■":cell!=="."?cell:finished?"★":value>=0?"○":"·";
-        return '<span class="studio-cell'+(active?" is-current":"")+(neighbor?" is-neighbor":"")+(finished?" is-route":"")+'" title="'+display([x,y])+(value>=0?" · dist = "+value:"")+'">'+text+'</span>';
+        const waiting=f.frontier.some(is),processed=f.processed.some(is);
+        const status=finished?"回傳路徑":waiting?"容器內":processed?"已檢查鄰格":active?"正在查看":"";
+        const text=cell==="#"?"■":cell!=="."?cell:finished?"★":waiting?"▣":processed?"✓":active?"◆":value>=0?"○":"·";
+        const label=display([x,y])+(status?" · "+status:"")+(value>=0?" · dist = "+value:"");
+        return '<span class="studio-cell'+(active?" is-current":"")+(neighbor?" is-neighbor":"")+(waiting?" is-waiting":"")+(processed?" is-processed":"")+(finished?" is-route":"")+'" title="'+label+'">'+text+'</span>';
       })).join("");
       const isBfs=algorithm==="bfs";
       const front=f.frontier.length?(isBfs?f.frontier[0]:f.frontier.at(-1)):null;
@@ -158,7 +164,7 @@ const StudyCppStudio = (() => {
           [{ transform:"translateX(-8px)", opacity:.35 },{ transform:"translateX(0)", opacity:1 }],{ duration:180 });
       }
       previousFrontier=f.frontier.map(point=>point.join(","));
-      root.querySelector("[data-cpp-visited]").textContent="已取出 "+(f.visit.map(display).join(" → ")||"尚無");
+      root.querySelector("[data-cpp-visited]").textContent="已取出 "+(f.visit.map(display).join(" → ")||"尚無")+" · 已檢查鄰格 "+f.processed.length+" 格";
       root.querySelector("[data-cpp-explain]").innerHTML='<strong>'+escape(f.title)+'</strong><p>'+escape(f.description)+'</p><dl class="studio-inline-stats"><div><dt>(x, y)</dt><dd>'+display(f.current)+'</dd></div><div><dt>(nx, ny)</dt><dd>'+display(f.candidate)+'</dd></div><div><dt>方向 i</dt><dd>'+(f.i??"—")+'</dd></div><div><dt>輸出</dt><dd>'+(f.output??"—")+'</dd></div></dl>';
       const slider=root.querySelector('[name="frame"]'); slider.max=frames.length-1;slider.value=current;
       root.querySelector("[data-cpp-count]").textContent=(current+1)+"／"+frames.length+" 步";

@@ -354,5 +354,7 @@
     ["adt-contract",49,"測試堆疊介面的邊界","試空堆疊的 pop，再把合法數值 0 放入。","兩種實作的表示不同，卻都判斷同樣的空與滿。","空回傳無項目，合法的 0 是有項目。",stackScene(true)],
     ["address-modes",52,"逐步走過四種定址方式","在讀取前猜 R5，然後切換定址方式。","第一次讀到的值可能是資料，也可能是下一個地址。","依預設值，四種載入結果分別為 0x10、0x20、0x07、0x07。",address]
   ].map(([concept,page,title,task,observation,check,scene])=>({concept,page,title,category:"DATA ABSTRACTION",intro:task,starter:[task,observation,check],scene}));
+  const traceIds={"linked-edit":"linked","heap-lab":"heap"};
+  for(const activity of activities) activity.traceId=traceIds[activity.concept];
   StudyActivities.register("lecture-08",activities);
 })();

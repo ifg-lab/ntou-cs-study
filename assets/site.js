@@ -606,11 +606,11 @@ const StudySite = (() => {
   const loadCourseData = entry => loadResource(`assets/${entry.id}/data.js?v=${courseDataVersions[entry.id] ?? "chapters"}`);
 
   async function loadActivities(entry, withSpatial) {
-    const version = entry.id === "lecture-06" ? "spatial-expansion" : entry.id === "lecture-07" ? "study-workspace" : entry.id === "lecture-05" ? "chapters" : "study-edition";
+    const version = entry.id === "lecture-06" || entry.id === "lecture-08" ? "synced-trace" : entry.id === "lecture-07" ? "study-workspace" : entry.id === "lecture-05" ? "chapters" : "study-edition";
     const hasFirstSpatialRelease = ["lecture-03", "lecture-05", "lecture-06", "lecture-07"].includes(entry.id);
     await Promise.all([
       loadResource("assets/activity-guides.js?v=1"),
-      loadResource("assets/activities.js?v=spatial-expansion"),
+      loadResource("assets/activities.js?v=synced-trace"),
       withSpatial && loadResource("assets/spatial-labs.css?v=2", true),
       withSpatial && loadResource("assets/spatial-labs.js?v=2"),
       withSpatial && loadResource("assets/spatial-scenes.js?v=2").then(() => Promise.all([
@@ -745,9 +745,13 @@ const StudySite = (() => {
       const module = Object.hasOwn(StudyStudio.modules, area) ? StudyStudio.modules[area] : undefined;
       studio.innerHTML = '<p class="site-message" role="status">正在載入學習工作台…</p>';
       try {
-        if (module) await loadResource("assets/" + module + ".js?v=chapter-seven");
+        if (module) await loadResource("assets/" + module + ".js?v=synced-trace");
         if (area === "exam" || area === "booklet") await loadPastExams();
         if (area === "booklet") await loadResource("assets/studio-booklet.css?v=1", true);
+        if (area === "trace") await Promise.all([
+          loadResource("assets/studio-trace-models.js?v=1"),
+          loadResource("assets/studio-trace.css?v=1", true)
+        ]);
         if (area === "notes") await loadSlideInk();
         if (revision !== routing) return;
         const heading = StudyStudio.render(studio, area, mode, escape);
@@ -875,7 +879,7 @@ const StudySite = (() => {
           loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=1"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=programming-languages"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=chapter-seven")),
+        ]).then(() => loadResource("assets/lecture.js?v=synced-trace")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;

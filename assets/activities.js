@@ -243,6 +243,7 @@ const StudyActivities = (() => {
           <p class="activity-guide-watch"><strong>注意看</strong><span>${esc(guide.observation)}</span></p>
           <details class="activity-guide-setup"><summary>情境與假設</summary><p>${esc(activity.intro)}</p></details>
         </div>` : `<p class="activity-intro">${esc(activity.intro)}</p>`}
+        ${activity.traceId ? `<p class="activity-trace-link"><a class="utility" href="#studio/trace/${esc(activity.traceId)}">開啟圖解與 C++ 同步步驟 ↗</a></p>` : ""}
         ${spatial ? StudySpatial.entry(spatial, true) : ""}
         ${render(activity)}
         ${guide ? `<details class="activity-guide-check"><summary>核對觀察結果</summary><p>${esc(guide.check)}</p></details>` : ""}
