@@ -873,7 +873,7 @@ const StudySite = (() => {
           loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=1"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=programming-languages"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=study-navigation")),
+        ]).then(() => loadResource("assets/lecture.js?v=reader-keys")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;

@@ -504,9 +504,11 @@ function learn() {
   const slides = course.slides.filter(item => item.page >= unit.start && item.page <= unit.end);
   const slide = slides.find(item => item.page === route[2]) ?? slides[0];
   const checked = progress.done.includes(slide.page);
-  const previousPage = slide.page > course.slides[0].page ? link(lessonHref(slide.page - 1), "← 上一頁", "text-link") :
+  const previousPage = slide.page > course.slides[0].page ?
+    `<a class="btn text-link" href="${lessonHref(slide.page - 1)}" data-reader-page="previous" aria-keyshortcuts="ArrowLeft" title="快捷鍵 ←">← 上一頁</a>` :
     '<button type="button" class="btn text-link" disabled>← 上一頁</button>';
-  const nextPage = slide.page < course.slides.at(-1).page ? link(lessonHref(slide.page + 1), "下一頁 →") :
+  const nextPage = slide.page < course.slides.at(-1).page ?
+    `<a class="btn secondary" href="${lessonHref(slide.page + 1)}" data-reader-page="next" aria-keyshortcuts="ArrowRight" title="快捷鍵 →">下一頁 →</a>` :
     link(href("exam"), "模擬小考 →");
   return `<header class="reader-heading">
       <div><p class="reader-location"><a href="${href("overview")}" lang="en">${esc(course.label)}</a><span aria-hidden="true">/</span><span>${esc(unit.title)}</span></p>
@@ -2315,6 +2317,22 @@ function show(nextCourse, segments, move, nextStudy, trackReading = true, examRe
     }
   }
 }
+
+document.addEventListener("keydown", event => {
+  const direction = event.key === "ArrowLeft" ? "previous" : event.key === "ArrowRight" ? "next" : "";
+  if (!direction || main.dataset.section !== "learn" || document.documentElement.dataset.view !== "lecture" ||
+      !main.getClientRects().length ||
+      event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229 ||
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const target = event.target;
+  if (target.isContentEditable || target.closest?.("input, textarea, select, [role=slider], [role=tablist], .lesson-practice, .lesson-table-scroll, .lesson-code, .slide-text-layer")) return;
+  if (document.querySelector('dialog[open], .chapter-tools[open], #course-nav-toggle[aria-expanded="true"], #header-more[aria-expanded="true"]') ||
+      window.getSelection()?.isCollapsed === false) return;
+  const destination = main.querySelector(`.reader-actions [data-reader-page="${direction}"]`);
+  if (!destination) return;
+  event.preventDefault();
+  location.hash = destination.hash;
+});
 
 main.addEventListener("click", event => {
   const control = event.target.closest("button, a");
