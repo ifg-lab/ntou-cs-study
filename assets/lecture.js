@@ -93,12 +93,17 @@ sidebarToggle.addEventListener("click", () => {
 function paintNavigation() {
   const [section, unitId] = route;
   const selected = section === "guide" ? "activities" : section === "forwarding" ? "overview" : section;
-  document.querySelector("#top-nav").innerHTML = sections.filter(([id]) =>
-    (id !== "activities" || courseActivities().length) && (id !== "templates" || hasTemplates()))
-    .map(([id, label]) => {
-      const target = id === "learn" ? lessonHref(progress.lastPage) : href(id);
-      return `<a href="${target}" ${id === selected ? 'aria-current="page"' : ""}>${label}</a>`;
-    }).join("") + `<a href="${href("past-exams")}">考古題</a>`;
+  const navigationLink = ([id, label]) => {
+    const target = id === "learn" ? lessonHref(progress.lastPage) : href(id);
+    return `<a href="${target}"${id === selected ? ' aria-current="page"' : ""}>${label}</a>`;
+  };
+  const frequent = ["overview", "learn", "activities", "practice"];
+  const available = sections.filter(([id]) =>
+    (id !== "activities" || courseActivities().length) && (id !== "templates" || hasTemplates()));
+  const extra = [...available.filter(([id]) => !frequent.includes(id)), ["past-exams", "考古題"]];
+  document.querySelector("#top-nav").innerHTML = available.filter(([id]) => frequent.includes(id)).map(navigationLink).join("") +
+    `<details class="chapter-tools"><summary${extra.some(([id]) => id === selected) ? " data-current" : ""}>章節工具</summary>
+      <div class="chapter-tools-list">${extra.map(navigationLink).join("")}</div></details>`;
   const outline = `<ol>${course.units.map(unit => `<li><a href="${href("learn", unit.id)}" ${section === "learn" && unit.id === unitId ? 'aria-current="page"' : ""}>
       <span>${pageRange(unit)}</span><span>${esc(unit.title)}</span></a></li>`).join("")}</ol>`;
   const count = progress.done.length;
@@ -146,7 +151,7 @@ function overviewDiagram() {
         ${[["Source","原始碼"],["Tokens","詞彙"],["Tree","語法樹"],["Code","目標碼"]].map(([title,label])=>
           `<span class="cover-node"><strong>${title}</strong><small>${label}</small></span>`).join("")}</div>`;
     case "lecture-08":
-      return `<div class="cover-diagram cover-flow cover-compiler" aria-hidden="true">
+      return `<div class="cover-diagram cover-flow cover-compiler cover-abstraction" aria-hidden="true">
         ${[["Interface","介面"],["Storage","儲存"],["Operation","操作"],["Result","回傳"]].map(([title,label])=>
           `<span class="cover-node"><strong>${title}</strong><small>${label}</small></span>`).join("")}</div>`;
     default:
@@ -203,20 +208,13 @@ function overview() {
       <p class="small-label" lang="en">${esc(course.label)}</p>
       <h1 id="chapter-title">${esc(course.title)}</h1><p class="hero-sub" lang="en">${esc(course.english)}</p>
       ${course.lead ? `<p class="hero-lead">${esc(course.lead)}</p>` : ""}
-      <div class="hero-actions">${link(lessonHref(last?.page ?? 1), resume, "light")}${link(href("practice"), "開始練習", "ghost")}
-      ${courseActivities().length ? link(href("activities"), "互動實驗", "ghost") : ""}
-      ${hasTemplates() ? link(href("templates"), "C++ 競程模板", "ghost") : ""}
-      ${link("#studio/offline/" + course.id, "下載離線章節", "ghost")}
-      ${course.originalPdf ? `<a class="btn ghost" href="${originalPdfPath()}" target="_blank" rel="noopener">原投影片 PDF <span aria-hidden="true">↗</span></a>` : ""}</div>
+      <div class="hero-actions">${link(lessonHref(last?.page ?? 1), resume, "light")}${link(href("practice"), "開始練習", "ghost")}</div>
     </div>${overviewDiagram()}</section>
     <div class="stats" aria-label="${esc(course.label)} 教材內容">
       ${[[course.slides.length,"頁逐頁教學"],[count,"則術語"],[course.practice.length,"題選擇練習"],
         course.exam.length ? [course.exam.length,"題模擬小考"] : [courseActivities().length,"個互動實驗"]]
         .map(([n, label]) => `<div class="stat"><strong>${n}</strong><span>${label}</span></div>`).join("")}
     </div>
-    ${reviewSprintEntry()}
-    ${course.id === "lecture-08" ? `<aside class="review-entry"><div><strong>跟著 C++ 看資料怎麼移動</strong><p>串列看指標接線與記憶體，堆積看同一筆資料如何在樹和陣列同步換位。</p></div>
-      <div class="hero-actions">${link("#studio/trace/linked", "單向鏈結串列 · p.24")}${link("#studio/trace/heap", "最小堆積 · p.46")}</div></aside>` : ""}
     <div class="section-heading"><h2>課程目錄</h2><p>${course.units.length} 個單元 · 依投影片順序</p></div>
     <ol class="module-index">${course.units.map(unit => {
       const current = started && unit === lessonUnit(progress.lastPage);
@@ -229,9 +227,14 @@ function overview() {
         ${questions ? `<a class="module-practice" href="${href("practice", unit.id)}" aria-label="${esc(unit.title)} · ${questions} 題練習">${questions} 題練習 <span aria-hidden="true">↗</span></a>` : ""}
       </li>`;
     }).join("")}</ol>
+    ${reviewSprintEntry()}
+    ${course.id === "lecture-08" ? `<aside class="review-entry"><div><strong>跟著 C++ 看資料怎麼移動</strong><p>串列看指標接線與記憶體，堆積看同一筆資料如何在樹和陣列同步換位。</p></div>
+      <div class="chapter-quick-links">${link("#studio/trace/linked", "單向鏈結串列 · p.24")}${link("#studio/trace/heap", "最小堆積 · p.46")}</div></aside>` : ""}
     ${study?.forwarding ? `<aside class="review-entry"><div><strong>MAC／IP 考前速查</strong><p>看同一個封包經過筆電、Switch 和 Router 時，哪些位址會變。</p></div>
       ${link(href("forwarding"), "打開對照圖")}</aside>` : ""}
-    <details class="source-notes"><summary>教材來源與補充資料</summary>
+    <details class="source-notes"><summary>原教材與離線下載</summary>
+      <div class="chapter-quick-links">${link("#studio/offline/" + course.id, "下載離線章節")}
+      ${course.originalPdf ? `<a class="btn secondary" href="${originalPdfPath()}" target="_blank" rel="noopener">原投影片 PDF <span aria-hidden="true">↗</span></a>` : ""}</div>
       <p>主教材為許為元老師的 ${esc(course.source)}。頁碼依投影片順序，重點術語與例題為複習用解說。</p>
       ${course.availableNote ? `<p>${esc(course.availableNote)}</p>` : ""}
       ${course.examSource ? `<p>${esc(course.examSource)}</p>` : ""}
@@ -426,11 +429,12 @@ function slideCard(slide) {
     ${conceptCheck(slide.page)}
     ${story || spatial.length || activities.length ? `<section class="lesson-practice" aria-labelledby="lesson-practice-title">
     <h2 id="lesson-practice-title">動手試</h2>
-    ${spatial.map(scene => StudySpatial.entry(scene)).join("")}
+    ${spatial.filter(scene => !activities.some(activity => activity.concept === scene.activity))
+      .map(scene => StudySpatial.entry(scene)).join("")}
     ${story ? StudyBfsPractice.renderStory() : ""}
     ${activities.map(activity => {
       const returnQuestion = activity.concept === route[3] && route[4];
-      return `${StudyActivities.card(activity, spatial.find(scene => scene.activity === activity.concept))}${returnQuestion ? reviewReturn(questionFor(returnQuestion)) : ""}`;
+      return `${StudyActivities.card(activity, spatial.filter(scene => scene.activity === activity.concept))}${returnQuestion ? reviewReturn(questionFor(returnQuestion)) : ""}`;
     }).join("")}</section>` : ""}
     ${relatedActivities(slide.page)}
     ${course.widgets?.[slide.page] ?? ""}
@@ -513,11 +517,6 @@ function learn() {
         ${hasBfsStory(slide.page) ? '<button class="btn secondary" type="button" data-open-bfs-story>看 BFS 圖解 ↓</button>' : ""}
       </div>
     </header>
-    ${course.id !== "lecture-08" ? `<button type="button" class="reader-ai-launch" data-page-study="ask" aria-haspopup="dialog">
-      <span class="reader-ai-icon" aria-hidden="true">✦</span>
-      <span class="reader-ai-label"><strong>AI 助教</strong><span>針對這一頁提問</span></span>
-      <span class="reader-ai-arrow" aria-hidden="true">↗</span>
-    </button>` : ""}
     <div class="reader-bar">
       <nav class="reader-actions" aria-label="教材翻頁">
         ${previousPage}
@@ -525,12 +524,12 @@ function learn() {
         ${nextPage}
       </nav>
       <div class="reader-tools">
+        ${course.id !== "lecture-08" ? '<button type="button" class="btn secondary reader-ai-launch" data-page-study="ask" aria-label="AI 助教，針對這一頁提問" aria-haspopup="dialog"><span aria-hidden="true">✦</span> AI 助教</button>' : ""}
         <button class="btn secondary page-note-toggle" type="button" data-page-note-toggle
           aria-controls="page-note" aria-expanded="false" aria-haspopup="dialog"${progress.notes[slide.page] ? " data-has-note" : ""}>
           <span class="page-note-icon" aria-hidden="true"></span><span>小便條</span>
           <span class="page-note-saved-label visually-hidden"${progress.notes[slide.page] ? "" : " hidden"}>有筆記</span>
         </button>
-        ${course.figurePages?.has(slide.page) ? '<button class="btn secondary reader-quick-zoom" data-open-slide type="button" aria-haspopup="dialog">放大投影片</button>' : ""}
         <button class="btn secondary reader-desktop-jump" type="button" data-open-page-jump aria-haspopup="dialog">跳頁 · p.${slide.page}</button>
       </div>
     </div>
@@ -552,12 +551,14 @@ function learn() {
       </form>
     </dialog>
     <nav class="pager" aria-label="延伸練習和討論">${link(href("practice", unit.id, "range", unit.start, slide.page), `練習 p.${unit.start}–${slide.page}`)}
-      ${link(href("practice", unit.id), "練習本單元")}
-      ${course.id !== "lecture-08" ? '<button type="button" class="btn secondary" data-page-study="practice" aria-haspopup="dialog">生成練習題</button>' : ""}
       ${link(href("past-exams", "page", slide.page), "本頁相關考古題")}
-      ${StudyCommunity.enabled ? link(StudySite.courseLink("discussion", course.id, unit.id), "本單元討論") +
-        link(StudySite.courseLink("discussion", course.id, unit.id, slide.page, "ask"), "問這一頁") : ""}
-      ${reportButton("page", slide.page)}
+      <details class="study-disclosure"><summary>更多練習與回饋</summary><div class="study-disclosure-links">
+        ${link(href("practice", unit.id), "練習本單元")}
+        ${course.id !== "lecture-08" ? '<button type="button" class="btn secondary" data-page-study="practice" aria-haspopup="dialog">生成練習題</button>' : ""}
+        ${StudyCommunity.enabled ? link(StudySite.courseLink("discussion", course.id, unit.id), "本單元討論") +
+          link(StudySite.courseLink("discussion", course.id, unit.id, slide.page, "ask"), "問這一頁") : ""}
+        ${reportButton("page", slide.page)}
+      </div></details>
     </nav>
     <nav class="reader-footer" aria-label="教材底部翻頁">${previousPage}
       <button class="btn reader-footer-jump" type="button" data-open-page-jump aria-haspopup="dialog" aria-label="目前第 ${slide.page} 頁，跳至其他頁">p.${slide.page}</button>
@@ -896,14 +897,15 @@ function spatialHref(scene) {
 
 function activityIndex() {
   const activities = courseActivities();
-  return head("互動實驗", "跟著範例做一次，再換條件看看結果怎麼變。") +
-    (study?.guide ? `<aside class="review-entry"><div><strong>${sectionNames.guide}</strong>
+  const extras = (study?.guide ? `<aside class="review-entry"><div><strong>${sectionNames.guide}</strong>
       <p>適合學完 DHCP、DNS 和 TCP 後複習，約 10 分鐘。</p></div>${link(href("guide"), "開始複習")}</aside>` : "") +
     reviewSprintEntry() + StudyActivities.starterLinks(activities, activityHref, course.id) +
     (course.id === "lecture-05" ? `<aside class="review-entry"><div><strong>網路模擬工作台</strong><p>接線、設定 IP、排查連線故障，觀察整條封包路徑。</p></div>${link("#studio/network", "開啟工作台")}</aside>` : "") +
-    (hasTemplates() ? `<aside class="review-entry"><div><strong>C++ 競程模板</strong><p>沿著互動實驗讀虛擬碼，再下載可以直接編譯的範例。</p></div>${link(href("templates"), "開啟模板")} ${link("#studio/cpp/bfs", "同步除錯台")}</aside>` : "") +
+    (hasTemplates() ? `<aside class="review-entry"><div><strong>C++ 競程模板</strong><p>沿著互動實驗讀虛擬碼，再下載可以直接編譯的範例。</p></div>${link(href("templates"), "開啟模板")} ${link("#studio/cpp/bfs", "同步除錯台")}</aside>` : "");
+  return head("互動實驗", "跟著範例做一次，再換條件看看結果怎麼變。") +
     `<div class="toolbar"><label for="activity-search">找活動</label>
     <input class="field search" id="activity-search" type="search" placeholder="觀念名稱、3D 或頁碼"></div>
+    ${extras ? `<details class="study-disclosure activity-suggestions"><summary>推薦實驗與延伸工具</summary><div>${extras}</div></details>` : ""}
     <div id="spatial-activity-index">${StudySpatial.index(StudySpatialScenes.forCourse(course.id), spatialHref)}</div>
     <p class="activity-index-count">${activities.length} 個活動，依教材單元排列</p>
     <div id="activity-index" aria-live="polite">${StudyActivities.indexCards(activities, course, activityHref)}</div>`;
@@ -2305,6 +2307,8 @@ function show(nextCourse, segments, move, nextStudy, trackReading = true, examRe
     if (scene) {
       const opener = main.querySelector(`[data-spatial-open="${scene.id}"]`);
       if (opener) {
+        const lab = opener.closest(".study-activity");
+        if (lab) { lab.open = true; bindActivity(lab); }
         opener.scrollIntoView({ block: "center", behavior: "instant" });
         opener.click();
       }

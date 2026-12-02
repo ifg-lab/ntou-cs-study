@@ -273,13 +273,15 @@ const StudyPastExams = (() => {
       { year: "all", paper: "all", lecture: "all", query: "", type: "all" };
     container.innerHTML = `${page ? `<a class="exam-back" href="${courseLink(scope.id, "learn", "", page)}">← 回 p.${page} 教材</a>` : ""}
     <div class="past-tools">
-      <a class="btn secondary" href="${archivePath(scope, "topics")}">考點索引</a>
-      <a class="btn secondary" href="${archivePath(scope, "cross-year")}">跨年份題本</a>
-      ${scope?.pending ? "" : `<a class="btn secondary" href="${archivePath(scope, "plan")}">考前練習</a>`}
       ${scope?.pending ? "" : `<a class="btn secondary" href="${archivePath(scope, "range")}">依頁碼練原題</a>`}
-      <a class="btn secondary" href="#review/exam">考古題重做清單</a>
-      <a class="btn secondary" href="#studio/exam">整卷作答工作台</a>
-      <a class="btn secondary" href="#studio/booklet">整理與分享題本</a>
+      <a class="btn secondary" href="#studio/exam">整卷作答</a>
+      <details class="study-disclosure"><summary>更多考古題工具</summary><div class="study-disclosure-links">
+        ${scope?.pending ? "" : `<a class="btn secondary" href="${archivePath(scope, "plan")}">考前練習</a>`}
+        <a class="btn secondary" href="${archivePath(scope, "topics")}">考點索引</a>
+        <a class="btn secondary" href="${archivePath(scope, "cross-year")}">跨年份題本</a>
+        <a class="btn secondary" href="#review/exam">考古題重做清單</a>
+        <a class="btn secondary" href="#studio/booklet">整理與分享題本</a>
+      </div></details>
     </div><div class="exam-archive">
     <aside class="archive-index" aria-label="考古題篩選">
       <div class="archive-index-heading"><h2>選擇考卷</h2><button class="utility" type="button" data-clear-past>清除篩選</button></div>

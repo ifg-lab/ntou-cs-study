@@ -117,15 +117,17 @@ const StudyReading = (() => {
     if (!notes) return;
     const nav = element("nav", "workspace-reader");
     nav.setAttribute("aria-label", "教材工具");
-    nav.innerHTML = `<button type="button" class="utility" data-work-compare>兩頁對照</button>
-      <button type="button" class="utility" data-work-clip disabled>選字存便條</button><span class="workspace-clip-status" role="status"></span>`;
+    nav.innerHTML = `<details class="study-disclosure workspace-reading-tools"><summary>閱讀工具</summary>
+      <div class="study-disclosure-links"><button type="button" class="utility" data-work-compare>兩頁對照</button>
+      <button type="button" class="utility" data-work-clip disabled>選字存便條</button></div></details>
+      <span class="workspace-clip-status" role="status"></span>`;
     lesson.querySelector(".lesson-reading").before(nav);
     const sections = [...notes.querySelectorAll(".lesson-explanation > h3, .lesson-reading-check > h3, .lesson-exam-writing h3")];
     if (sections.length >= 2) {
       const contents = element("details", "workspace-toc");
       contents.innerHTML = `<summary>本頁目錄 <span>${sections.length} 段</span></summary><ol>${sections.map((heading, index) =>
         `<li><button type="button" class="text-button" data-work-jump="${index}">${esc(heading.textContent)}</button></li>`).join("")}</ol>`;
-      nav.append(contents);
+      nav.prepend(contents);
       const back = element("button", "utility workspace-toc-return");
       back.type = "button";
       back.textContent = "↑ 回到跳轉前";
@@ -155,7 +157,7 @@ const StudyReading = (() => {
     const booklet = element("a", "utility");
     booklet.href = "#studio/booklet/add-p:" + course.id + ":" + slide.page;
     booklet.textContent = "加入分享題本";
-    nav.append(booklet);
+    nav.querySelector(".study-disclosure-links").append(booklet);
     const button = nav.querySelector("[data-work-clip]");
     const floating = element("button", "btn workspace-floating-clip");
     floating.type = "button";

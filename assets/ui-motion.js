@@ -61,7 +61,7 @@ const StudyUiMotion = (() => {
 
   function paintNav() {
     navFrame=0;
-    const selected=nav.querySelector("a:is([aria-current='page'],[aria-current='location'])");
+    const selected=nav.querySelector(":scope > a:is([aria-current='page'],[aria-current='location'])");
     if (!selected?.offsetWidth || !nav.offsetWidth) {
       nav.removeAttribute("data-ui-nav-mark");
       return;
@@ -110,7 +110,6 @@ const StudyUiMotion = (() => {
       }
     },{rootMargin:"0px 0px -28px 0px",threshold:.04});
     const observe=target=>{if (!viewed.has(keyFor(target))) reveal.observe(target);};
-    observe(home.querySelector(".home-study-routes"));
     observe(home.querySelector("#updates-card"));
     for (const card of list.children) observe(card);
     new MutationObserver(records=>{

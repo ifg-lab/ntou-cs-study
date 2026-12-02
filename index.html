@@ -16,13 +16,13 @@
   <meta property="og:image:alt" content="海洋大學計算機概論網站的計算機與電路插畫">
   <title>海洋大學計算機概論｜課程複習站</title>
   <link rel="icon" type="image/svg+xml" href="assets/study-icon.svg">
-  <link rel="stylesheet" href="assets/site.css?v=reading-layout">
+  <link rel="stylesheet" href="assets/site.css?v=study-navigation">
   <link rel="stylesheet" href="assets/community.css?v=department-picker">
   <link rel="stylesheet" href="assets/preferences.css?v=reading-layout">
   <link rel="stylesheet" href="assets/search.css?v=1">
-  <link rel="stylesheet" href="assets/ui-motion.css?v=1">
-  <link rel="stylesheet" href="assets/study-workspace.css?v=1">
-  <link rel="stylesheet" href="assets/studio.css?v=trace">
+  <link rel="stylesheet" href="assets/ui-motion.css?v=study-navigation">
+  <link rel="stylesheet" href="assets/study-workspace.css?v=study-navigation">
+  <link rel="stylesheet" href="assets/studio.css?v=study-navigation">
   <script defer src="assets/catalog.js?v=chapter-seven"></script>
   <script defer src="assets/preferences.js?v=exam-recall"></script>
   <script defer src="assets/community-config.js?v=republish"></script>
@@ -35,13 +35,13 @@
   <script defer src="assets/exam-coverage.js?v=abstraction"></script>
   <script defer src="assets/exam-drafts.js?v=studio"></script>
   <script defer src="assets/motion.js?v=1"></script>
-  <script defer src="assets/ui-motion.js?v=1"></script>
+  <script defer src="assets/ui-motion.js?v=study-navigation"></script>
   <script defer src="assets/site-art.js?v=2"></script>
   <script defer src="assets/study-workspace.js?v=chapter-seven"></script>
   <script defer src="assets/studio-notes.js?v=chapter-seven"></script>
-  <script defer src="assets/study-reading.js?v=booklet"></script>
-  <script defer src="assets/studio.js?v=synced-trace"></script>
-  <script defer src="assets/site.js?v=synced-trace"></script>
+  <script defer src="assets/study-reading.js?v=study-navigation"></script>
+  <script defer src="assets/studio.js?v=study-navigation"></script>
+  <script defer src="assets/site.js?v=study-navigation"></script>
   <script defer src="assets/search.js?v=exam-results"></script>
   <script defer src="assets/traffic.js?v=3"></script>
   <script defer src="assets/announcements.js?v=5"></script>
@@ -74,7 +74,7 @@
         <a href="#courses">課程目錄</a>
         <a href="#past-exams">考古題</a>
         <a href="#past-exams/mock">模擬小考</a>
-        <a href="#updates">更新日誌</a>
+        <a href="#studio">學習工作台</a>
       </nav>
       <div class="header-tools">
         <button class="utility search-trigger" id="open-search" type="button" aria-label="搜尋" aria-haspopup="dialog" hidden>
@@ -150,17 +150,11 @@
                 <a class="home-mistakes-link" id="home-mistakes-link" href="#home-progress" hidden></a>
               </div>
               <a class="btn light" id="browse-courses" href="#courses">查看課程目錄 <span aria-hidden="true">↓</span></a>
-              <a class="home-text-link" href="#past-exams">歷年考古題 <span aria-hidden="true">↗</span></a>
             </div>
           </div>
         </section>
       </div>
       <div class="home-content">
-        <nav class="home-study-routes" aria-label="選擇複習方式">
-          <a href="#courses"><strong>跟著老師讀</strong><span>選章次 · 看投影片與詳解</span><span aria-hidden="true">↘</span></a>
-          <a href="#past-exams/range"><strong>練指定範圍</strong><span>用已讀頁或自選講義範圍出題</span><span aria-hidden="true">→</span></a>
-          <a href="#past-exams/plan"><strong>準備考試</strong><span>依可用時間與範圍排一輪原題</span><span aria-hidden="true">→</span></a>
-        </nav>
         <section class="course-index" id="courses" aria-labelledby="courses-title">
           <div class="course-index-heading">
             <h2 id="courses-title" tabindex="-1">課程目錄</h2>

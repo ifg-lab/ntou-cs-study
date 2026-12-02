@@ -7,6 +7,8 @@
 .studio-kicker { margin:0 0 8px; color:var(--accent); font-size:.78rem; font-weight:800; letter-spacing:.07em; }
 .studio-hub, .studio-paper-list, .studio-notes-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }
 .studio-hub { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.studio-group { margin-block:1.55rem 2rem; }
+.studio-group h2 { margin:0 0 .7rem; font-size:clamp(1.15rem,2vw,1.5rem); letter-spacing:-.02em; }
 .studio-hub-card { position:relative; display:grid; grid-template-columns:46px minmax(0,1fr) auto; align-items:start; gap:16px; padding:23px 18px; min-height:132px; border:1px solid var(--border); border-radius:var(--radius); color:var(--ink); text-decoration:none; background:linear-gradient(150deg,color-mix(in srgb,var(--tint) 52%,var(--white)),var(--white) 55%); box-shadow:var(--shadow); }
 .studio-hub-card:hover { border-color:var(--accent); }
 .studio-hub-card:is(:hover,:focus-visible) .studio-hub-icon { background:color-mix(in srgb,var(--accent) 18%,var(--white)); }

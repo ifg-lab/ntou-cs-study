@@ -1,8 +1,9 @@
 .workspace-reader,.workspace-heading,.workspace-compare-controls,.workspace-actions,.workspace-experiment {
   display:flex; align-items:center; gap:.55rem 1rem; flex-wrap:wrap;
 }
-.workspace-reader {margin:0 0 1rem; padding:.65rem .8rem; background:var(--white); border:1px solid var(--border); border-radius:.75rem;}
-.workspace-reader > .utility {font-size:.9rem;}
+.workspace-reader {margin:0 0 .9rem; padding:.12rem 0 .6rem; gap:.45rem .55rem; align-items:flex-start;}
+.workspace-reading-tools[open] {flex:1 1 100%;}
+.workspace-clip-status:empty {display:none;}
 .workspace-heading {justify-content:space-between; margin-bottom:1rem;}
 .workspace-heading h2 {margin:0; font-size:clamp(1.22rem,3vw,1.6rem);}
 .workspace-heading form {margin:0;}
@@ -11,7 +12,8 @@
 .workspace-term {font:inherit; color:inherit; border:0; padding:0; background:none; cursor:pointer; text-decoration:underline dotted var(--accent) .12em; text-underline-offset:.21em;}
 .workspace-term:hover,.workspace-term:focus-visible {color:var(--accent);}
 .workspace-toc {position:relative;}
-.workspace-toc summary {cursor:pointer;font-weight:650; padding:.4rem;}
+.workspace-toc summary {cursor:pointer;font-weight:700; padding:.52rem .7rem; min-height:40px; font-size:.87rem;
+  border:1px solid var(--border); border-radius:8px; background:var(--white); }
 .workspace-toc summary span {margin-inline-start:.3rem; color:var(--muted); font-size:.82em;}
 .workspace-toc ol {padding-inline:1.45rem .5rem; margin:.3rem; max-height:55dvh; overflow:auto;}
 .workspace-toc li+li {margin-top:.36rem;}

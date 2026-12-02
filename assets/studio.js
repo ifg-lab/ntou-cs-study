@@ -11,6 +11,11 @@ const StudyStudio = (() => {
     booklet: { label: "可分享的複習題本", chapter: "講義 · 考古題 · 互動實驗", description: "把要複習的內容排成一條路線，做成連結分享給同學。", icon: '<path d="M8 12h8m-4-4v8M6 3h12a2 2 0 0 1 2 2v15l-8-3-8 3V5a2 2 0 0 1 2-2Z"/>' },
     offline: { label: "離線章節", chapter: "Chapter 0–7 · 下載到裝置", description: "把有需要的教材帶在裝置上，連線中斷也能繼續讀。", icon: '<path d="M6 15H4a3 3 0 0 1 0-6 5 5 0 0 1 9-3 4 4 0 0 1 7 2 4 4 0 0 1 0 7h-2m-6-4v10m-4-4 4 4 4-4"/>' }
   };
+  const groups = [
+    ["互動實驗", ["network", "cpp", "trace"]],
+    ["考前練習", ["diagnosis", "exam", "booklet"]],
+    ["筆記與離線教材", ["notes", "offline"]]
+  ];
   const icon = entry => '<svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+entry.icon+'</svg>';
   let teardown;
   function render(container, area, mode, escape) {
@@ -35,8 +40,11 @@ const StudyStudio = (() => {
       };
       teardown=renderer[area]();
     }else{
-      container.insertAdjacentHTML("beforeend",'<div class="studio-hub">'+Object.entries(links).map(([id,item])=>
-        '<a class="studio-hub-card" href="#studio/'+id+'"><span class="studio-hub-icon">'+icon(item)+'</span><span><small>'+item.chapter+'</small><strong>'+escape(item.label)+'</strong><span>'+escape(item.description)+'</span></span><span class="studio-arrow" aria-hidden="true">↗</span></a>').join("")+'</div>');
+      container.insertAdjacentHTML("beforeend",groups.map(([label,ids])=>
+        '<section class="studio-group"><h2>'+escape(label)+'</h2><div class="studio-hub">'+ids.map(id=>{
+          const item=links[id];
+          return '<a class="studio-hub-card" href="#studio/'+id+'"><span class="studio-hub-icon">'+icon(item)+'</span><span><small>'+item.chapter+'</small><strong>'+escape(item.label)+'</strong><span>'+escape(item.description)+'</span></span><span class="studio-arrow" aria-hidden="true">↗</span></a>';
+        }).join("")+'</div></section>').join(""));
     }
     return container.querySelector("h1");
   }

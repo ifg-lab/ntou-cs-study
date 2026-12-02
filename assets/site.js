@@ -233,8 +233,7 @@ const StudySite = (() => {
   const catalogNavigation = (current, section) => `<a href="#courses"${section === "courses" ? ' aria-current="location"' : ""}>課程目錄</a>
     <a href="#past-exams"${current === "past-exams" ? ' aria-current="page"' : ""}>考古題</a>
     <a href="#past-exams/mock"${current === "mock" ? ' aria-current="page"' : ""}>模擬小考</a>
-    <a href="#studio"${current === "studio" ? ' aria-current="page"' : ""}>學習工作台</a>
-    ${current === "home" ? `<a href="#updates"${section === "updates" ? ' aria-current="location"' : ""}>更新日誌</a>` : ""}`;
+    <a href="#studio"${current === "studio" ? ' aria-current="page"' : ""}>學習工作台</a>`;
 
   function findReview(courseId, type, id) {
     return saved[courseId]?.review.find(item => item.type === type && item.id === id);
@@ -508,7 +507,6 @@ const StudySite = (() => {
     const courseList = document.querySelector("#course-list");
     courseList.innerHTML = entries.map(entry => {
       const progress = saved[entry.id];
-      const resumed = hasReadingProgress(entry, progress);
       const to = (...path) => courseLink(entry.id, ...path);
       const id = escape(entry.id);
       const completed = Math.min(entry.pages ?? 0, progress?.done.length ?? 0);
@@ -526,10 +524,6 @@ const StudySite = (() => {
             `<span class="course-completion">${entry.pages} 頁教材</span>`}
           <span class="course-arrow" aria-hidden="true">↗</span>
         </a>
-        ${entry.pending ? "" : `<div class="course-quick">
-          ${resumed ? `<a href="${to("learn", "", progress.lastPage)}">續讀 p.${progress.lastPage}</a>` : `<a href="${to("learn")}">逐頁教學</a>`}
-          ${entry.activities ? `<a href="${to("activities")}">互動實驗</a>` : ""}
-        </div>`}
       </li>`;
     }).join("");
     StudyArt.observe(courseList);
@@ -594,7 +588,7 @@ const StudySite = (() => {
       loadResource("assets/midterm-tools.js?v=studio"), loadResource("assets/exam-topics.js?v=quiz3-2026"),
       loadResource("assets/studio-exam.js?v=1"), loadResource("assets/studio-bilingual.js?v=1")
     ]);
-    await loadResource("assets/past-exams.js?v=booklet");
+    await loadResource("assets/past-exams.js?v=study-navigation");
   }
 
   async function loadSlideInk() {
@@ -610,7 +604,7 @@ const StudySite = (() => {
     const hasFirstSpatialRelease = ["lecture-03", "lecture-05", "lecture-06", "lecture-07"].includes(entry.id);
     await Promise.all([
       loadResource("assets/activity-guides.js?v=1"),
-      loadResource("assets/activities.js?v=synced-trace"),
+      loadResource("assets/activities.js?v=study-navigation"),
       withSpatial && loadResource("assets/spatial-labs.css?v=2", true),
       withSpatial && loadResource("assets/spatial-labs.js?v=2"),
       withSpatial && loadResource("assets/spatial-scenes.js?v=2").then(() => Promise.all([
@@ -873,13 +867,13 @@ const StudySite = (() => {
     loading.innerHTML = `<p class="site-message" role="status">正在載入 ${escape(entry.label)}…</p>`;
     try {
       await Promise.all([
-        loadResource("assets/lecture.css?v=reader-width", true),
+        loadResource("assets/lecture.css?v=study-navigation", true),
         Promise.all([
           loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=notebook")),
           loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=1"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=programming-languages"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=synced-trace")),
+        ]).then(() => loadResource("assets/lecture.js?v=study-navigation")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;
@@ -1065,6 +1059,14 @@ const StudySite = (() => {
     const courseCurrent = document.querySelector("#course-nav-current");
     const expanded = () => more.getAttribute("aria-expanded") === "true";
     const courseExpanded = () => courseToggle.getAttribute("aria-expanded") === "true";
+    const chapterTools = () => topNav.querySelector(".chapter-tools[open]");
+    function closeChapterTools(restoreFocus = false) {
+      const tools = chapterTools();
+      if (!tools) return false;
+      tools.open = false;
+      if (restoreFocus) tools.querySelector("summary").focus();
+      return true;
+    }
     let openedDialog;
 
     function close(restoreFocus = false) {
@@ -1074,6 +1076,7 @@ const StudySite = (() => {
 
     function closeCourse(restoreFocus = false) {
       courseToggle.setAttribute("aria-expanded", "false");
+      closeChapterTools();
       if (restoreFocus && mobile.matches) courseToggle.focus();
     }
 
@@ -1081,11 +1084,14 @@ const StudySite = (() => {
       if (courseExpanded()) { closeCourse(); return; }
       close();
       courseToggle.setAttribute("aria-expanded", "true");
-      (topNav.querySelector("[aria-current]") ?? topNav.querySelector("a"))?.focus();
+      const active = topNav.querySelector("[aria-current]");
+      (active?.closest(".chapter-tools")?.querySelector("summary") ?? active ?? topNav.querySelector("a"))?.focus();
     });
     topNav.addEventListener("click", event => {
       const link = event.target.closest("a");
-      if (courseExpanded() && link) closeCourse(link.hash === location.hash);
+      if (!link) return;
+      if (courseExpanded()) closeCourse(link.hash === location.hash);
+      else closeChapterTools(link.hash === location.hash);
     });
     more.addEventListener("click", () => {
       if (expanded()) { close(); return; }
@@ -1111,10 +1117,13 @@ const StudySite = (() => {
     document.addEventListener("click", event => {
       if (expanded() && !more.contains(event.target) && !resources.contains(event.target)) close();
       if (courseExpanded() && !courseToggle.contains(event.target) && !topNav.contains(event.target)) closeCourse();
+      if (!chapterTools()?.contains(event.target)) closeChapterTools();
     });
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && expanded()) { event.preventDefault(); close(true); }
-      if (event.key === "Escape" && courseExpanded()) { event.preventDefault(); closeCourse(true); }
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog:modal")) return;
+      if (expanded()) { event.preventDefault(); close(true); }
+      else if (closeChapterTools(true)) event.preventDefault();
+      else if (courseExpanded()) { event.preventDefault(); closeCourse(true); }
     });
     window.addEventListener("hashchange", () => { close(); closeCourse(); });
 
