@@ -16,7 +16,7 @@
   <meta property="og:image:alt" content="海洋大學計算機概論網站的計算機與電路插畫">
   <title>海洋大學計算機概論｜課程複習站</title>
   <link rel="icon" type="image/svg+xml" href="assets/study-icon.svg">
-  <link rel="stylesheet" href="assets/site.css?v=reading-time">
+  <link rel="stylesheet" href="assets/site.css?v=weekly-board">
   <link rel="stylesheet" href="assets/community.css?v=department-picker">
   <link rel="stylesheet" href="assets/preferences.css?v=reading-layout">
   <link rel="stylesheet" href="assets/search.css?v=1">
@@ -41,8 +41,9 @@
   <script defer src="assets/studio-notes.js?v=chapter-seven"></script>
   <script defer src="assets/study-reading.js?v=study-navigation"></script>
   <script defer src="assets/studio.js?v=study-navigation"></script>
-  <script defer src="assets/study-reading-time.js?v=1"></script>
+  <script defer src="assets/study-reading-time.js?v=weekly"></script>
   <script defer src="assets/site.js?v=reading-time"></script>
+  <script defer src="assets/study-leaderboard.js?v=1"></script>
   <script defer src="assets/search.js?v=exam-results"></script>
   <script defer src="assets/traffic.js?v=3"></script>
   <script defer src="assets/announcements.js?v=5"></script>
@@ -167,6 +168,24 @@
           <div class="course-index-heading"><h2 id="home-progress-title" tabindex="-1">我的進度</h2></div>
           <div id="home-workspace"></div>
           <ul id="home-progress-list"></ul>
+        </section>
+        <section class="weekly-board" id="weekly-leaderboard" aria-labelledby="weekly-title"
+          data-endpoint="https://ntou-study-leaderboard.page-ai.workers.dev/weekly">
+          <header class="weekly-heading">
+            <div><h2 id="weekly-title">本週閱讀排行榜</h2><p>台灣時間每週一 00:00 換榜 <span data-weekly-period></span></p></div>
+            <details class="study-disclosure">
+              <summary>填暱稱加入</summary>
+              <form>
+                <label for="weekly-name">公開暱稱</label>
+                <p id="weekly-privacy">加入後，暱稱和本週在逐頁教學的閱讀時間會公開。讀滿 1 分鐘即可列入排行。</p>
+                <input id="weekly-name" class="field" name="nickname" maxlength="40" aria-describedby="weekly-privacy" required>
+                <div class="weekly-actions"><button class="btn" type="submit">儲存暱稱</button><button class="utility" type="button" data-weekly-leave hidden>退出週榜</button></div>
+                <p role="status"></p>
+              </form>
+            </details>
+          </header>
+          <p class="weekly-status" data-weekly-status role="status">正在載入本週排行…</p>
+          <ol aria-label="本週閱讀時間前十名"></ol>
         </section>
         <section class="home-updates" id="updates" aria-labelledby="updates-title">
           <header class="updates-heading">

@@ -77,6 +77,7 @@ const StudyReadingTime = (() => {
 
   function sync(resume = true) {
     clearTimeout(timer);
+    const wasActive = Boolean(sample);
     const now = Date.now(), clock = performance.now();
     if (sample) {
       const elapsed = now - sample.wall;
@@ -91,6 +92,7 @@ const StudyReadingTime = (() => {
     sample = resume && reading && !records.open && !document.hidden && document.hasFocus() && clock < lastAction + idle
       ? { wall: now, clock } : undefined;
     if (sample) timer = setTimeout(sync, tick);
+    if (wasActive !== Boolean(sample)) document.dispatchEvent(new Event("study-reading-active"));
     paint();
   }
 
@@ -117,6 +119,7 @@ const StudyReadingTime = (() => {
   return {
     setReading(active) { reading = active; if (active) wake(); else sync(false); },
     refresh: sync,
+    isActive: () => Boolean(sample),
     exportData() { sync(); return intervals(); },
     merge(value) {
       if (value?.length) pending = union([...pending, ...value]);

@@ -699,6 +699,55 @@ html[data-view="home"] .header-inner { max-width: 1392px; }
 #home .course-index:first-child { margin-top: 0; }
 .course-index-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; margin-bottom: 13px; }
 .course-index h2 { font-size: clamp(1.42rem, 3vw, 2.08rem); letter-spacing: -.035em; }
+.weekly-board {
+  margin-top:clamp(38px,6vw,76px);
+  padding:clamp(15px,3.2vw,27px);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  background:var(--white);
+}
+.weekly-heading {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:10px 16px;
+  align-items:start;
+}
+.weekly-heading h2 { font-size:clamp(1.3rem,2.65vw,2rem); }
+.weekly-heading p, .weekly-status { color:var(--muted); font-size:.88rem; }
+.weekly-heading [data-weekly-period]:not(:empty)::before { content:" · "; }
+.weekly-heading details[open] { grid-column:1 / -1; }
+.weekly-heading form {
+  display:grid;
+  gap:7px;
+  width:min(100%,26rem);
+  margin-top:8px;
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:var(--paper);
+}
+.weekly-heading label { font-size:.9rem; font-weight:700; }
+.weekly-heading .field { min-width:0; width:100%; }
+.weekly-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.weekly-heading [role=status]:empty, .weekly-status:empty, .weekly-board ol:empty { display:none; }
+.weekly-status { margin-top:.8rem; }
+.weekly-board ol { margin:13px 0 0; padding:0; list-style:none; }
+.weekly-board li {
+  display:grid;
+  grid-template-columns:1.8rem minmax(0,1fr) auto;
+  align-items:center;
+  gap:9px;
+  min-height:42px;
+  border-top:1px solid var(--border);
+  font-variant-numeric:tabular-nums;
+}
+.weekly-board li b { overflow-wrap:anywhere; }
+.weekly-rank { color:var(--accent); text-align:center; font:700 .86rem var(--mono); }
+.weekly-board li:first-child .weekly-rank { border-radius:6px; background:var(--tint); padding:.25rem 0; }
+@media (max-width:460px) {
+  .weekly-heading { grid-template-columns:minmax(0,1fr); }
+  .weekly-board li { font-size:.9rem; }
+}
 .home-updates { margin-top:clamp(44px,7vw,96px); }
 .updates-heading {
   display:flex;
