@@ -16,7 +16,7 @@
   <meta property="og:image:alt" content="海洋大學計算機概論網站的計算機與電路插畫">
   <title>海洋大學計算機概論｜課程複習站</title>
   <link rel="icon" type="image/svg+xml" href="assets/study-icon.svg">
-  <link rel="stylesheet" href="assets/site.css?v=weekly-board">
+  <link rel="stylesheet" href="assets/site.css?v=weekly-board-link">
   <link rel="stylesheet" href="assets/community.css?v=department-picker">
   <link rel="stylesheet" href="assets/preferences.css?v=reading-layout">
   <link rel="stylesheet" href="assets/search.css?v=1">
@@ -42,8 +42,8 @@
   <script defer src="assets/study-reading.js?v=study-navigation"></script>
   <script defer src="assets/studio.js?v=study-navigation"></script>
   <script defer src="assets/study-reading-time.js?v=weekly"></script>
-  <script defer src="assets/site.js?v=reading-time"></script>
-  <script defer src="assets/study-leaderboard.js?v=1"></script>
+  <script defer src="assets/site.js?v=weekly-board"></script>
+  <script defer src="assets/study-leaderboard.js?v=2"></script>
   <script defer src="assets/search.js?v=exam-results"></script>
   <script defer src="assets/traffic.js?v=3"></script>
   <script defer src="assets/announcements.js?v=5"></script>
@@ -169,10 +169,10 @@
           <div id="home-workspace"></div>
           <ul id="home-progress-list"></ul>
         </section>
-        <section class="weekly-board" id="weekly-leaderboard" aria-labelledby="weekly-title"
+        <section class="weekly-board" id="weekly-leaderboard" aria-labelledby="weekly-leaderboard-title"
           data-endpoint="https://ntou-study-leaderboard.page-ai.workers.dev/weekly">
           <header class="weekly-heading">
-            <div><h2 id="weekly-title">本週閱讀排行榜</h2><p>台灣時間每週一 00:00 換榜 <span data-weekly-period></span></p></div>
+            <div><h2 id="weekly-leaderboard-title" tabindex="-1">本週閱讀排行榜</h2><p>台灣時間每週一 00:00 換榜 <span data-weekly-period></span></p></div>
             <details class="study-disclosure">
               <summary>填暱稱加入</summary>
               <form>

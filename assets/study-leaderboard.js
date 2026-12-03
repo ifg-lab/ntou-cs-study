@@ -18,7 +18,7 @@
   const period = board.querySelector("[data-weekly-period]");
   const date = new Intl.DateTimeFormat("zh-TW", { timeZone: "Asia/Taipei", month: "numeric", day: "numeric" });
   let member = read(), busy = false, activeSent = false, beat, boardVisible = false, loading = false;
-  let expires = 0, previous = [];
+  let expires = 0, rollover, previous = [];
 
   function read() {
     try {
@@ -84,6 +84,16 @@
       expires = data.end;
       previous = data.entries;
       paintBoard(previous);
+      clearTimeout(rollover);
+      if (expires > Date.now()) {
+        rollover = setTimeout(() => {
+          previous = [];
+          rows.replaceChildren();
+          period.textContent = "";
+          boardStatus.textContent = "正在載入新一週的排行…";
+          loadBoard();
+        }, expires - Date.now());
+      }
     } catch {
       if (Date.now() >= expires) {
         rows.replaceChildren();

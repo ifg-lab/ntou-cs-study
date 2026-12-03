@@ -712,7 +712,7 @@ html[data-view="home"] .header-inner { max-width: 1392px; }
   gap:10px 16px;
   align-items:start;
 }
-.weekly-heading h2 { font-size:clamp(1.3rem,2.65vw,2rem); }
+.weekly-heading h2 { font-size:clamp(1.3rem,2.65vw,2rem); scroll-margin-top:calc(var(--header-height) + 16px); }
 .weekly-heading p, .weekly-status { color:var(--muted); font-size:.88rem; }
 .weekly-heading [data-weekly-period]:not(:empty)::before { content:" · "; }
 .weekly-heading details[open] { grid-column:1 / -1; }

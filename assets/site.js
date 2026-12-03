@@ -842,7 +842,7 @@ const StudySite = (() => {
       document.title = "海洋大學計算機概論｜課程複習站";
       topNav.innerHTML = catalogNavigation("home", id);
       paintHomeCourses();
-      if (id === "courses" || id === "updates" || (id === "home-progress" && !homeProgress.hidden)) {
+      if (id === "courses" || id === "updates" || id === "weekly-leaderboard" || (id === "home-progress" && !homeProgress.hidden)) {
         const heading = document.getElementById(`${id}-title`);
         heading.focus({ preventScroll: true });
         heading.scrollIntoView({ block: "start" });
