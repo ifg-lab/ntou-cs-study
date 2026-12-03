@@ -669,6 +669,7 @@ const StudySite = (() => {
     };
     const origin = history.state?.lessonExamReturn;
     lectureView.show(data, segments, move, courseStudy, trackReading, origin?.source === location.hash ? origin : undefined);
+    StudyReadingTime.setReading(document.querySelector("#lecture-view").dataset.section === "learn");
   }
 
   async function navigate(move = true, trackReading = true) {
@@ -685,6 +686,7 @@ const StudySite = (() => {
       main.focus({ preventScroll: true });
       return;
     }
+    StudyReadingTime.setReading(false);
     const revision = ++routing;
     const entry = chapterForRoute(routeId);
     const id = entry?.id ?? routeId;
@@ -909,20 +911,22 @@ const StudySite = (() => {
     clearImport();
     showRecordStatus("");
     dialog.showModal();
+    StudyReadingTime.refresh();
   });
   dialog.addEventListener("close", clearImport);
   document.querySelector("#records-export").addEventListener("click", async () => {
     const examDrafts = StudyExamDrafts.exportDrafts();
     const workspace = StudyWorkspace.exportData();
+    const readingTime = StudyReadingTime.exportData();
     let inkSheets;
     try { inkSheets = await (await loadSlideInk()).exportSheets(); }
     catch { showRecordStatus("未能讀取手寫筆記，請重試匯出。", true); return; }
     if (!Object.keys(saved).length && !Object.keys(examDrafts).length && !Object.keys(inkSheets).length &&
-        !workspace.resume && !workspace.plan.length && !Object.keys(workspace.clips).length && !Object.keys(workspace.attempts).length && !Object.keys(workspace.confidence).length) {
+        !readingTime.length && !workspace.resume && !workspace.plan.length && !Object.keys(workspace.clips).length && !Object.keys(workspace.attempts).length && !Object.keys(workspace.confidence).length) {
       showRecordStatus("目前沒有可匯出的學習紀錄。");
       return;
     }
-    const content = JSON.stringify({ format: backupFormat, version: 1, courses: saved, examDrafts, inkSheets, workspace });
+    const content = JSON.stringify({ format: backupFormat, version: 1, courses: saved, examDrafts, inkSheets, workspace, readingTime });
     const url = URL.createObjectURL(new Blob([content], { type: "application/json" }));
     const download = document.createElement("a");
     download.href = url;
@@ -951,6 +955,7 @@ const StudySite = (() => {
       }
       const examDrafts = StudyExamDrafts.prepareImport(backup.examDrafts);
       const draftCount = Object.keys(examDrafts).length;
+      const readingTime = backup.readingTime === undefined ? [] : StudyReadingTime.normalize(backup.readingTime);
       const inkSheets = backup.inkSheets === undefined ? {} : (await loadSlideInk()).validateSheets(backup.inkSheets);
       if (revision !== importRevision) return;
       const inkCount = Object.keys(inkSheets).length;
@@ -961,7 +966,7 @@ const StudySite = (() => {
       const clips = Object.keys(workspace?.clips ?? {}).length;
       const attempts = Object.keys(workspace?.attempts ?? {}).length;
       const confidence = Object.keys(workspace?.confidence ?? {}).length;
-      if (!included.length && !draftCount && !inkCount && !clips && !attempts && !confidence && !workspace?.plan.length && !workspace?.resume)
+      if (!included.length && !draftCount && !inkCount && !clips && !attempts && !confidence && !readingTime.length && !workspace?.plan.length && !workspace?.resume)
         throw new Error("檔案裡沒有這個網站的學習紀錄。");
       const normalized = Object.fromEntries(included.map(entry => [entry.id, normalizeProgress(courses[entry.id], entry)]));
       const summary = included.map(entry => {
@@ -980,7 +985,8 @@ const StudySite = (() => {
       if (confidence) summary.push(`${confidence} 題作答把握紀錄`);
       if (workspace?.plan.length) summary.push(`${workspace.plan.length} 項考前清單`);
       if (workspace?.resume) summary.push("1 個上次使用位置");
-      pendingImport = { courses: normalized, examDrafts, inkSheets, workspace };
+      if (readingTime.length) summary.push("累計閱讀時間 " + StudyReadingTime.format(StudyReadingTime.totals(readingTime).lifetime) + "（合併重疊時段）");
+      pendingImport = { courses: normalized, examDrafts, inkSheets, workspace, readingTime };
       const preview = dialog.querySelector("#records-preview");
       preview.querySelector("ul").innerHTML = summary.map(item => `<li>${escape(item)}</li>`).join("");
       preview.hidden = false;
@@ -1040,7 +1046,8 @@ const StudySite = (() => {
         } else saved[courseId] = { ...progress, review: progress.review ?? current?.review ?? [], notes: progress.notes ?? current?.notes ?? {} };
       }
       clearImport();
-      const stored = persist();
+      const timeStored = StudyReadingTime.merge(next.readingTime);
+      const stored = persist() && timeStored;
       navigate(false);
       showRecordStatus(stored ? "已套用學習紀錄。" : "已套用到這次瀏覽。瀏覽器無法儲存，關閉前請先匯出。", !stored);
     } finally { applyRecord.disabled = false; }

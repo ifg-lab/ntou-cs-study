@@ -16,7 +16,7 @@
   <meta property="og:image:alt" content="海洋大學計算機概論網站的計算機與電路插畫">
   <title>海洋大學計算機概論｜課程複習站</title>
   <link rel="icon" type="image/svg+xml" href="assets/study-icon.svg">
-  <link rel="stylesheet" href="assets/site.css?v=study-navigation">
+  <link rel="stylesheet" href="assets/site.css?v=reading-time">
   <link rel="stylesheet" href="assets/community.css?v=department-picker">
   <link rel="stylesheet" href="assets/preferences.css?v=reading-layout">
   <link rel="stylesheet" href="assets/search.css?v=1">
@@ -41,7 +41,8 @@
   <script defer src="assets/studio-notes.js?v=chapter-seven"></script>
   <script defer src="assets/study-reading.js?v=study-navigation"></script>
   <script defer src="assets/studio.js?v=study-navigation"></script>
-  <script defer src="assets/site.js?v=reader-keys"></script>
+  <script defer src="assets/study-reading-time.js?v=1"></script>
+  <script defer src="assets/site.js?v=reading-time"></script>
   <script defer src="assets/search.js?v=exam-results"></script>
   <script defer src="assets/traffic.js?v=3"></script>
   <script defer src="assets/announcements.js?v=5"></script>
@@ -378,7 +379,16 @@
       <h2 id="records-title">學習紀錄</h2>
       <form method="dialog"><button class="utility" type="submit" autofocus>關閉</button></form>
     </div>
-    <p>把已讀頁、答題紀錄、複習清單、文字和手寫筆記帶到另一台裝置。</p>
+    <section class="reading-time" aria-labelledby="reading-time-title">
+      <h3 id="reading-time-title">閱讀時間</h3>
+      <dl>
+        <div><dt>今天</dt><dd data-reading-duration="today">0 分鐘</dd></div>
+        <div><dt>本週</dt><dd data-reading-duration="week">0 分鐘</dd></div>
+        <div><dt>累計</dt><dd data-reading-duration="lifetime">0 分鐘</dd></div>
+      </dl>
+      <p>依台灣時間統計，每週從週一開始。逐頁教學停留在前景時才計時，5 分鐘無操作會暫停。</p>
+    </section>
+    <p>匯出可備份閱讀時間、已讀頁、答題紀錄、複習清單和筆記。</p>
     <div class="records-actions">
       <button class="btn" id="records-export" type="button">匯出紀錄</button>
       <button class="btn secondary" id="records-import" type="button">選擇匯入檔案</button>

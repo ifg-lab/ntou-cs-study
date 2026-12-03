@@ -920,6 +920,14 @@ html[data-view="home"] .header-inner { max-width: 1392px; }
 .records-heading h2 { font-size: 1.4rem; }
 .records-heading .utility { border-color: var(--border); }
 .records-dialog p { color: var(--muted); }
+.reading-time { margin:16px 0; padding-bottom:14px; border-bottom:1px solid var(--border); }
+.reading-time h3 { margin-bottom:8px; font-size:1rem; }
+.reading-time dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:0; }
+.reading-time dl > div { padding:.63rem .55rem; background:var(--paper); border:1px solid var(--border); border-radius:8px; }
+.reading-time dt { color:var(--muted); font-size:.8rem; font-weight:700; }
+.reading-time dd { margin:.18rem 0 0; color:var(--ink); font-weight:760; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.reading-time dl > div:first-child { border-color:color-mix(in srgb,var(--accent) 46%,var(--border)); background:var(--tint); }
+.reading-time p { margin:8px 0 0; font-size:.81rem; }
 .records-actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 17px 0 8px; }
 .records-status:not(:empty) { margin: 10px 0; font-size: .9rem; }
 .records-status[data-error] { color: var(--accent); }
