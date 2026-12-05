@@ -179,13 +179,15 @@
   });
   details.addEventListener("toggle", () => { if (!details.open) paintMember(); });
   document.addEventListener("study-reading-active", () => schedule());
-  window.addEventListener("pagehide", () => {
+  function suspend() {
     clearTimeout(beat);
     if (member?.nickname && activeSent) {
       activeSent = false;
       request({ action: "pulse", key: member.key, tab, active: false }).catch(() => {});
     }
-  });
+  }
+  window.addEventListener("pagehide", suspend);
+  document.addEventListener("freeze", suspend);
   window.addEventListener("online", () => { loadBoard(); schedule(); });
   window.addEventListener("storage", event => {
     if (event.key !== key) return;
@@ -194,8 +196,8 @@
     schedule();
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) pulse();
-    else loadBoard();
+    pulse();
+    if (!document.hidden) loadBoard();
   });
   new IntersectionObserver(([entry]) => {
     boardVisible = entry.isIntersecting;

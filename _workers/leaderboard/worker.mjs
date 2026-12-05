@@ -4,7 +4,8 @@ import { DurableObject } from "cloudflare:workers";
 const day = 86_400_000;
 const week = 7 * day;
 const utcOffset = 8 * 3_600_000;
-const allowedGap = 45_000;
+// Hidden browser tabs can run heartbeat timers only about once per minute.
+const allowedGap = 90_000;
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 
 export function startOfWeek(now) {
@@ -52,6 +53,8 @@ export class StudyWeeklyLeaderboard extends DurableObject {
       if (!row) return false;
       if (!active && row.tab !== tab) return true;
       const elapsed = row.seen === null ? Infinity : now - row.seen;
+      // Keep a single heartbeat owner while other tabs continue reading in the background.
+      if (row.tab && row.tab !== tab && elapsed >= 0 && elapsed <= allowedGap) return true;
       const credit = row.tab === tab && elapsed > 0 && elapsed <= allowedGap ? now - Math.max(start, row.seen) : 0;
       const total = (row.started === start ? row.ms : 0) + credit;
       this.sql.exec("UPDATE members SET started=?, updated=?, ms=?, tab=?, seen=? WHERE id=?",

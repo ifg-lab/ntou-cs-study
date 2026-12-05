@@ -970,7 +970,10 @@ html[data-view="home"] .header-inner { max-width: 1392px; }
 .records-heading .utility { border-color: var(--border); }
 .records-dialog p { color: var(--muted); }
 .reading-time { margin:16px 0; padding-bottom:14px; border-bottom:1px solid var(--border); }
-.reading-time h3 { margin-bottom:8px; font-size:1rem; }
+.reading-time-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; margin-bottom:8px; }
+.reading-time h3 { font-size:1rem; }
+.reading-time [data-reading-toggle] { min-height:40px; border-color:var(--border); }
+.reading-time .reading-time-status { color:var(--accent); font-weight:740; }
 .reading-time dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:0; }
 .reading-time dl > div { padding:.63rem .55rem; background:var(--paper); border:1px solid var(--border); border-radius:8px; }
 .reading-time dt { color:var(--muted); font-size:.8rem; font-weight:700; }

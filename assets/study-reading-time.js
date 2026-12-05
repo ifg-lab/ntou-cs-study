@@ -2,13 +2,21 @@
 
 const StudyReadingTime = (() => {
   const key = "ntou-cs-study-reading-time";
+  const pauseKey = "ntou-cs-study-reading-paused";
   const day = 86_400_000;
   const taipeiOffset = 8 * 3_600_000;
-  const idle = 5 * 60_000;
   const tick = 5000;
-  const longestTick = 15_000;
+  // Browsers may reduce background timer frequency to about one tick per minute.
+  const longestTick = 90_000;
   const records = document.querySelector("#records-dialog");
-  let reading = false, timer, sample, lastAction = 0, pending = [];
+  const toggle = records.querySelector("[data-reading-toggle]");
+  const status = records.querySelector("[data-reading-status]");
+  let reading = false, suspended = false, paused = readPause(), timer, sample, pending = [];
+
+  function readPause() {
+    try { return localStorage.getItem(pauseKey) === "1"; }
+    catch { return false; }
+  }
 
   function union(intervals) {
     const merged = [];
@@ -70,12 +78,15 @@ const StudyReadingTime = (() => {
 
   function paint() {
     if (!records.open) return;
+    const label = paused ? "已暫停" : sample ? "計時中" : "開啟逐頁教學後開始計時";
+    if (status.textContent !== label) status.textContent = label;
+    toggle.textContent = paused ? "繼續計時" : "暫停計時";
     for (const [period, duration] of Object.entries(totals(intervals()))) {
       records.querySelector('[data-reading-duration="' + period + '"]').textContent = format(duration);
     }
   }
 
-  function sync(resume = true) {
+  function sync() {
     clearTimeout(timer);
     const wasActive = Boolean(sample);
     const now = Date.now(), clock = performance.now();
@@ -84,40 +95,46 @@ const StudyReadingTime = (() => {
       const measured = clock - sample.clock;
       // Ignore jumps in the system clock or a suspended browser's long, missed ticks.
       if (elapsed > 0 && elapsed <= longestTick && measured <= longestTick && Math.abs(elapsed - measured) < 1000) {
-        const end = Math.min(now, sample.wall + Math.floor(lastAction + idle - sample.clock));
-        if (end > sample.wall) pending.push([sample.wall, end]);
+        pending.push([sample.wall, now]);
       }
     }
     save();
-    sample = resume && reading && !records.open && !document.hidden && document.hasFocus() && clock < lastAction + idle
-      ? { wall: now, clock } : undefined;
+    sample = reading && !paused && !suspended ? { wall: now, clock } : undefined;
     if (sample) timer = setTimeout(sync, tick);
     if (wasActive !== Boolean(sample)) document.dispatchEvent(new Event("study-reading-active"));
     paint();
   }
 
-  function wake() {
-    // Settle any previous period against the old idle deadline before extending it.
-    if (!sample || performance.now() >= lastAction + idle) sync(false);
-    lastAction = performance.now();
-    if (!sample) sync();
+  function suspend() {
+    suspended = true;
+    sync();
   }
 
-  for (const name of ["pointerdown", "keydown", "wheel"]) {
-    document.addEventListener(name, event => {
-      if (reading && event.isTrusted && !event.repeat && !records.open) wake();
-    }, { passive: true });
+  function restore() {
+    suspended = false;
+    sync();
   }
-  document.addEventListener("visibilitychange", () => document.hidden ? sync(false) : wake());
-  window.addEventListener("focus", wake);
-  window.addEventListener("blur", () => sync(false));
-  window.addEventListener("pagehide", () => sync(false));
-  window.addEventListener("pageshow", wake);
-  window.addEventListener("storage", event => { if (event.key === key) paint(); });
-  records.addEventListener("close", () => reading ? wake() : paint());
+
+  toggle.addEventListener("click", () => {
+    paused = !paused;
+    try { localStorage.setItem(pauseKey, paused ? "1" : "0"); }
+    catch { /* The control also works for this tab when storage is unavailable. */ }
+    sync();
+  });
+  document.addEventListener("visibilitychange", sync);
+  document.addEventListener("freeze", suspend);
+  document.addEventListener("resume", restore);
+  window.addEventListener("pagehide", suspend);
+  window.addEventListener("pageshow", restore);
+  window.addEventListener("storage", event => {
+    if (event.key === pauseKey || event.key === null) {
+      paused = readPause();
+      sync();
+    } else if (event.key === key) paint();
+  });
 
   return {
-    setReading(active) { reading = active; if (active) wake(); else sync(false); },
+    setReading(active) { reading = active; sync(); },
     refresh: sync,
     isActive: () => Boolean(sample),
     exportData() { sync(); return intervals(); },
