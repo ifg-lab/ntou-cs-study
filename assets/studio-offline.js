@@ -54,7 +54,7 @@ const StudyOffline = (() => {
   }
 
   function render(root, mode, escape){
-    let downloaded={}, manifest, busy, started=false;
+    let downloaded={}, manifest, busy, activeOperation, started=false;
     root.innerHTML='<p class="studio-task">先下載一章，通勤時也能看投影片、中英對照、詳解和做選擇練習。筆記及進度跟原本一樣保存在本機。</p>'+
       '<div class="studio-card studio-offline-status"><h2>此裝置的下載</h2><p data-offline-status role="status">正在讀取下載資料…</p><p data-offline-size></p><p>AI 助教和全站公告需要連線。瀏覽器清除網站資料時，會一併清除離線教材和本機紀錄。</p></div><div class="studio-paper-list" data-offline-list></div>';
     const display=root.querySelector("[data-offline-status]"), list=root.querySelector("[data-offline-list]");
@@ -70,7 +70,7 @@ const StudyOffline = (() => {
         const estimate=part?format(part.bytes+(downloaded.shell?0:manifest.shell.bytes)):"";
         return '<article class="studio-card" '+(mode===ch.id?'data-selected':'')+'><p class="studio-kicker">'+ch.label+'</p><h2>'+escape(ch.title)+'</h2>'+
           '<p>'+ch.pages+' 頁'+(has?' · 已下載 '+format(has.bytes):estimate?' · 約 '+estimate:'')+(updating?' · 有新版':'')+'</p>'+
-          (isActive?'<label>下載進度<progress max="100" value="0"></progress></label><p data-download-progress></p>':'')+
+          (isActive&&activeOperation==="download"?'<ol class="offline-download-steps" aria-label="離線下載階段"><li aria-current="step">準備清單</li><li>下載檔案</li><li>確認可離線使用</li></ol><label>下載進度<progress max="100" value="0"></progress></label><p data-download-progress></p>':'')+
           '<div class="studio-actions">'+(has?'<a class="utility" href="#'+ch.slug+'/learn">開啟教材</a>':'')+
           (isActive?'<button class="utility" data-offline-cancel>取消</button>':(has&&!updating?'':'<button class="btn" data-offline-download="'+ch.id+'" '+(!support()||!started||!manifest||busy||!navigator.onLine?'disabled':'')+'>'+(updating?"更新教材":"下載章節")+'</button>')+
           (has?'<button class="utility" data-offline-remove="'+ch.id+'" '+(busy?'disabled':'')+'>移除下載</button>':''))+'</div></article>';
@@ -81,6 +81,12 @@ const StudyOffline = (() => {
       if(!bar)return;
       bar.value=data.total?Math.round(data.done/data.total*100):0;
       detail.textContent=bar.value+"% · 這次下載 "+format(data.transferred);
+      const current = bar.value === 100 ? 2 : 1;
+      list.querySelectorAll(".offline-download-steps li").forEach((item, index) => {
+        item.toggleAttribute("data-completed", index < current);
+        if (index === current) item.setAttribute("aria-current", "step");
+        else item.removeAttribute("aria-current");
+      });
     }
     list.addEventListener("click",async event=>{
       const button=event.target.closest("button");if(!button)return;
@@ -92,6 +98,7 @@ const StudyOffline = (() => {
       const id=button.dataset.offlineDownload??button.dataset.offlineRemove;if(!id||busy)return;
       const removing=button.dataset.offlineRemove!==undefined;
       if(removing&&button.dataset.confirmation!=="true"){button.dataset.confirmation="true";button.textContent="確認移除";return;}
+      activeOperation = removing ? "remove" : "download";
       busy=id;paint();
       display.textContent=removing?"正在移除教材…":"正在下載教材…";
       try {

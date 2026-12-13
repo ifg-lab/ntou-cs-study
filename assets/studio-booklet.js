@@ -78,7 +78,7 @@ const StudyBooklet = (() => {
       root.querySelector("progress").value=checked.size;
     }
     const share=root.querySelector("[data-booklet-copy]");
-    share.onclick=()=>copyLink(title===presetName ? rootPath+"/ch4-quiz3" : urlFor(list),status);
+    share.onclick=()=>copyLink(title===presetName ? rootPath+"/ch4-quiz3" : urlFor(list),status,share);
     root.querySelector("[data-booklet-edit]").onclick=()=>{
       const draft=normalize(load(draftKey,[]));
       if(draft.length&&draft.join("|")!==list.join("|")) {
@@ -111,11 +111,12 @@ const StudyBooklet = (() => {
     update();
   }
 
-  async function copyLink(route,status){
+  async function copyLink(route,status,control){
     const link = new URL(route, location.href);
     link.search="";
     try{
       await navigator.clipboard.writeText(link.href);status.textContent="已複製連結。";
+      if (control) StudyInterface.copyConfirmed(control);
     }catch{
       const input=document.createElement("input");
       input.className="field";

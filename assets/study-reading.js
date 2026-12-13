@@ -119,6 +119,7 @@ const StudyReading = (() => {
     nav.setAttribute("aria-label", "教材工具");
     nav.innerHTML = `<details class="study-disclosure workspace-reading-tools"><summary>閱讀工具</summary>
       <div class="study-disclosure-links"><button type="button" class="utility" data-work-compare>兩頁對照</button>
+      <button type="button" class="utility" data-work-copy disabled>複製選取文字</button>
       <button type="button" class="utility" data-work-clip disabled>選字存便條</button></div></details>
       <span class="workspace-clip-status" role="status"></span>`;
     lesson.querySelector(".lesson-reading").before(nav);
@@ -128,6 +129,38 @@ const StudyReading = (() => {
       contents.innerHTML = `<summary>本頁目錄 <span>${sections.length} 段</span></summary><ol>${sections.map((heading, index) =>
         `<li><button type="button" class="text-button" data-work-jump="${index}">${esc(heading.textContent)}</button></li>`).join("")}</ol>`;
       nav.prepend(contents);
+      const jumpButtons = [...contents.querySelectorAll("[data-work-jump]")];
+      const paintReadingPosition = () => {
+        if (!contents.open || !notes.getClientRects().length) return;
+        const marker = document.querySelector(".site-header").getBoundingClientRect().bottom + 80;
+        let current = -1;
+        for (const [index, heading] of sections.entries()) {
+          if (heading.getBoundingClientRect().top <= marker) current = index;
+        }
+        jumpButtons.forEach((button, index) => {
+          if (index === current) button.setAttribute("aria-current", "location");
+          else button.removeAttribute("aria-current");
+        });
+        contents.style.setProperty("--toc-position", String((current + 1) / sections.length));
+      };
+      const observer = new IntersectionObserver(paintReadingPosition, {
+        rootMargin: "-16% 0px -70% 0px"
+      });
+      // Observe the sections so long paragraphs also update the active interval.
+      for (const heading of sections) observer.observe(heading.parentElement);
+      contents.addEventListener("toggle", paintReadingPosition);
+      const scrollPosition = () => {
+        if (!lesson.isConnected) {
+          stopTracking();
+        } else paintReadingPosition();
+      };
+      const stopTracking = () => {
+        observer.disconnect();
+        window.removeEventListener("scroll", scrollPosition);
+        window.removeEventListener("hashchange", stopTracking);
+      };
+      window.addEventListener("scroll", scrollPosition, { passive: true });
+      window.addEventListener("hashchange", stopTracking, { once: true });
       const back = element("button", "utility workspace-toc-return");
       back.type = "button";
       back.textContent = "↑ 回到跳轉前";
@@ -159,6 +192,7 @@ const StudyReading = (() => {
     booklet.textContent = "加入分享題本";
     nav.querySelector(".study-disclosure-links").append(booklet);
     const button = nav.querySelector("[data-work-clip]");
+    const copy = nav.querySelector("[data-work-copy]");
     const floating = element("button", "btn workspace-floating-clip");
     floating.type = "button";
     floating.textContent = "＋ 存成便條";
@@ -167,18 +201,20 @@ const StudyReading = (() => {
     let staleSelection;
     floating.addEventListener("pointerdown", event => { if (event.pointerType === "mouse") event.preventDefault(); });
     floating.addEventListener("click", () => button.click());
-    let selected;
+    let selected, clipboardText;
     const selection = () => {
       if (!lesson.isConnected) { document.removeEventListener("selectionchange", selection); return; }
       const range = window.getSelection();
       const parent = node => (node?.nodeType === Node.TEXT_NODE ? node.parentElement : node)?.closest?.(".lesson-notes, .slide-text-layer");
       const surface = parent(range?.anchorNode);
       if (surface && surface === parent(range.focusNode) && lesson.contains(surface)) {
-        const quote = range.toString().trim().slice(0, 1600);
+        clipboardText = range.toString().trim();
+        const quote = clipboardText.slice(0, 1600);
         if (quote) {
           selected = { quote, source: `${course.label} · p.${slide.page} · ${surface === notes ? "逐頁詳解" : "原投影片"}`, href: lessonHref(slide.page),
             ...(surface === notes ? {} : StudyNotebook.captureRange(range, surface, course.id + "/" + slide.page)) };
           button.disabled = false;
+          copy.disabled = false;
           floating.hidden = false;
           clearTimeout(staleSelection);
           return;
@@ -190,6 +226,16 @@ const StudyReading = (() => {
       }
     };
     document.addEventListener("selectionchange", selection);
+    copy.addEventListener("click", async () => {
+      const status = nav.querySelector(".workspace-clip-status");
+      try {
+        await navigator.clipboard.writeText(clipboardText);
+        StudyInterface.copyConfirmed(copy);
+        status.textContent = "已複製選取文字。";
+      } catch {
+        status.textContent = "可以使用瀏覽器的複製功能。";
+      }
+    });
     nav.querySelector("[data-work-compare]").addEventListener("click", () => compare(course, slide, lessonHref, study?.lessons));
     button.addEventListener("click", () => {
       if (!selected) return;
@@ -208,6 +254,7 @@ const StudyReading = (() => {
         floating.hidden = true;
         window.getSelection()?.removeAllRanges();
         button.disabled = true;
+        copy.disabled = true;
         nav.querySelector("[role=status]").textContent = "已存到我的筆記和複習清單。";
         modal.close();
       });

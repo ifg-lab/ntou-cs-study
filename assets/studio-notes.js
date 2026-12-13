@@ -160,12 +160,27 @@ const StudyNotebook = (() => {
       const normalized=query.value.trim().toLowerCase();
       const entries=allEntries().filter(entry=>(filter.value==="all"||entry.chapter===filter.value)&&[entry.source,entry.note,entry.quote].some(value=>value?.toLowerCase().includes(normalized)));
       statuses.textContent=entries.length?entries.length+" 筆筆記":"";
-      results.innerHTML=entries.length?'<div class="studio-notes-grid">'+entries.map((entry,index)=>'<article class="studio-note-item"><p class="studio-kicker">'+escape({region:"投影片截取",quote:"文字便條",note:"逐頁筆記",ink:"手寫"}[entry.type])+'</p>'+
+      const openFolders=new Set([...results.querySelectorAll("[data-note-folder][open]")].map(folder=>folder.dataset.noteFolder));
+      const hadFolders=Boolean(results.querySelector("[data-note-folder]"));
+      const groups=new Map();
+      for (const entry of entries) {
+        const chapter=entry.chapter??"other";
+        if (!groups.has(chapter)) groups.set(chapter,[]);
+        groups.get(chapter).push(entry);
+      }
+      const card=(entry,index)=>'<article class="studio-note-item"><p class="studio-kicker">'+escape({region:"投影片截取",quote:"文字便條",note:"逐頁筆記",ink:"手寫"}[entry.type])+'</p>'+
         '<h3>'+escape(entry.source)+'</h3>'+(entry.type==="region"||entry.type==="ink"?'<canvas data-note-preview="'+index+'" width="380" height="170" role="img" aria-label="'+escape(entry.type==="ink"?"手寫筆跡預覽":"投影片截取預覽")+'"></canvas>':"")+
         (entry.quote&&entry.type!=="region"?'<blockquote>'+escape(entry.quote)+'</blockquote>':"")+
         (edits===entry.id?'<form class="studio-form" data-note-edit-form data-note-id="'+entry.id+'"><label>我的筆記<textarea class="field" rows="3" maxlength="800">'+escape(entry.note)+'</textarea></label><div class="studio-actions"><button class="btn" type="submit">儲存</button><button class="utility" type="button" data-note-cancel>取消</button></div></form>':entry.note?'<p class="studio-note-copy">'+escape(entry.note)+'</p>':"")+
         '<div class="studio-actions"><a class="utility" href="'+escape(entry.href)+'" data-note-open="'+index+'">回原頁 '+(entry.ink?"看手寫":"")+'</a>'+
-        (["quote","region"].includes(entry.type)?'<button class="utility" data-note-edit="'+entry.id+'">編輯</button><button class="utility" data-note-delete="'+entry.id+'">刪除</button>':"")+'</div></article>').join("")+'</div>':
+        (["quote","region"].includes(entry.type)?'<button class="utility" data-note-edit="'+entry.id+'">編輯</button><button class="utility" data-note-delete="'+entry.id+'">刪除</button>':"")+'</div></article>';
+      const grid=items=>'<div class="studio-notes-grid">'+items.map(entry=>card(entry,entries.indexOf(entry))).join("")+'</div>';
+      results.innerHTML=entries.length?(filter.value!=="all" ? grid(entries) : [...groups].map(([chapter,items],index)=>{
+        const entry=studyCatalog.find(course=>course.id===chapter);
+        const label=entry ? entry.label+" · "+entry.title : "其他筆記";
+        const open=normalized||openFolders.has(chapter)||(!hadFolders&&index===0)||items.some(item=>item.id===edits);
+        return '<details class="study-note-folder" data-note-folder="'+escape(chapter)+'"'+(open?' open':'')+'><summary><span>'+escape(label)+'</span><small>'+items.length+' 則</small></summary>'+grid(items)+'</details>';
+      }).join("")):
         '<p>這個範圍還沒有筆記。可在逐頁教學選取文字、框選投影片、手寫或加入逐頁筆記。</p><a class="btn secondary" href="#courses">回課程目錄</a>';
       results.onclick=event=>{
         const open=event.target.closest("[data-note-open]");

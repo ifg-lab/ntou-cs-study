@@ -347,6 +347,8 @@ const StudySite = (() => {
     reviewEmpty.hidden = Boolean(list.length);
     reviewEmpty.innerHTML = all.length ? "<p>這個篩選條件下沒有項目。</p>" :
       '<p>清單目前是空的。「加入複習」的項目和教材頁儲存的筆記會出現在這裡。</p><a class="btn secondary" href="#courses">前往課程目錄</a>';
+    const keyFor = row => JSON.stringify([row.dataset.course, row.dataset.type, row.dataset.id]);
+    const previousRows = StudyInterface.positions(reviewItems, ".review-item", keyFor);
     reviewItems.innerHTML = list.map(({ course, item }) =>
       `<li class="review-item" data-course="${course.id}" data-type="${item.type}" data-id="${escape(item.id)}">
         <div class="review-item-copy">
@@ -360,6 +362,7 @@ const StudySite = (() => {
           <button class="utility" type="button" data-review-action="remove">移除</button>
         </div>`}
       </li>`).join("");
+    StudyInterface.moveRows(reviewItems, previousRows, ".review-item", keyFor);
   }
 
   function paintStudyPlan(reviewEntries) {
@@ -499,7 +502,11 @@ const StudySite = (() => {
     browse.classList.toggle("ghost", Boolean(recent));
     if (recent) {
       const page = saved[recent.id].lastPage;
-      resume.textContent = `接著讀 ${recent.label} · p.${page} →`;
+      resume.replaceChildren(`接著讀 ${recent.label} · p.${page} `);
+      const arrow = document.createElement("span");
+      arrow.textContent = "→";
+      arrow.setAttribute("aria-hidden", "true");
+      resume.append(arrow);
       resume.href = courseLink(recent.id, "learn", "", page);
     }
     const summary = document.querySelector("#course-index-summary");
@@ -585,7 +592,7 @@ const StudySite = (() => {
     await Promise.all([
       loadExamSources().then(() => loadResource("assets/exam-solutions.js?v=studio")),
       loadResource("assets/exam-figures.js?v=quiz3-2026"), loadResource("assets/exam-interactions.js?v=worked"),
-      loadResource("assets/midterm-tools.js?v=studio"), loadResource("assets/exam-topics.js?v=quiz3-2026"),
+      loadResource("assets/midterm-tools.js?v=motion-study"), loadResource("assets/exam-topics.js?v=quiz3-2026"),
       loadResource("assets/studio-exam.js?v=1"), loadResource("assets/studio-bilingual.js?v=1")
     ]);
     await loadResource("assets/past-exams.js?v=study-navigation");
@@ -600,11 +607,11 @@ const StudySite = (() => {
   const loadCourseData = entry => loadResource(`assets/${entry.id}/data.js?v=${courseDataVersions[entry.id] ?? "chapters"}`);
 
   async function loadActivities(entry, withSpatial) {
-    const version = entry.id === "lecture-06" || entry.id === "lecture-08" ? "synced-trace" : entry.id === "lecture-07" ? "study-workspace" : entry.id === "lecture-05" ? "chapters" : "study-edition";
+    const version = ["lecture-04", "lecture-05", "lecture-06", "lecture-07"].includes(entry.id) ? "motion-study" : entry.id === "lecture-08" ? "synced-trace" : "study-edition";
     const hasFirstSpatialRelease = ["lecture-03", "lecture-05", "lecture-06", "lecture-07"].includes(entry.id);
     await Promise.all([
       loadResource("assets/activity-guides.js?v=1"),
-      loadResource("assets/activities.js?v=study-navigation"),
+      loadResource("assets/activities.js?v=motion-study"),
       withSpatial && loadResource("assets/spatial-labs.css?v=2", true),
       withSpatial && loadResource("assets/spatial-labs.js?v=2"),
       withSpatial && loadResource("assets/spatial-scenes.js?v=2").then(() => Promise.all([
@@ -627,7 +634,7 @@ const StudySite = (() => {
         loadResource("assets/lecture-05/packet-traces.js?v=2"),
         loadResource("assets/lecture-05/packet-devices.js?v=1")
       ]);
-      await loadResource("assets/lecture-05/packet-lab.js?v=reading-layout");
+      await loadResource("assets/lecture-05/packet-lab.js?v=motion-study");
     }
   }
 
@@ -741,7 +748,7 @@ const StudySite = (() => {
       const module = Object.hasOwn(StudyStudio.modules, area) ? StudyStudio.modules[area] : undefined;
       studio.innerHTML = '<p class="site-message" role="status">正在載入學習工作台…</p>';
       try {
-        if (module) await loadResource("assets/" + module + ".js?v=synced-trace");
+        if (module) await loadResource("assets/" + module + ".js?v=motion-study");
         if (area === "exam" || area === "booklet") await loadPastExams();
         if (area === "booklet") await loadResource("assets/studio-booklet.css?v=1", true);
         if (area === "trace") await Promise.all([
@@ -871,11 +878,11 @@ const StudySite = (() => {
       await Promise.all([
         loadResource("assets/lecture.css?v=study-navigation", true),
         Promise.all([
-          loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=notebook")),
+          loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=motion-study")),
           loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=1"),
-          loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=programming-languages"),
+          loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=motion-study"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=reader-keys")),
+        ]).then(() => loadResource("assets/lecture.js?v=motion-study")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;
@@ -941,8 +948,20 @@ const StudySite = (() => {
     showRecordStatus("已下載學習紀錄。");
   });
   document.querySelector("#records-import").addEventListener("click", () => fileInput.click());
-  fileInput.addEventListener("change", async () => {
-    const file = fileInput.files[0];
+  const dropzone = document.querySelector("#records-dropzone");
+  for (const type of ["dragover", "dragleave", "drop"]) dropzone.addEventListener(type, event => {
+    event.preventDefault();
+    dropzone.toggleAttribute("data-dragging", type === "dragover");
+    if (type === "drop") {
+      if (event.dataTransfer.files.length === 1) previewImport(event.dataTransfer.files[0]);
+      else {
+        clearImport();
+        showRecordStatus("請一次匯入一份學習紀錄檔案。", true);
+      }
+    }
+  });
+  fileInput.addEventListener("change", () => previewImport(fileInput.files[0]));
+  async function previewImport(file) {
     clearImport();
     if (!file) return;
     const revision = importRevision;
@@ -996,7 +1015,7 @@ const StudySite = (() => {
       if (revision !== importRevision) return;
       showRecordStatus(error instanceof SyntaxError ? "無法讀取 JSON。請選擇本網站匯出的學習紀錄。" : error.message, true);
     }
-  });
+  }
   applyRecord.addEventListener("click", async () => {
     const next = pendingImport;
     if (!next || applyRecord.disabled) return;
@@ -1176,7 +1195,8 @@ const StudySite = (() => {
       const position = coverProgress.toFixed(3);
       if (home.style.getPropertyValue("--cover-progress") !== position) {
         home.style.setProperty("--cover-progress", position);
-        StudyArt.paintCover(coverProgress);
+        const progress = window.anime?.utils.clamp((coverProgress - .04) / .9, 0, 1) ?? coverProgress;
+        StudyArt.paintCover(progress);
       }
       home.style.setProperty("--catalog-progress", catalogProgress.toFixed(3));
     }
@@ -1221,7 +1241,19 @@ const StudySite = (() => {
       getCourses: () => saved, getGuestCourses: () => readProgress()
     });
     window.addEventListener("hashchange", () => navigate());
-    navigate(Boolean(location.hash));
+    const firstPage = navigate(Boolean(location.hash));
+    document.addEventListener("DOMContentLoaded", () => firstPage.then(() => {
+      const tool = new URLSearchParams(location.search).get("open");
+      const controls = {
+        search: "#open-search",
+        records: "#study-records",
+        settings: ".settings-trigger",
+        slide: ".original-figure [data-open-slide]",
+        translation: "[data-translate-slide]",
+        ai: "[data-page-study='ask']"
+      };
+      if (Object.hasOwn(controls, tool)) document.querySelector(controls[tool])?.click();
+    }), { once: true });
     setupHomeScroll();
   }
 

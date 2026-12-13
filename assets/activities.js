@@ -302,16 +302,53 @@ const StudyActivities = (() => {
   }
 
   function resultMarkup(result) {
-    const { headline, explanation, flow, facts, ports, macTable, learnedMac, bits, fragments, preview, code, packetStrip, timeline } = result;
+    const { headline, explanation, flow, facts, ports, macTable, learnedMac, bits, fragments, preview, code, packetStrip, timeline, schedule } = result;
     const flowList = flow?.length ? `<ol class="activity-flow" aria-label="處理順序">${flow.map(step => `<li>${esc(step)}</li>`).join("")}</ol>` : "";
     const factList = facts?.length ? `<dl class="activity-facts">${facts.map(([label, value]) =>
       `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>` : "";
     const portList = ports?.length ? `<ul class="activity-ports" aria-label="交換器連接埠">${ports.map(({ number, state, label }) =>
       `<li class="port-${state}"><span>埠 ${number}</span><strong>${esc(label)}</strong></li>`).join("")}</ul>` : "";
     return `<p class="activity-outcome">${esc(headline)}</p>${flowList}${portList}${macTable ? macTableMarkup(macTable, learnedMac) : ""}
-      ${bits ? bitMarkup(bits) : ""}${packetStrip?.length ? packetStripMarkup(packetStrip) : ""}${fragments?.length ? fragmentMarkup(fragments) : ""}${timeline ? timelineMarkup(timeline) : ""}${factList}
+      ${bits ? bitMarkup(bits) : ""}${packetStrip?.length ? packetStripMarkup(packetStrip) : ""}${fragments?.length ? fragmentMarkup(fragments) : ""}${schedule ? scheduleMarkup() : ""}${timeline ? timelineMarkup(timeline) : ""}${factList}
       ${code ? `<pre class="activity-code"><code>${esc(code)}</code></pre>` : ""}${preview ? previewMarkup(preview) : ""}
       ${explanation ? `<p class="activity-explanation">${esc(explanation)}</p>` : ""}`;
+  }
+
+  function scheduleMarkup() {
+    return `<div class="study-schedule">
+      <div class="study-schedule-lanes">${["就緒佇列","CPU 執行","完成"].map((label, index) =>
+        `<div><strong>${label}</strong><div data-schedule-lane="${index}"></div></div>`).join("")}</div>
+      <div class="studio-actions"><button class="utility" type="button" data-schedule-move="-1">← 上一拍</button>
+      <p role="status" data-schedule-position></p><button class="utility" type="button" data-schedule-move="1">下一拍 →</button></div></div>`;
+  }
+
+  function bindSchedule(root, schedule) {
+    if (!root) return;
+    let tick = 0;
+    const lanes = [...root.querySelectorAll("[data-schedule-lane]")];
+    const previous = root.querySelector('[data-schedule-move="-1"]');
+    const next = root.querySelector('[data-schedule-move="1"]');
+    const processes = [...new Set(schedule)];
+    const keyFor = card => card.dataset.process;
+    const paint = () => {
+      const old = StudyInterface.positions(root, "[data-process]", keyFor);
+      lanes.forEach(lane => lane.replaceChildren());
+      for (const process of processes) {
+        const card = document.createElement("span");
+        card.dataset.process = process;
+        card.textContent = process;
+        const last = schedule.lastIndexOf(process);
+        lanes[schedule[tick] === process ? 1 : tick > last ? 2 : 0].append(card);
+      }
+      root.querySelector("[data-schedule-position]").textContent = tick < schedule.length
+        ? `第 ${tick + 1} 拍 · ${schedule[tick]} 使用 CPU` : "所有程序完成";
+      previous.disabled = tick === 0;
+      next.disabled = tick === schedule.length;
+      StudyInterface.moveRows(root, old, "[data-process]", keyFor);
+    };
+    previous.onclick = () => { tick--; paint(); if (previous.disabled) next.focus(); };
+    next.onclick = () => { tick++; paint(); if (next.disabled) previous.focus(); };
+    paint();
   }
 
   function timelineMarkup({ caption, columns, rows }) {
@@ -348,7 +385,11 @@ const StudyActivities = (() => {
         result.animate([{ opacity: .45, transform: "translateY(3px)" }, { opacity: 1, transform: "none" }],
           { duration: 170, easing: "ease-out", id: "activity-update" });
       }
-      if (!table) { result.innerHTML = resultMarkup(output); return; }
+      if (!table) {
+        result.innerHTML = resultMarkup(output);
+        if (output.schedule) bindSchedule(result.querySelector(".study-schedule"), output.schedule);
+        return;
+      }
       const { macTable, learnedMac, ...summary } = output;
       result.innerHTML = resultMarkup(summary);
       if (!macTable) return;

@@ -175,15 +175,15 @@ function renderLab(lab) {
     '<div class="alg-fields">'+lab.fields.map(select).join("")+'</div>'+
     (lab.setup?.render()??"")+
     '<div class="alg-stage"><div class="alg-layout"><div class="alg-playground"><div class="alg-visual" data-lab-visual'+(lab.visualAccessible?"":' aria-hidden="true"')+'></div>'+
-    '<nav class="alg-stepper study-stepper" aria-label="實驗步驟">'+button("prev","← 上一步")+
+    '<div class="study-step-deck"><nav class="alg-stepper study-stepper" aria-label="實驗步驟">'+button("prev","← 上一步")+
     '<span data-lab-stepbar></span>'+button("next","下一步 →",true)+'</nav>'+
+    '<label class="alg-scrubber"><span class="visually-hidden">'+(lab.scrubberLabel??"跳至步驟")+'</span><input type="range" data-lab-progress min="0" max="0" value="0"></label></div>'+
     '<div class="alg-visual-key">'+glossaryCue(lab.concept)+'<p class="alg-key">'+esc(lab.legend)+'</p></div></div>'+
     '<div class="alg-explain"><div aria-live="polite" aria-atomic="true"><p class="alg-position" data-lab-position></p>'+
     '<h3 data-lab-title></h3><p data-lab-note></p><dl class="alg-stats" data-lab-stats></dl></div></div></div>'+
     (lab.prediction ? predictionMarkup() : "")+'</div>'+
     '<div class="alg-transport"><div class="alg-actions">'+
     button("play","播放")+button("reset","回到開頭")+'</div>'+
-    '<label class="alg-scrubber"><span class="visually-hidden">'+(lab.scrubberLabel??"跳至步驟")+'</span><input type="range" data-lab-progress min="0" max="0" value="0"></label>'+
     '<label class="alg-speed">速度 <select class="field" data-lab-speed aria-label="播放速度"><option value="1650">慢速</option><option value="1050" selected>標準</option><option value="640">快速</option></select></label></div>'+
     '<div data-lab-extensions></div>'+
     '<details class="alg-source" open><summary>'+(lab.sourceLabel??"對照虛擬碼")+'</summary><ol data-lab-pseudo></ol></details>'+
@@ -239,6 +239,7 @@ function bindLab(element, lab) {
     paintVisual(step,{animate,previous});
     find("position").textContent = "步驟 "+(position+1)+" / "+timeline.steps.length;
     find("stepbar").textContent=(position+1)+" / "+timeline.steps.length;
+    StudyInterface.stepBar(scrubber, timeline.steps.length, position);
     find("title").textContent = step.title;
     find("note").textContent = step.note;
     find("stats").innerHTML = (step.stats ?? []).map(([name,value])=>
@@ -494,10 +495,25 @@ async function loadCode(panel, example) {
     try {
       await navigator.clipboard.writeText(source);
       status.textContent = "已複製程式碼";
+      StudyInterface.copyConfirmed(copy);
     } catch {
       status.textContent = "可以選取下方程式碼，或點「下載 .cpp」。";
     }
   });
+  const explanations = panel.querySelector(".alg-code-note-list");
+  explanations.addEventListener("toggle", event => {
+    if (!event.target.matches(".alg-code-explanation")) return;
+    const active = event.target.open ? event.target :
+      [...explanations.querySelectorAll(".alg-code-explanation[open]")].at(-1);
+    const [start, end] = active?.dataset.lines.split("-").map(Number) ?? [];
+    const rows = [...panel.querySelectorAll(".alg-code-row")];
+    rows.forEach((row, index) => row.toggleAttribute("data-explained-line", index + 1 >= start && index + 1 <= end));
+    const first = rows[start - 1];
+    if (first) {
+      const listing = first.parentElement;
+      listing.scrollTop += first.getBoundingClientRect().top - listing.getBoundingClientRect().top - 35;
+    }
+  }, true);
 }
 
 const elementPosition = index => "第 "+(index+1)+" 個元素 · 索引 "+index;
@@ -658,13 +674,14 @@ function insertionBoard(values) {
       '</div></div><p class="alg-board-cue"></p>';
     const pieces = [...visual.querySelectorAll(".alg-sort-item")];
     const cue=visual.querySelector(".alg-board-cue");
-    return step=>{
+    return (step,{animate=false} = {})=>{
       pieces.forEach((piece,index)=>{
         const slot=step.order.indexOf(index);
         piece.style.setProperty("--slot",slot===-1 ? step.hole : slot);
         piece.dataset.state = index===step.key ? "held" : slot<step.sorted ? "sorted" : "";
         piece.lastElementChild.textContent=index===step.key?"待插入":slot<step.sorted?"✓ 已排":"";
       });
+      if (animate && step.key >= 0) StudyInterface.animate(pieces[step.key].querySelector("small"), { opacity: [.4, 1], duration: 180 });
       cue.textContent=step.key>=0?"先留住 "+values[step.key]+"。目前空位："+elementPosition(step.hole)+"。":
         "已有 "+step.sorted+" 項排好，帶 ✓ 的格子是已排好的前綴。";
     };
@@ -744,10 +761,18 @@ function graphBoard(points,graph) {
       '<div class="alg-vertex" style="left:'+x+'%;top:'+y+'%">'+point+'</div>').join("")+'</div>';
     const edgeElements=[...visual.querySelectorAll(".alg-edge")];
     const pointElements=[...visual.querySelectorAll(".alg-vertex")];
-    return step=>{
+    return (step,{animate=false} = {})=>{
       edgeElements.forEach((edge,i)=>{
+        const oldState = edge.dataset.state;
         edge.dataset.state = i===step.edge ? step.skipped.includes(i)?"rejected":"active" :
           step.cycle.includes(i)?"cycle":step.chosen.includes(i)?"chosen":step.candidates.includes(i)?"candidate":"muted";
+        if (animate && ["active", "chosen"].includes(edge.dataset.state) && oldState !== edge.dataset.state) {
+          const line = edge.querySelector(".alg-edge-line");
+          StudyMotion.run(line, [
+            { transform: line.style.transform + " scaleX(.1)", opacity: .45 },
+            { transform: line.style.transform, opacity: 1 }
+          ], 275);
+        }
       });
       pointElements.forEach((point,i)=>point.classList.toggle("is-in",step.visited.includes(pointNames[i])));
     };

@@ -85,6 +85,7 @@ const StudyPreferences = (() => {
 
   function syncControls() {
     for (const field of dialog.querySelectorAll("select[data-preference]")) field.value = values[field.dataset.preference];
+    dialog.querySelector('[data-preference="motion"]').checked = values.motion === "reduced";
     dialog.querySelector('[data-preference="volume"]').disabled = values.sound === "off";
   }
 
@@ -120,14 +121,16 @@ const StudyPreferences = (() => {
     <fieldset class="preference-group"><legend>${title}</legend>
     ${fields.map(([name, label, options, hint]) => `<label class="preference-row">
       <span>${label}${hint ? `<small>${hint}</small>` : ""}</span>
-      <select data-preference="${name}">${Object.entries(options).map(([value, text]) =>
-        `<option value="${value}">${text}</option>`).join("")}</select>
+      ${name === "motion" ? '<span class="study-switch"><input type="checkbox" data-preference="motion" aria-label="減少動態"><span class="study-switch-slider" aria-hidden="true"></span></span>' :
+        `<select data-preference="${name}">${Object.entries(options).map(([value, text]) =>
+          `<option value="${value}">${text}</option>`).join("")}</select>`}
     </label>`).join("")}${index === 0 ? swatchMarkup : ""}</fieldset>`).join("");
   syncControls();
   applyAppearance();
   dialog.addEventListener("change", event => {
     const field = event.target;
     if (field.matches("select[data-preference]")) set(field.dataset.preference, field.value);
+    if (field.matches('[type="checkbox"][data-preference="motion"]')) set("motion", field.checked ? "reduced" : "system");
   });
   dialog.querySelector("#preferences-reset").addEventListener("click", () => {
     values = { ...defaults };

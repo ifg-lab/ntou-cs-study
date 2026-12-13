@@ -159,6 +159,7 @@
       return `<li><a href="${escape(path)}"><span class="search-result-meta">${escape(details)}</span>
         <strong>${escape(title)}</strong>${entry.description ? `<span class="search-result-description">${escape(entry.description)}</span>` : ""}</a></li>`;
     }).join("");
+    if (shown.length) StudyInterface.entrance([...results.children].slice(0, 4));
     status.textContent = matches.length ? `顯示 ${shown.length}／${matches.length} 筆結果${coverageLabel}` :
       `找不到符合的結果。可以換關鍵字或放寬篩選。${coverageLabel}`;
     more.hidden = shown.length >= matches.length;
@@ -193,8 +194,21 @@
     filterResults();
   });
   input.addEventListener("keydown", event => {
-    if (event.key !== "Enter" || event.isComposing) return;
-    results.querySelector("a")?.focus();
+    if (event.isComposing || !["Enter", "ArrowDown"].includes(event.key)) return;
+    const first = results.querySelector("a");
+    if (!first) return;
+    event.preventDefault();
+    first.focus();
+  });
+  results.addEventListener("keydown", event => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+    const anchors = [...results.querySelectorAll("a")];
+    const current = anchors.indexOf(document.activeElement);
+    if (current < 0) return;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? anchors.length - 1 : current + (event.key === "ArrowDown" ? 1 : -1);
+    event.preventDefault();
+    if (next < 0) input.focus();
+    else anchors[Math.min(next, anchors.length - 1)].focus();
   });
   type.addEventListener("change", filterResults);
   courseFilter.addEventListener("change", filterResults);

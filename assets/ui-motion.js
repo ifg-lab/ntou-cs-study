@@ -50,9 +50,7 @@ const StudyUiMotion = (() => {
     if (!heroBox.height || bottom-top<Math.min(145,heroBox.height*.33)) return;
     heroPlayed=true;
     enter(hero.querySelector(".home-art"),{duration:270,offset:6,opacity:.58});
-    if (!hero.querySelector(".home-actions :focus-visible")) {
-      enter(hero.querySelector(".home-actions"),{duration:220,offset:5,delay:64});
-    }
+    StudyInterface.entrance([...hero.querySelectorAll(".home-kicker,#home-title,.home-subtitle,.home-lead,.home-actions")]);
   }
 
   function queueScroll() {
@@ -128,7 +126,9 @@ const StudyUiMotion = (() => {
       const previous=countsBefore.get(value);
       const next=value.textContent;
       countsBefore.set(value,next);
-      if (previous!==next && numeric(previous) && numeric(next)) play(value,[{opacity:.48},{opacity:1}],170);
+      if (previous!==next && numeric(previous) && numeric(next)) {
+        StudyInterface.animate(value, { y: [5, 0], opacity: [.55, 1], duration: 220 });
+      }
     }
   });
   for (const value of counts) traffic.observe(value,{childList:true,characterData:true,subtree:true});

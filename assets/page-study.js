@@ -276,6 +276,16 @@ const StudyPageTools = (() => {
       pending = request;
       showMode(mode);
       status.textContent = loadingText;
+      const spinner = document.createElement("span");
+      spinner.className = "study-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      for (let index = 0; index < 12; index++) {
+        const bar = document.createElement("i");
+        bar.style.transform = `rotate(${index * 30}deg) translate(0, -130%)`;
+        bar.style.animationDelay = `${index ? -1.2 + index / 10 : 0}s`;
+        spinner.append(bar);
+      }
+      status.prepend(spinner);
       if (payload.action === "ask") scrollChat();
       const timer = setTimeout(() => request.abort(new DOMException("Timed out", "TimeoutError")), 25000);
       try {
@@ -300,6 +310,7 @@ const StudyPageTools = (() => {
         if (pending === request && activeDialog === dialog) status.textContent = errors.unavailable;
       } finally {
         clearTimeout(timer);
+        spinner.remove();
         if (pending === request) {
           pending = undefined;
           showMode(mode);
@@ -381,6 +392,7 @@ const StudyPageTools = (() => {
     activeDialog = dialog;
     document.body.append(dialog);
     dialog.showModal();
+    StudyInterface.entrance([...dialog.querySelectorAll(".records-heading,.page-study-switch,.page-study-chat-empty")]);
     if (initialMode === "ask") scrollChat();
   }
 

@@ -90,8 +90,9 @@ const StudyTrace = (() => {
         '<button class="btn" type="submit">套用</button><p data-trace-error role="status"></p></form></details>':"")+'</section>'+
       '<div class="studio-cpp-layout trace-layout"><section class="trace-stage" aria-label="步驟圖解">'+
         '<div class="trace-visual" data-trace-visual></div>'+
-        '<div class="trace-controls"><button type="button" class="utility" data-trace-step="-1">← 上一步</button>'+
+        '<div class="study-step-deck"><div class="trace-controls"><button type="button" class="utility" data-trace-step="-1">← 上一步</button>'+
         '<span class="trace-counter" data-trace-count></span><button type="button" class="btn" data-trace-step="1">下一步 →</button></div>'+
+        '<label class="studio-range"><span class="visually-hidden">跳到某一步</span><input name="trace-frame" type="range" min="1" aria-label="步驟"></label></div>'+
         '<div class="trace-explain" aria-live="polite"><h3 data-trace-title></h3><p data-trace-explain></p></div>'+
         '<div class="trace-question" data-trace-question hidden></div>'+
       '</section><section class="studio-code trace-code"><header><h2>C++ ／ '+(id==="binary"?"核心函式":"重點程式")+'</h2>'+
@@ -103,7 +104,6 @@ const StudyTrace = (() => {
           linked:["Node 包含一個字元和一個 next 指標。after 是要動手接線的前一個節點。","-> 用來讀寫指標所指節點的欄位。新增時先接好後方，刪除時先改接再 delete。"]
         }[id].map(note=>'<li>'+escape(note)+'</li>').join(""))+'</ul></details></section></div>'+
       '<div class="trace-navigation"><button class="utility" type="button" data-trace-reset>↺ 重頭操作</button>'+
-      '<label class="studio-range">跳到某一步<input name="trace-frame" type="range" min="1" aria-label="步驟"></label>'+
       (id==="binary"?'<a class="utility" href="#past-exams/2025-quiz3/2">練習 2025 第三次小考第 2 題 ↗</a>':"")+'</div>';
     const find=selector=>root.querySelector(selector);
     const visual=find("[data-trace-visual]");
@@ -137,8 +137,10 @@ const StudyTrace = (() => {
             {duration:365,easing:"cubic-bezier(.22,.72,.24,1)"});
         }
       }else{
-        for(const element of visual.querySelectorAll(id==="binary"?".trace-rule, .is-rule, .is-result":".trace-memory-node.is-focus, .trace-memory path.is-focus"))
+        for(const element of visual.querySelectorAll(id==="binary"?".trace-rule, .is-rule, .is-result":".trace-memory-node.is-focus, .trace-memory path.is-focus")) {
           element.animate([{opacity:.5},{opacity:1}],{duration:230});
+          if (element.localName === "path" && !element.classList.contains("is-detached")) StudyInterface.drawPath(element);
+        }
       }
     }
 
@@ -153,6 +155,8 @@ const StudyTrace = (() => {
       forward.textContent=last?"重播 ↻":"下一步 →";
       const range=find("[name=trace-frame]");
       range.max=frames.length;range.value=cursor+1;
+      range.setAttribute("aria-valuetext", "第 "+(cursor+1)+" 步 · "+frame.title);
+      StudyInterface.stepBar(range, frames.length, cursor);
       const active=code.querySelector('[data-line="'+frame.line+'"]');
       code.querySelector("[aria-current]")?.removeAttribute("aria-current");
       active?.setAttribute("aria-current","step");

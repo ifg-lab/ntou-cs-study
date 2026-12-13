@@ -148,8 +148,12 @@ const StudyCppStudio = (() => {
       })).join("");
       const isBfs=algorithm==="bfs";
       const front=f.frontier.length?(isBfs?f.frontier[0]:f.frontier.at(-1)):null;
-      root.querySelector("[data-cpp-container]").innerHTML='<strong>'+(isBfs?"queue · 前端 → 尾端":"stack · 底部 → 頂端")+'</strong><div class="studio-boxes">'+
+      const container = root.querySelector("[data-cpp-container]");
+      const keyFor = element => element.dataset.boxPoint;
+      const existing = StudyInterface.positions(container, "[data-box-point]", keyFor);
+      container.innerHTML='<strong>'+(isBfs?"queue · 前端 → 尾端":"stack · 底部 → 頂端")+'</strong><div class="studio-boxes">'+
         (f.frontier.map(point=>'<span data-box-point="'+point.join(",")+'" '+(point===front?'class="is-next"':'')+'>'+display(point)+(point===front?' <small>下一個</small>':'')+'</span>').join("")||"<em>容器已空</em>")+'</div>';
+      StudyInterface.moveRows(container, existing, "[data-box-point]", keyFor);
       if(!reduced() && f.frontier.length===previousFrontier.length+1){
         const newPoint=f.frontier.at(-1).join(",");
         if(!previousFrontier.includes(newPoint))root.querySelector('[data-box-point="'+newPoint+'"]')?.animate(

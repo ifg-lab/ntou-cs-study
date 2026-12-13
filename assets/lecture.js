@@ -927,9 +927,11 @@ function originalSlide({ page, title }) {
   const caption = `<span class="slide-figure-page">p.${page}<span class="slide-source-folio" hidden></span></span>
     <div class="slide-figure-actions">
       <button type="button" class="utility slide-ink-toggle" data-toggle-slide-ink aria-controls="${previewId}" aria-pressed="true" hidden>顯示筆跡</button>
+      <button type="button" class="utility slide-lens-button" data-slide-lens aria-pressed="false">放大鏡</button>
       <button type="button" class="utility slide-ink-entry" data-open-slide-ink aria-haspopup="dialog">手寫</button>
       <button type="button" class="text-button" data-open-slide aria-haspopup="dialog">放大投影片</button>
-    </div>`;
+    </div>
+    <label class="slide-ink-comparison" hidden>筆跡對照 <input type="range" min="0" max="100" value="100" aria-label="顯示筆跡範圍"></label>`;
   const details = `<details class="slide-figure original-figure" ${StudyPreferences.slidesOpen() ? "open" : ""}><summary>原投影片</summary>
     ${lazyFigure(source, `${course.label} 原投影片第 ${page} 頁 · ${title}`, caption, "正在載入投影片…", { textKey, previewId })}
   </details>`;
@@ -967,6 +969,7 @@ async function refreshSlideInk(image) {
   const frame = image.parentElement;
   const canvas = frame.querySelector(".slide-ink-preview-layer");
   const toggle = image.closest("figure").querySelector("[data-toggle-slide-ink]");
+  const compare = image.closest("figure").querySelector(".slide-ink-comparison");
   const request = StudySlideInk.readSlide(image.dataset.slideText);
   inkPreviewRequests.set(image, request);
   try {
@@ -975,9 +978,43 @@ async function refreshSlideInk(image) {
     if (strokes.length) StudySlideInk.drawSlidePreview(canvas, image, strokes);
     toggle.hidden = !strokes.length;
     canvas.hidden = toggle.hidden || toggle.getAttribute("aria-pressed") !== "true";
+    compare.hidden = canvas.hidden;
+    compare.querySelector("input").oninput = event => {
+      // Aceternity Compare's inset formula, applied to the local ink overlay.
+      const position = event.currentTarget.valueAsNumber;
+      canvas.style.clipPath = `inset(0 ${100 - position}% 0 0)`;
+      frame.style.setProperty("--ink-split", `${position}%`);
+      frame.toggleAttribute("data-ink-split", position > 0 && position < 100);
+      event.currentTarget.setAttribute("aria-valuetext", `顯示左側 ${position}% 的筆跡`);
+    };
+    if (canvas.hidden) frame.removeAttribute("data-ink-split");
+    else compare.querySelector("input").dispatchEvent(new Event("input"));
   } catch {
     // An unavailable local store should not interrupt reading or text selection.
   }
+}
+
+function toggleSlideLens(button) {
+  const frame = button.closest("figure").querySelector(".slide-text-frame");
+  const image = frame.querySelector("img");
+  if (image.hidden) return;
+  const on = button.getAttribute("aria-pressed") === "true";
+  button.setAttribute("aria-pressed", String(!on));
+  if (on) {
+    frame.querySelector(".study-slide-lens")?.remove();
+    frame.onpointermove = null;
+    return;
+  }
+  const lens = document.createElement("span");
+  lens.className = "study-slide-lens";
+  lens.setAttribute("aria-hidden", "true");
+  lens.style.backgroundImage = `url("${image.src}")`;
+  frame.append(lens);
+  frame.onpointermove = event => {
+    const bounds = image.getBoundingClientRect();
+    lens.style.setProperty("--lens-x", `${100 * (event.clientX - bounds.left) / bounds.width}%`);
+    lens.style.setProperty("--lens-y", `${100 * (event.clientY - bounds.top) / bounds.height}%`);
+  };
 }
 
 function loadFigure(details) {
@@ -2143,7 +2180,10 @@ function render(move = true, previousPage, examReturn) {
       if (original) changeLessonPane(original, { focusPosition:false });
     }
     const delta = Number(lesson.id.slice("slide-".length)) - previousPage;
-    if (Math.abs(delta) === 1) lesson.dataset.enterDirection = delta > 0 ? "forward" : "back";
+    if (Math.abs(delta) === 1) {
+      lesson.dataset.enterDirection = delta > 0 ? "forward" : "back";
+      StudyInterface.entrance([main.querySelector(".reader-heading h1"), lesson.querySelector(".lesson-key-point")]);
+    }
     const checkForm = main.querySelector("#concept-check-form");
     checkForm?.addEventListener("submit", event => {
       event.preventDefault();
@@ -2401,7 +2441,16 @@ main.addEventListener("click", event => {
   if (control.hasAttribute("data-toggle-slide-ink")) {
     const show = control.getAttribute("aria-pressed") !== "true";
     control.setAttribute("aria-pressed", String(show));
-    document.getElementById(control.getAttribute("aria-controls")).hidden = !show;
+    const canvas = document.getElementById(control.getAttribute("aria-controls"));
+    canvas.hidden = !show;
+    const compare = control.closest("figure").querySelector(".slide-ink-comparison");
+    compare.hidden = !show;
+    if (show) compare.querySelector("input").dispatchEvent(new Event("input"));
+    else canvas.parentElement.removeAttribute("data-ink-split");
+    return;
+  }
+  if (control.hasAttribute("data-slide-lens")) {
+    toggleSlideLens(control);
     return;
   }
   if (control.matches("[data-open-slide], [data-translate-slide], [data-open-slide-ink]")) {

@@ -58,8 +58,19 @@
   }
 
   function paintBoard(entries) {
+    if (entries.length === rows.children.length && entries.every((entry, index) => {
+      const row = rows.children[index];
+      return row.dataset.player === entry.nickname && Number(row.dataset.minutes) === entry.minutes;
+    })) {
+      boardStatus.textContent = entries.length ? "" : "本週還沒有人讀滿 1 分鐘。";
+      return;
+    }
+    const keyFor = row => row.dataset.player;
+    const before = StudyInterface.positions(rows, ":scope > li", keyFor);
     rows.replaceChildren(...entries.map((entry, index) => {
       const row = document.createElement("li");
+      row.dataset.player = entry.nickname;
+      row.dataset.minutes = entry.minutes;
       const rank = document.createElement("span");
       rank.textContent = String(index + 1);
       rank.className = "weekly-rank";
@@ -72,6 +83,7 @@
       row.append(rank, player, time);
       return row;
     }));
+    if (!board.hidden) StudyInterface.moveRows(rows, before, ":scope > li", keyFor);
     boardStatus.textContent = entries.length ? "" : "本週還沒有人讀滿 1 分鐘。";
   }
 

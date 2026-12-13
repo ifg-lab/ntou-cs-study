@@ -21,10 +21,11 @@
   <link rel="stylesheet" href="assets/preferences.css?v=reading-layout">
   <link rel="stylesheet" href="assets/search.css?v=1">
   <link rel="stylesheet" href="assets/ui-motion.css?v=study-navigation">
+  <link rel="stylesheet" href="assets/learning-interface.css?v=motion-study">
   <link rel="stylesheet" href="assets/study-workspace.css?v=study-navigation">
   <link rel="stylesheet" href="assets/studio.css?v=study-navigation">
   <script defer src="assets/catalog.js?v=chapter-seven"></script>
-  <script defer src="assets/preferences.js?v=exam-recall"></script>
+  <script defer src="assets/preferences.js?v=motion-study"></script>
   <script defer src="assets/community-config.js?v=republish"></script>
   <script defer src="assets/community-sync.js?v=study-tools"></script>
   <script defer src="assets/emoji.js?v=picker-tones"></script>
@@ -35,16 +36,18 @@
   <script defer src="assets/exam-coverage.js?v=abstraction"></script>
   <script defer src="assets/exam-drafts.js?v=studio"></script>
   <script defer src="assets/motion.js?v=1"></script>
-  <script defer src="assets/ui-motion.js?v=study-navigation"></script>
+  <script defer src="assets/vendor/anime-4.2.2.min.js"></script>
+  <script defer src="assets/learning-interface.js?v=motion-study"></script>
+  <script defer src="assets/ui-motion.js?v=motion-study"></script>
   <script defer src="assets/site-art.js?v=2"></script>
   <script defer src="assets/study-workspace.js?v=chapter-seven"></script>
-  <script defer src="assets/studio-notes.js?v=chapter-seven"></script>
-  <script defer src="assets/study-reading.js?v=study-navigation"></script>
+  <script defer src="assets/studio-notes.js?v=motion-study"></script>
+  <script defer src="assets/study-reading.js?v=motion-study"></script>
   <script defer src="assets/studio.js?v=study-navigation"></script>
   <script defer src="assets/study-reading-time.js?v=background"></script>
-  <script defer src="assets/site.js?v=weekly-board"></script>
-  <script defer src="assets/study-leaderboard.js?v=background"></script>
-  <script defer src="assets/search.js?v=exam-results"></script>
+  <script defer src="assets/site.js?v=motion-study"></script>
+  <script defer src="assets/study-leaderboard.js?v=motion-study"></script>
+  <script defer src="assets/search.js?v=motion-study"></script>
   <script defer src="assets/traffic.js?v=3"></script>
   <script defer src="assets/announcements.js?v=5"></script>
   <script defer src="assets/updates.js?v=2"></script>
@@ -325,11 +328,11 @@
               <button type="button" data-ink-surface="paper" aria-pressed="false">空白筆記</button>
             </div>
             <div class="slide-ink-group" role="group" aria-label="筆刷">
-              <button type="button" data-ink-tool="pen" aria-pressed="true">筆</button>
-              <button type="button" data-ink-tool="highlight" aria-pressed="false">螢光筆</button>
-              <button type="button" data-ink-tool="erase" aria-pressed="false">橡皮擦</button>
-              <button type="button" data-ink-tool="lasso" aria-pressed="false">套索</button>
-              <button type="button" data-ink-tool="move" aria-pressed="false">移動</button>
+              <button type="button" data-ink-tool="pen" aria-pressed="true" title="用筆寫字或畫線">筆</button>
+              <button type="button" data-ink-tool="highlight" aria-pressed="false" title="標記重點文字">螢光筆</button>
+              <button type="button" data-ink-tool="erase" aria-pressed="false" title="擦除碰到的筆畫">橡皮擦</button>
+              <button type="button" data-ink-tool="lasso" aria-pressed="false" title="圈選多筆筆畫">套索</button>
+              <button type="button" data-ink-tool="move" aria-pressed="false" title="移動或縮放投影片的位置">移動</button>
             </div>
             <div class="slide-ink-group" role="group" aria-label="編輯筆跡">
               <button type="button" data-ink-undo>復原</button>
@@ -414,8 +417,11 @@
     <p>匯出可備份閱讀時間、已讀頁、答題紀錄、複習清單和筆記。</p>
     <div class="records-actions">
       <button class="btn" id="records-export" type="button">匯出紀錄</button>
-      <button class="btn secondary" id="records-import" type="button">選擇匯入檔案</button>
       <input id="records-file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div class="records-dropzone" id="records-dropzone">
+      <p>把匯出的學習紀錄 JSON 拖到這裡</p>
+      <button class="btn secondary" id="records-import" type="button">選擇匯入檔案</button>
     </div>
     <p id="records-status" class="records-status" role="status"></p>
     <section id="records-preview" class="workspace-panel" aria-labelledby="records-preview-title" hidden>

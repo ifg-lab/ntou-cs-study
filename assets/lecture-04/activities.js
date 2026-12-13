@@ -66,6 +66,7 @@
         }
         return {
           headline: `A 第 ${timeline.lastIndexOf("A") + 1} 拍完成，B 第 ${timeline.lastIndexOf("B") + 1} 拍完成`,
+          schedule: timeline,
           timeline: {
             caption: "單核心輪轉排程（無 I/O 或切換成本）", columns: timeline.map((_, index) => index + 1),
             rows: ["A", "B"].map(process => [process, timeline.map((active, index) =>

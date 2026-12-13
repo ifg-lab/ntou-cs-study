@@ -371,6 +371,7 @@ const StudySlideViewer = (() => {
       pageField.min = String(pages[0].page);
       pageField.max = String(pages.at(-1).page);
       dialog.showModal();
+      StudyInterface.entrance([body]);
       showPage(start);
       if (writing) setWriting(true, surface);
     },

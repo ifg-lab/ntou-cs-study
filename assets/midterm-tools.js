@@ -55,8 +55,9 @@ const StudyMidterm = (() => {
       </div>` : question.interactive ? `<div class="midterm-interactive" data-exam-tool="${question.interactive}" data-vars="${question.variables ?? ""}"
         data-figure="${question.figure ?? ""}" data-reference="${question.reference ?? ""}"></div>` : "";
     const answer = question.exam ? `<div class="exam-written-answer">
+      ${question.examEnglish ? '<div class="exam-answer-language" role="group" aria-label="參考答案語言"><button type="button" class="utility" data-answer-lang="zh-Hant" aria-pressed="true">中文</button><button type="button" class="utility" data-answer-lang="en" aria-pressed="false">English</button></div>' : ""}
       <section lang="zh-Hant"><h4>${question.examEnglish ? "中文參考答案" : "考場寫法"}</h4><p>${formatTechnical(question.exam)}</p></section>
-      ${question.examEnglish ? `<section lang="en"><h4 lang="zh-Hant">英文參考答案</h4><p>${formatTechnical(question.examEnglish)}</p></section>` : ""}
+      ${question.examEnglish ? `<section lang="en" hidden><h4 lang="zh-Hant">英文參考答案</h4><p>${formatTechnical(question.examEnglish)}</p></section>` : ""}
     </div>` : "";
     return `<div class="midterm-solution">${answerFirst ? answer : ""}${interactive}<section class="exam-worked-steps"><h4>逐步解題</h4>
       <ol>${question.steps.map(step => `<li>${formatTechnical(step)}</li>`).join("")}</ol></section>
@@ -153,6 +154,16 @@ const StudyMidterm = (() => {
   }
 
   function bind(container) {
+    for (const language of container.querySelectorAll(".exam-answer-language")) {
+      language.onclick = event => {
+        const selected = event.target.closest("[data-answer-lang]");
+        if (!selected) return;
+        for (const button of language.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button === selected));
+        const sections = [...language.parentElement.querySelectorAll(":scope > section[lang]")];
+        for (const section of sections) section.hidden = section.lang !== selected.dataset.answerLang;
+        StudyInterface.entrance(sections);
+      };
+    }
     for (const box of container.querySelectorAll("[data-huffman]:empty")) buildHuffman(box);
     for (const box of container.querySelectorAll("[data-exam-tool]:empty")) StudyExamInteractions.mount(box);
     for (const box of container.querySelectorAll(".network-quiz-solution")) StudyNetworkQuizDiagram.bind(box);
@@ -267,9 +278,12 @@ const StudyMidterm = (() => {
         }
       }
       questionNav.addEventListener("click", event => {
-        const number = event.target.closest("[data-exam-jump]")?.dataset.examJump;
+        const control = event.target.closest("[data-exam-jump]");
+        const number = control?.dataset.examJump;
         const article = number && form.querySelector('[data-paper-question="' + number + '"]');
         if (!article) return;
+        questionNav.querySelector("[aria-current]")?.removeAttribute("aria-current");
+        control.setAttribute("aria-current", "step");
         article.querySelector("h3").focus({ preventScroll: true });
         article.scrollIntoView({ block: "start" });
       });
@@ -368,6 +382,12 @@ const StudyMidterm = (() => {
         } else draft.submitted = true;
         StudyWorkspace.remember(saveHref, name);
         keep(); render();
+        if (draft.submitted) {
+          const heading = container.querySelector(".studio-paper-nav");
+          StudyInterface.entrance([heading]);
+          heading?.querySelector("button,a")?.focus({ preventScroll: true });
+          heading?.scrollIntoView({ block: "start" });
+        }
       });
       bind(container);
       StudyPastExams.bindReview(container);

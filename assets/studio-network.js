@@ -189,9 +189,21 @@ const StudyNetworkStudio = (() => {
       const positions=item?.path.map(coordinates)??[];
       const path=positions.map(position=>position.join(",")).join(" ");
       const last=positions.at(-1);
-      root.querySelector("[data-map-path]").innerHTML=positions.length>1?'<polyline points="'+path+'"/>'+
-        (prefersReduced()?'<circle r="6" cx="'+last[0]+'" cy="'+last[1]+'"/>':
-          '<circle r="6"><animateMotion dur="0.75s" fill="freeze" path="M'+positions.map(position=>position.join(" ")).join(" L")+'"/></circle>'):"";
+      const route = root.querySelector("[data-map-path]");
+      route.innerHTML=positions.length>1?'<polyline points="'+path+'"/>'+
+        '<circle r="6" cx="'+last[0]+'" cy="'+last[1]+'"/>':"";
+      if (positions.length>1 && !prefersReduced() && window.anime) {
+        const token = route.querySelector("circle");
+        token.setAttribute("cx", "0");
+        token.setAttribute("cy", "0");
+        const settle = () => {
+          if (!token.isConnected) return;
+          token.style.transform = "";
+          token.setAttribute("cx", last[0]);
+          token.setAttribute("cy", last[1]);
+        };
+        if (!StudyInterface.packet(route.querySelector("polyline"), token, settle)) settle();
+      }
       root.querySelector("[data-trace]").innerHTML=current.result.map(({protocol,title,status},index)=>'<li><button type="button" data-jump="'+index+'" '+(index===step?'aria-current="step"':'')+'><span>'+protocol+'</span><strong>'+title+'</strong>'+(status==="stop"?'<small>阻斷</small>':status==="success"?'<small>完成</small>':"")+'</button></li>').join("");
       root.querySelectorAll("[data-step='-1']").forEach(button=>{button.disabled=step===0;});
       root.querySelectorAll("[data-step='1']").forEach(button=>{button.disabled=!item||step>=current.result.length-1;});

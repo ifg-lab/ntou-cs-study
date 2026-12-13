@@ -251,10 +251,9 @@
       if (animate && priorOutline.length && step.outline && !StudyPreferences.motionReduced()) {
         const removed = priorOutline.some(name => !step.outline.includes(name));
         for (const button of root.querySelectorAll(".packet-outline button")) {
-          if (removed || !priorOutline.includes(button.textContent)) button.animate?.([
-            { opacity: .42, transform: removed ? "translateX(6px)" : "translateX(-12px) scale(.94)" },
-            { opacity: 1, transform: "none" }
-          ], { duration: 310, easing: "ease-out" });
+          if (removed || !priorOutline.includes(button.textContent)) StudyInterface.animate(button, {
+            opacity: [.42, 1], x: [removed ? 6 : -12, 0], duration: 310
+          });
         }
       }
       const question = get("question");

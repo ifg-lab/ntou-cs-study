@@ -212,6 +212,9 @@ function bindCompiler(element) {
     else if (c6Token!==undefined) tick = Number(c6Token);
     else return;
     paint();
+    if (c6Stage !== undefined || ["back", "next", "instruction"].includes(c6Action)) {
+      StudyInterface.entrance([...view.querySelector(".c6-frame").children].slice(0, 4));
+    }
     if (c6Token!==undefined) view.querySelector(`[data-c6-token="${c6Token}"]`)?.focus({preventScroll:true});
     if (c6Action==="instruction") {
       const advance = view.querySelector('[data-c6-action="instruction"]');
