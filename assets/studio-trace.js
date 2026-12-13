@@ -15,6 +15,7 @@ const StudyTrace = (() => {
     heap:{ file:"lecture-08/code/min-heap.cpp",ranges:[[6,15],[17,31]] },
     linked:{ file:"lecture-08/code/singly-linked-list.cpp",ranges:[[11,16],[18,23]] }
   };
+  const studyId = mode => Object.hasOwn(entries,mode) ? mode : "binary";
   const scenarios={
     binary:[["入門 · 找 9",[2,4,7,9],9],["重複值 · 找第一個 7",[2,4,7,7,7,13,18,24,31],7],["找不到 · 找 10",[2,4,7,9],10]],
     heap:[["插入 2"],["取出最小值"]],
@@ -73,15 +74,14 @@ const StudyTrace = (() => {
   }
 
   function render(root,mode,escape) {
-    const id=Object.hasOwn(entries,mode)?mode:"binary";
+    const id=studyId(mode);
     const entry=entries[id];
     const reduced=()=>document.documentElement.dataset.reduceMotion==="true"||matchMedia("(prefers-reduced-motion: reduce)").matches;
     const scene={binary:searchScene,heap:heapScene,linked:linkedScene}[id];
     const nav=Object.entries(entries).map(([name, item])=>'<a class="utility" href="#studio/trace/'+name+'"'+(name===id?' aria-current="page"':'')+'>'+item.name+'</a>').join("");
     let frames=[],program=[],cursor=0,hint=0,codeUnavailable=false,codeRange=source[id].ranges[0];
-    root.innerHTML='<nav class="studio-choices" aria-label="同步圖解">'+nav+'</nav>'+
-      '<section class="trace-intro"><div><p class="studio-kicker">'+entry.chapter+' · p.'+entry.page+'</p><h2>'+entry.name+'</h2></div>'+
-      '<a class="utility" href="'+entry.lesson+'">↗ 原投影片與實驗</a></section>'+
+    root.innerHTML='<div class="trace-switcher"><nav class="studio-choices" aria-label="同步圖解">'+nav+'</nav>'+
+      '<a class="utility" href="'+entry.lesson+'">原投影片與實驗 ↗</a></div>'+
       '<section class="trace-toolbar" aria-label="選擇範例"><div class="studio-actions">'+scenarios[id].map(([label],i)=>
         '<button type="button" class="utility" data-trace-example="'+i+'" aria-pressed="false">'+label+'</button>').join("")+'</div>'+
       (id==="binary"?'<details class="trace-input"><summary>用自己的數字</summary><form class="studio-form">'+
@@ -89,11 +89,12 @@ const StudyTrace = (() => {
         '<label>目標<input class="field" name="target" inputmode="text" maxlength="7" autocomplete="off"></label>'+
         '<button class="btn" type="submit">套用</button><p data-trace-error role="status"></p></form></details>':"")+'</section>'+
       '<div class="studio-cpp-layout trace-layout"><section class="trace-stage" aria-label="步驟圖解">'+
+        '<div class="study-step-deck"><div class="trace-explain" aria-live="polite"><span class="trace-counter" data-trace-count></span>'+
+        '<h2 data-trace-title></h2><p data-trace-explain></p></div>'+
+        '<div class="trace-controls"><button type="button" class="utility" data-trace-step="-1">← 上一步</button>'+
+        '<button type="button" class="btn" data-trace-step="1">下一步 →</button></div></div>'+
         '<div class="trace-visual" data-trace-visual></div>'+
-        '<div class="study-step-deck"><div class="trace-controls"><button type="button" class="utility" data-trace-step="-1">← 上一步</button>'+
-        '<span class="trace-counter" data-trace-count></span><button type="button" class="btn" data-trace-step="1">下一步 →</button></div>'+
-        '<label class="studio-range"><span class="visually-hidden">跳到某一步</span><input name="trace-frame" type="range" min="1" aria-label="步驟"></label></div>'+
-        '<div class="trace-explain" aria-live="polite"><h3 data-trace-title></h3><p data-trace-explain></p></div>'+
+        '<label class="studio-range trace-scrubber"><span>跳至步驟</span><input name="trace-frame" type="range" min="1" aria-label="步驟"></label>'+
         '<div class="trace-question" data-trace-question hidden></div>'+
       '</section><section class="studio-code trace-code"><header><h2>C++ ／ '+(id==="binary"?"核心函式":"重點程式")+'</h2>'+
         '<a class="utility" download href="assets/'+source[id].file+'">下載 .cpp</a>'+
@@ -248,5 +249,5 @@ const StudyTrace = (() => {
       showCode();
     });
   }
-  return { render };
+  return { render, entry: mode => entries[studyId(mode)] };
 })();

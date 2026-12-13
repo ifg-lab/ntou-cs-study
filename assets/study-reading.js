@@ -129,16 +129,20 @@ const StudyReading = (() => {
       contents.innerHTML = `<summary>本頁目錄 <span>${sections.length} 段</span></summary><ol>${sections.map((heading, index) =>
         `<li><button type="button" class="text-button" data-work-jump="${index}">${esc(heading.textContent)}</button></li>`).join("")}</ol>`;
       nav.prepend(contents);
-      const jumpButtons = [...contents.querySelectorAll("[data-work-jump]")];
+      const shortcuts = element("div", "workspace-shortcuts");
+      shortcuts.innerHTML = sections.slice(0, 2).map((heading, index) =>
+        `<button type="button" class="utility" data-work-quick-jump="${index}">${esc(heading.textContent)} <span aria-hidden="true">↓</span></button>`).join("");
+      nav.append(shortcuts);
+      const jumpButtons = [...nav.querySelectorAll("[data-work-jump], [data-work-quick-jump]")];
       const paintReadingPosition = () => {
-        if (!contents.open || !notes.getClientRects().length) return;
+        if (!notes.getClientRects().length) return;
         const marker = document.querySelector(".site-header").getBoundingClientRect().bottom + 80;
         let current = -1;
         for (const [index, heading] of sections.entries()) {
           if (heading.getBoundingClientRect().top <= marker) current = index;
         }
-        jumpButtons.forEach((button, index) => {
-          if (index === current) button.setAttribute("aria-current", "location");
+        jumpButtons.forEach(button => {
+          if (Number(button.dataset.workJump ?? button.dataset.workQuickJump) === current) button.setAttribute("aria-current", "location");
           else button.removeAttribute("aria-current");
         });
         contents.style.setProperty("--toc-position", String((current + 1) / sections.length));
@@ -167,12 +171,12 @@ const StudyReading = (() => {
       back.hidden = true;
       nav.append(back);
       let previous;
-      contents.addEventListener("click", event => {
-        const item = event.target.closest("[data-work-jump]");
+      nav.addEventListener("click", event => {
+        const item = event.target.closest("[data-work-jump], [data-work-quick-jump]");
         if (!item) return;
         previous = { top: window.scrollY, control: item };
         back.hidden = false;
-        const heading = sections[Number(item.dataset.workJump)];
+        const heading = sections[Number(item.dataset.workJump ?? item.dataset.workQuickJump)];
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
         if (!notes.getClientRects().length) lesson.querySelector('[data-lesson-pane="notes"]')?.click();

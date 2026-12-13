@@ -536,6 +536,43 @@ const StudySite = (() => {
     StudyArt.observe(courseList);
   }
 
+  function bindHomeDemo() {
+    const demo = document.querySelector(".home-demo");
+    const button = demo.querySelector("[data-home-demo-step]");
+    const status = demo.querySelector("[data-home-demo-status]");
+    const cells = [...demo.querySelector("[data-home-demo-values]").children];
+    const meter = demo.querySelector("[data-home-demo-meter]");
+    let frames, step = 0;
+    button.addEventListener("click", async () => {
+      if (!frames) {
+        button.setAttribute("aria-busy", "true");
+        if (demo.hasAttribute("data-loading")) return;
+        demo.setAttribute("data-loading", "");
+        try {
+          await loadResource("assets/studio-trace-models.js?v=1");
+          frames = StudyTraceModels.binary([2, 4, 7, 9], 9);
+        } catch {
+          status.textContent = "無法載入示範。可以再按一次，或直接開啟完整實驗。";
+          return;
+        } finally {
+          demo.removeAttribute("data-loading");
+          button.removeAttribute("aria-busy");
+        }
+      }
+      step = (step + 1) % frames.length;
+      const frame = frames[step];
+      cells.forEach((cell, index) => {
+        const state = frame.result === index ? "found" : frame.question && frame.mid === index ? "compare" :
+          index < frame.l || (index >= frame.r && index !== frame.mid) ? "out" : "";
+        cell.dataset.demoState = state;
+      });
+      meter.style.setProperty("--demo-progress", step / (frames.length - 1));
+      status.textContent = frame.rule ? frame.rule + "。" : step ? frame.title + "。" : "按下一步，重新找一次 9。";
+      button.textContent = step === frames.length - 1 ? "再試一次 ↻" : "下一步 →";
+      StudyInterface.entrance([cells.find(cell => ["found", "compare"].includes(cell.dataset.demoState))]);
+    });
+  }
+
   function showPlaceholder(entry, move) {
     document.documentElement.dataset.view = "home";
     document.title = `${entry.label} · ${entry.english}｜海洋大學計算機概論`;
@@ -748,7 +785,7 @@ const StudySite = (() => {
       const module = Object.hasOwn(StudyStudio.modules, area) ? StudyStudio.modules[area] : undefined;
       studio.innerHTML = '<p class="site-message" role="status">正在載入學習工作台…</p>';
       try {
-        if (module) await loadResource("assets/" + module + ".js?v=motion-study");
+        if (module) await loadResource("assets/" + module + ".js?v=" + (area === "trace" ? "learning-surface" : "motion-study"));
         if (area === "exam" || area === "booklet") await loadPastExams();
         if (area === "booklet") await loadResource("assets/studio-booklet.css?v=1", true);
         if (area === "trace") await Promise.all([
@@ -849,10 +886,11 @@ const StudySite = (() => {
       document.title = "海洋大學計算機概論｜課程複習站";
       topNav.innerHTML = catalogNavigation("home", id);
       paintHomeCourses();
-      if (id === "courses" || id === "updates" || id === "weekly-leaderboard" || (id === "home-progress" && !homeProgress.hidden)) {
+      if (["home-start", "courses", "updates", "weekly-leaderboard"].includes(id) || (id === "home-progress" && !homeProgress.hidden)) {
         const heading = document.getElementById(`${id}-title`);
         heading.focus({ preventScroll: true });
-        heading.scrollIntoView({ block: "start" });
+        const destination = id === "home-start" ? document.getElementById(id) : heading;
+        destination.scrollIntoView({ block: "start" });
       } else if (move) {
         main.focus({ preventScroll: true });
         window.scrollTo(0, 0);
@@ -882,7 +920,7 @@ const StudySite = (() => {
           loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=1"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=motion-study"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=motion-study")),
+        ]).then(() => loadResource("assets/lecture.js?v=learning-surface")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;
@@ -1236,6 +1274,7 @@ const StudySite = (() => {
       pressedBackdrop = null;
     });
     setupMobileHeader();
+    bindHomeDemo();
     StudyCommunity.start({
       courses: publishedCourses, escape, courseLink, useAccount, applySyncedCourse,
       getCourses: () => saved, getGuestCourses: () => readProgress()

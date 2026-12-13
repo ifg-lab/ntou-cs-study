@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="assets/learning-interface.css?v=motion-study">
   <link rel="stylesheet" href="assets/study-workspace.css?v=study-navigation">
   <link rel="stylesheet" href="assets/studio.css?v=study-navigation">
+  <link rel="stylesheet" href="assets/study-layout.css?v=learning-surface">
   <script defer src="assets/catalog.js?v=chapter-seven"></script>
   <script defer src="assets/preferences.js?v=motion-study"></script>
   <script defer src="assets/community-config.js?v=republish"></script>
@@ -42,10 +43,10 @@
   <script defer src="assets/site-art.js?v=2"></script>
   <script defer src="assets/study-workspace.js?v=chapter-seven"></script>
   <script defer src="assets/studio-notes.js?v=motion-study"></script>
-  <script defer src="assets/study-reading.js?v=motion-study"></script>
-  <script defer src="assets/studio.js?v=study-navigation"></script>
+  <script defer src="assets/study-reading.js?v=learning-surface"></script>
+  <script defer src="assets/studio.js?v=learning-surface"></script>
   <script defer src="assets/study-reading-time.js?v=background"></script>
-  <script defer src="assets/site.js?v=motion-study"></script>
+  <script defer src="assets/site.js?v=learning-surface"></script>
   <script defer src="assets/study-leaderboard.js?v=motion-study"></script>
   <script defer src="assets/search.js?v=motion-study"></script>
   <script defer src="assets/traffic.js?v=3"></script>
@@ -155,11 +156,41 @@
                 <a class="home-mistakes-link" id="home-mistakes-link" href="#home-progress" hidden></a>
               </div>
               <a class="btn light" id="browse-courses" href="#courses">查看課程目錄 <span aria-hidden="true">↓</span></a>
+              <a class="btn ghost home-demo-link" href="#home-start">試做互動實驗 <span aria-hidden="true">↓</span></a>
             </div>
           </div>
         </section>
       </div>
       <div class="home-content">
+        <section id="home-start" class="home-start" aria-labelledby="home-start-title">
+          <div class="home-demo" data-study-chapter="lecture-06">
+            <div class="home-demo-copy">
+              <p class="course-label" lang="en">Chapter 5</p>
+              <h2 id="home-start-title" tabindex="-1">用二元搜尋找 9</h2>
+              <p data-home-demo-status aria-live="polite">從已排序的數列開始。按下一步，看看會先比較哪個數。</p>
+              <div class="home-demo-actions">
+                <button class="btn light" type="button" data-home-demo-step>下一步 <span aria-hidden="true">→</span></button>
+                <a href="#studio/trace/binary">完整實驗 <span aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+            <div class="home-demo-board" aria-hidden="true">
+              <div class="home-demo-values" data-home-demo-values><span>2</span><span>4</span><span>7</span><span>9</span></div>
+              <div class="home-demo-meter" data-home-demo-meter></div>
+            </div>
+          </div>
+          <div class="home-start-links">
+            <a class="home-task home-task-network" href="#studio/network" data-study-chapter="lecture-05">
+              <span class="course-label" lang="en">Chapter 4</span>
+              <strong>跟著封包走</strong>
+              <span class="home-task-description">從點開網頁到收到回應</span><span class="home-task-arrow" aria-hidden="true">↗</span>
+            </a>
+            <a class="home-task home-task-exams" href="#past-exams">
+              <span class="course-label">原題與解析</span>
+              <strong>練歷屆考題</strong>
+              <span class="home-task-description">依年份、場次和章次找題目</span><span class="home-task-arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </section>
         <section class="course-index" id="courses" aria-labelledby="courses-title">
           <div class="course-index-heading">
             <h2 id="courses-title" tabindex="-1">課程目錄</h2>

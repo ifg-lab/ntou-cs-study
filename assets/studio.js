@@ -20,10 +20,14 @@ const StudyStudio = (() => {
   let teardown;
   function render(container, area, mode, escape) {
     const entry=Object.hasOwn(links,area)?links[area]:null;
-    const heading=entry?.label??"學習工作台";
+    const trace=area==="trace"?StudyTrace.entry(mode):null;
+    const heading=trace?.name??entry?.label??"學習工作台";
+    const kicker=trace?`${trace.chapter} · p.${trace.page}`:entry?.chapter??"海洋大學計算機概論";
+    const description=trace?"每按一步，圖解會和 C++ 同步。":entry?.description??"依照正在讀的章節做實驗、練原題，整理下一次要複習的內容。";
+    container.dataset.studioArea=entry?area:"home";
     document.title=heading+"｜海洋大學計算機概論";
-    container.innerHTML='<header class="studio-heading"><div><p class="studio-kicker">'+(entry?.chapter??"海洋大學計算機概論")+'</p><h1 tabindex="-1">'+escape(heading)+'</h1>'+
-      '<p>'+(entry?.description??"依照正在讀的章節做實驗、練原題，整理下一次要複習的內容。")+'</p></div>'+(entry?'<a class="studio-back utility" href="#studio">← 全部工具</a>':"")+'</header>';
+    container.innerHTML='<header class="studio-heading"><div><p class="studio-kicker">'+kicker+'</p><h1 tabindex="-1">'+escape(heading)+'</h1>'+
+      '<p>'+description+'</p></div>'+(entry?'<a class="studio-back utility" href="#studio">← 全部工具</a>':"")+'</header>';
     if(entry){
       const panel=document.createElement("div");
       panel.className="studio-body";
