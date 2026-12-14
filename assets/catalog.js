@@ -22,7 +22,7 @@ const studyCatalog = [
   {"id":"lecture-06","number":"06","title":"演算法","english":"Algorithms","pages":91,"questions":48,"activities":23,"study":true,"reading":true,"translations":"algorithm-direct-translation","examPoints":0,"bonusPoints":0},
   {"id":"lecture-07","number":"07","title":"程式語言","english":"Programming Languages","pages":97,"questions":43,"activities":19,"translations":"programming-languages","examPoints":0,"bonusPoints":0},
   {"id":"lecture-08","number":"08","title":"資料抽象","english":"Data Abstraction","pages":55,"questions":35,"activities":10,"study":true,"inlineStudy":true,"translations":"abstraction","examPoints":0,"bonusPoints":0},
-  {"id":"lecture-09","number":"09","title":"資料庫系統","english":"Database Systems","pages":54,"questions":36,"activities":9,"study":true,"inlineStudy":true,"translations":"database-systems","examPoints":0,"bonusPoints":0}
+  {"id":"lecture-09","number":"09","title":"資料庫系統","english":"Database Systems","pages":49,"lastPage":53,"sourcePages":54,"omittedPages":[17,18,23,29,54],"questions":36,"activities":9,"study":true,"inlineStudy":true,"translations":"database-reading","examPoints":0,"bonusPoints":0}
 ].map(entry => {
   const chapter = Number(entry.number) - 1;
   return { ...entry, chapter, slug: `chapter-${String(chapter).padStart(2, "0")}`, label: `Chapter ${chapter}` };

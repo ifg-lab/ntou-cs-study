@@ -102,7 +102,13 @@ const StudySite = (() => {
       throw new Error("這份檔案缺少已讀頁或練習紀錄。");
     }
     const firstPage = entry.firstPage ?? 1;
-    const pageExists = page => Number.isInteger(page) && page >= firstPage && page < firstPage + entry.pages;
+    const lastPage = entry.lastPage ?? firstPage + entry.pages - 1;
+    const pageExists = page => Number.isInteger(page) && page >= firstPage && page <= lastPage && !entry.omittedPages?.includes(page);
+    let resumePage = value.lastPage;
+    if (entry.omittedPages?.includes(resumePage)) {
+      resumePage = Math.min(resumePage, lastPage);
+      while (resumePage < lastPage && entry.omittedPages.includes(resumePage)) resumePage += 1;
+    }
     const done = [...new Set(value.done.filter(pageExists))];
     const acceptedAnswers = answers => Object.fromEntries(Object.entries(answers).filter(([id, answer]) =>
       /^practice-[1-9]\d*$/.test(id) && Number(id.slice(9)) <= entry.questions &&
@@ -125,7 +131,7 @@ const StudySite = (() => {
     }
     return {
       done, practice: acceptedAnswers(value.practice), guide: record(value.guide) ? acceptedAnswers(value.guide) : {},
-      lastPage: pageExists(value.lastPage) ? value.lastPage : firstPage,
+      lastPage: pageExists(resumePage) ? resumePage : firstPage,
       lastReadAt: timestamp(value.lastReadAt), exam,
       review: Array.isArray(value.review) ? normalizeReview(value.review, entry, pageExists) : [],
       notes: Object.fromEntries(Object.entries(record(value.notes) ? value.notes : {}).flatMap(([id, note]) => {
@@ -632,15 +638,15 @@ const StudySite = (() => {
       loadResource("assets/midterm-tools.js?v=motion-study"), loadResource("assets/exam-topics.js?v=quiz3-2026"),
       loadResource("assets/studio-exam.js?v=1"), loadResource("assets/studio-bilingual.js?v=1")
     ]);
-    await loadResource("assets/past-exams.js?v=study-navigation");
+    await loadResource("assets/past-exams.js?v=database-reading");
   }
 
   async function loadSlideInk() {
-    await loadResource("assets/slide-ink.js?v=notebook");
+    await loadResource("assets/slide-ink.js?v=database-reading");
     return StudySlideInk;
   }
 
-  const courseDataVersions = { "lecture-02": "answer-conditions", "lecture-05": "packet-lab", "lecture-06": "path-and-loop", "lecture-07": "path-and-loop", "lecture-08": "abstraction", "lecture-09": "database-systems" };
+  const courseDataVersions = { "lecture-02": "answer-conditions", "lecture-05": "packet-lab", "lecture-06": "path-and-loop", "lecture-07": "path-and-loop", "lecture-08": "abstraction", "lecture-09": "database-reading" };
   const loadCourseData = entry => loadResource(`assets/${entry.id}/data.js?v=${courseDataVersions[entry.id] ?? "chapters"}`);
 
   async function loadActivities(entry, withSpatial) {
@@ -923,7 +929,7 @@ const StudySite = (() => {
           loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=database-systems"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=motion-study"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=database-systems")),
+        ]).then(() => loadResource("assets/lecture.js?v=database-reading")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;

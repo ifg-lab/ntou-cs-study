@@ -64,8 +64,10 @@ function selectMaterial(payload) {
   if (payload.action !== "quiz") return null;
   const { from, to } = payload;
   if (!Number.isInteger(from) || !Number.isInteger(to) || to < from || to - from >= 5) return null;
-  const range = Array.from({ length: to - from + 1 }, (_, offset) => pages[from + offset]);
-  return range.every(Boolean) ? range : null;
+  const sourcePages = Object.keys(pages).map(Number);
+  if (from < sourcePages[0] || to > sourcePages.at(-1)) return null;
+  const range = Array.from({ length: to - from + 1 }, (_, offset) => pages[from + offset]).filter(Boolean);
+  return range.length ? range : null;
 }
 
 function takeText(value, max) {

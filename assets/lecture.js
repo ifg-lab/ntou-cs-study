@@ -32,6 +32,10 @@ const singleQuestion = section => {
 
 const pageRange = unit => `p.${unit.start}–${unit.end}`;
 const lessonUnit = page => course.units.find(unit => unit.start <= page && page <= unit.end);
+const adjacentSlide = (page, offset) => course.slides[course.slides.findIndex(slide => slide.page === page) + offset];
+const readingPage = page => course.omittedPages?.includes(page)
+  ? (course.slides.find(slide => slide.page > page) ?? course.slides.at(-1)).page
+  : page;
 const href = (...segments) => StudySite.courseLink(course.id, ...segments);
 const lessonHref = page => href("learn", lessonUnit(page)?.id ?? course.units[0].id, page);
 const activityHref = (activity, returnQuestion) => returnQuestion
@@ -512,11 +516,13 @@ function learn() {
   const slides = course.slides.filter(item => item.page >= unit.start && item.page <= unit.end);
   const slide = slides.find(item => item.page === route[2]) ?? slides[0];
   const checked = progress.done.includes(slide.page);
-  const previousPage = slide.page > course.slides[0].page ?
-    `<a class="btn text-link" href="${lessonHref(slide.page - 1)}" data-reader-page="previous" aria-keyshortcuts="ArrowLeft" title="快捷鍵 ←">← 上一頁</a>` :
+  const previous = adjacentSlide(slide.page, -1);
+  const next = adjacentSlide(slide.page, 1);
+  const previousPage = previous ?
+    `<a class="btn text-link" href="${lessonHref(previous.page)}" data-reader-page="previous" aria-keyshortcuts="ArrowLeft" title="快捷鍵 ←">← 上一頁</a>` :
     '<button type="button" class="btn text-link" disabled>← 上一頁</button>';
-  const nextPage = slide.page < course.slides.at(-1).page ?
-    `<a class="btn secondary" href="${lessonHref(slide.page + 1)}" data-reader-page="next" aria-keyshortcuts="ArrowRight" title="快捷鍵 →">下一頁 →</a>` :
+  const nextPage = next ?
+    `<a class="btn secondary" href="${lessonHref(next.page)}" data-reader-page="next" aria-keyshortcuts="ArrowRight" title="快捷鍵 →">下一頁 →</a>` :
     link(href("exam"), "模擬小考 →");
   return `<header class="reader-heading">
       <div><p class="reader-location"><a href="${href("overview")}" lang="en">${esc(course.label)}</a><span aria-hidden="true">/</span><span>${esc(unit.title)}</span></p>
@@ -1069,7 +1075,7 @@ document.querySelector("#slide-viewer").addEventListener("close", () => {
 });
 
 function preloadNextSlide(lesson) {
-  const next = Number(lesson.id.slice(6)) + 1;
+  const next = adjacentSlide(Number(lesson.id.slice(6)), 1)?.page;
   if (!course.figurePages?.has(next) || navigator.connection?.saveData ||
     /2g/.test(navigator.connection?.effectiveType ?? "")) return;
   const id = course.id;
@@ -2212,7 +2218,7 @@ function render(move = true, previousPage, examReturn) {
     }
     main.querySelector("#page-jump").addEventListener("submit", event => {
       event.preventDefault();
-      const page = main.querySelector("#page-number").valueAsNumber;
+      const page = readingPage(main.querySelector("#page-number").valueAsNumber);
       if (!lessonUnit(page)) return;
       const target = lessonHref(page);
       main.querySelector("#reader-jump-dialog").close();
@@ -2296,7 +2302,7 @@ function show(nextCourse, segments, move, nextStudy, trackReading = true, examRe
     && (section !== "forwarding" || study?.forwarding?.length);
   route = [validSection ? section : "overview", unitId, pageText];
   if (route[0] === "learn") {
-    const requestedPage = Number(pageText || (unitId ? 0 : progress.lastPage));
+    const requestedPage = readingPage(Number(pageText || (unitId ? 0 : progress.lastPage)));
     const unit = lessonUnit(requestedPage) ?? course.units.find(item => item.id === unitId) ?? course.units[0];
     route[1] = unit.id;
     route[2] = Number.isInteger(requestedPage) && lessonUnit(requestedPage) ? requestedPage : undefined;

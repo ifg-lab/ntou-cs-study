@@ -52,11 +52,13 @@ const StudySlideInk = (() => {
   function validateSheets(value) {
     if (value === undefined) return {};
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("手寫筆記備份格式有誤。");
-    const chapters = new Map(studyCatalog.filter(chapter => !chapter.pending).map(chapter => [chapter.id, chapter.pages]));
+    const chapters = new Map(studyCatalog.filter(chapter => !chapter.pending).map(chapter => [chapter.id, chapter]));
     const unit = value => typeof value === "number" && value >= 0 && value <= 1;
     for (const [id, strokes] of Object.entries(value)) {
       const [chapter, page, surface, extra] = id.split("/");
-      if (extra !== undefined || !/^[1-9]\d*$/.test(page) || Number(page) > (chapters.get(chapter) ?? 0) ||
+      const entry = chapters.get(chapter);
+      const maxPage = entry?.sourcePages ?? entry?.pages ?? 0;
+      if (extra !== undefined || !/^[1-9]\d*$/.test(page) || Number(page) > maxPage ||
         !["slide", "paper"].includes(surface) || !Array.isArray(strokes) || strokes.some(stroke => !stroke ||
           !["pen", "highlight"].includes(stroke.tool) || !/^#[\da-f]{6}$/i.test(stroke.color) ||
           typeof stroke.size !== "number" || !(stroke.size > 0 && stroke.size <= .05) ||

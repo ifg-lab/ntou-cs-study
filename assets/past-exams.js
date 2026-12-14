@@ -515,7 +515,7 @@ const StudyPastExams = (() => {
       return;
     }
     const low = entry.firstPage ?? 1;
-    const high = low + entry.pages - 1;
+    const high = entry.lastPage ?? low + entry.pages - 1;
     const progress = getProgress(entry.id);
     const from = Number(start ?? low);
     const to = Number(end ?? progress.lastPage ?? low);

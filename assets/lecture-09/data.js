@@ -9,7 +9,7 @@
     ["objects", 36, 38, "物件導向資料庫", "持久物件、物件之間的連結與複合資料"],
     ["integrity", 39, 40, "交易與資料庫完整性", "交易日誌、復原、同時存取與鎖定"],
     ["files", 41, 50, "循序檔案、索引與雜湊", "合併排序檔案、索引定位、儲存桶與碰撞"],
-    ["mining", 51, 54, "資料探勘與社會影響", "資料倉儲、探勘方法、隱私與遷移"]
+    ["mining", 51, 53, "資料探勘與社會影響", "資料倉儲、探勘方法與隱私"]
   ].map(([id, start, end, title, description]) => ({ id, start, end, title, description }));
 
   const glossary = {
@@ -59,8 +59,7 @@
     "Rehash": ["重新雜湊", "容量或雜湊函數改變後，重新計算每筆記錄的位置並遷移資料。"],
     "Data mining": ["資料探勘", "從資料集合中找出有意義的規律、群組、關聯或異常。"],
     "Data warehouse": ["資料倉儲", "整合資料以支援分析。講義聚焦於用較穩定的資料集合進行分析。"],
-    "Data cube": ["資料立方體", "依時間、地區等多個維度組織和彙總資料的分析視圖。"],
-    "Data migration": ["資料遷移", "把資料搬往另一套結構、環境或系統，通常含轉換與事後驗證。"]
+    "Data cube": ["資料立方體", "依時間、地區等多個維度組織和彙總資料的分析視圖。"]
   };
 
   // Each row follows one physical slide. The source's printed chapter number remains on the image.
@@ -81,19 +80,19 @@
     ["Relation、Attribute、Tuple","Relation;Attribute;Tuple","Relation 可以畫成表。欄是 attribute，列是 tuple，每一列收集該筆資料在各個欄位的值。","COURSES(No, CourseName, Unit) 有三個屬性。CIS15、Intro to C、5 合成一筆 tuple。","A relation is a table. An attribute is a column and a tuple is a row. 欄標題不是一筆資料列。"],
     ["關聯模型怎麼連表","Relation;Primary key;Foreign key","關聯模型用表描述各種事實，再用可對應的欄位找出跨表關係。RDBMS 是管理這類資料的系統。","學生表的 StudentId 唯一，修課表可以有許多筆相同 StudentId，代表同一位學生修了多門課。","用共同屬性或已定義的外鍵把資料列對起來。要驗證每一筆參照時，可宣告外鍵約束。"],
     ["Degree 與 Cardinality","Attribute;Tuple;Degree;Cardinality","欄數是 degree，資料列數是 cardinality。表格是邏輯表示，實體可以用另一種布局存放。","這頁 COURSES 範例有 No、Course-Name、Unit 三欄，顯示 CIS15、CIS17、CIS19、CIS51 四筆，degree=3、cardinality=4。","Count attributes for degree, and tuples for cardinality. 計算列數時不把欄名算進去。"],
-    ["看關係圖的連線","Primary key;Foreign key;Relation","圖是工程師視角的關係示意。辨認連線時，先找表名，再找哪個欄位參照哪個鍵。","一間部門可有多位員工，部門表保留一個 DeptId，員工表可有多列同一 DeptId。先畫一對多，再標出 DeptId。","relation 是一張關聯表，relationship 是表或實體之間的關係。答題可用實際兩個欄位說明。"],
-    ["連線關係與日常用語","Relation;Foreign key","這頁用日常照片對照上一頁的資料庫工程圖。「關係」在本章指能從資料結構和條件描述的連線。","學生和課程通常是多對多。用修課表連兩張表，可在每筆修課時另外記成績。","多對多常加一張關聯表。其欄位可同時參照兩端的主鍵。"],
+    null, // p.17
+    null, // p.18
     ["員工關聯的欄與列","Relation;Attribute;Tuple;Primary key","圖用 Empl Id、Name、Address、SSN 表示一個員工關聯。外部顯示哪些欄位可依角色需求決定。","按 Empl Id 定位某員工。姓名可能一樣，員工編號應能分辨這兩筆資料。表在實務上還可設唯一欄位與檢查限制。","先寫關聯名及欄，再指出哪欄適合當唯一鍵。敏感欄位不必提供給所有角色。"],
     ["一張表混進太多事實","Redundancy;Decomposition","員工基本資料、職務定義和派任期間代表三類事實。全塞一張表容易重複，也會增加異動時的風險。","刪除員工的唯一派任行之後，若姓名地址只存於那行，基本資料也會一起消失。地址出現在多行時，漏改其中一行會留下矛盾。","寫出冗餘、更新異常與刪除異常各自從哪一個欄位或資料列產生。"],
     ["分解與無損結合","Decomposition;Lossless decomposition;Join","把大表按欄分開時，保留可連回原始資料的共同欄位。無損指能把原關聯恢復回來。","把員工及派任分開，兩表都保留 EmplId。若每個 EmplId 在員工表對應唯一基本資料，再和該員工的派任配對，就不會把其他人的地址接過來。","無損分解是重新結合等於原關聯。要檢查是否少列，也要檢查是否多出錯誤配對。"],
     ["從派任大表找出重複值","Redundancy;Decomposition;Primary key","圖用同一位員工的多筆派任展現重複。重複當中有些是合法的不同記錄，有些是同一屬性不必要地複寫。","圖中 25X15 因不同職務出現兩列。職務與日期可以不同，姓名與地址屬於員工本身。可將兩類資料拆開。","判斷冗餘要看欄位描述哪一種事實。不同派任列應保留，同一員工的地址只需一個維護點。"],
-    ["0 和 NULL 的差別","NULL;SQL","圖用 0 與 NULL 對照。0 是具體的值，NULL 表示目前沒有可用的值。","某課程查得報名人數為 0，表示確知無人報名。若報名資料尚未匯入，存 NULL 可表示未知。查空值用 WHERE count IS NULL。","0 is a known numeric value. NULL represents missing, unknown, or inapplicable data. 使用 IS NULL 判斷。"],
-    ["員工資料庫拆成三張表","Decomposition;Primary key;Foreign key","EMPLOYEE 放員工基本資料，JOB 放職務定義，ASSIGNMENT 放員工何時擔任哪個職務。","依圖先圈員工表 Empl Id 和職務表 Job Id。派任表各保留一欄去指它們，日期留在派任。","EMPLOYEE(EmplId, …)、JOB(JobId, …)、ASSIGNMENT(EmplId, JobId, StartDate, TermDate)。派任可重複發生，要依題意選完整的唯一鍵。"],
+    null, // p.23
+    ["員工資料庫拆成三張表","Decomposition;Primary key;Foreign key;NULL","EMPLOYEE 放員工基本資料，JOB 放職務定義，ASSIGNMENT 放員工何時擔任哪個職務。","依圖先圈員工表 Empl Id 和職務表 Job Id。派任表各保留一欄去指它們，日期留在派任。若新增「實際工時」欄，0 表示已知工時為零，NULL 可以表示尚未填報。用 WHERE Hours IS NULL 找未填資料。","EMPLOYEE(EmplId, …)、JOB(JobId, …)、ASSIGNMENT(EmplId, JobId, StartDate, TermDate)。派任可重複發生，要依題意選完整的唯一鍵。"],
     ["追 23Y34 的歷任部門","Selection;Join;Projection","先在 ASSIGNMENT 篩 Empl Id 23Y34，再把職務 ID 對到 JOB，最後讀出部門。","圖中這位員工的職務是 S25X 和 S26Z。去 JOB 表對照，分別屬 Personnel 與 Accounting。如果題目限定現在，還要篩在職條件。","Select assignments by EmplId, join on JobId, then project Dept. 題目問歷任時不要加在職條件。"],
     ["以職稱拆表的陷阱","Lossless decomposition;Join;Primary key","圖的提案按 Empl Id、Job Title 和 Job Title、Dept 拆分。若兩個部門可以有同名職稱，光用 Job Title 結合會接出原先不存在的配對。","E01 是人事部助理，E02 是財務部助理。兩張分解表再用「助理」相連，E01 和財務部也會錯誤成對。","用同名職稱作反例，指出共同欄 Job Title 無法區分職務。用唯一 JobId 表達實際對應。"],
     ["選取、投影與結合的角色","Selection;Projection;Join","Select 挑列，Project 挑欄，Join 配對跨表的列。三種關聯運算可組合成多階段查詢。","要找某員工的部門：先挑出該員工的派任列，再對職務表補部門，最後只留下 Dept 欄。","σ 挑列，π 挑欄，JOIN 按條件配對。SQL SELECT 關鍵字所在的欄名清單對應投影，WHERE 對應選取條件。"],
-    ["SELECT 圖解：依員工編號挑列","Selection;Tuple;Primary key","投影片以 Empl Id 等於 34Y70 為條件。結果保留符合的那列，但仍有整張表原先的欄位。","把三位員工逐列比對，只圈 34Y70。若題目接著要求姓名才用投影縮欄。","Selection chooses rows that satisfy a predicate. 若鍵值唯一，該等值篩選最多回傳一列。"],
-    ["讀懂 WHERE 的兩個條件","SQL;Selection","講義用玩笑查詢示意 WHERE 與 AND。AND 只有兩個判斷都成立，該列才入選。","正式例子是 SELECT * FROM Course WHERE Dept = 'CS' AND Unit = 3。Dept 為 CS 但 Unit 為 2 的資料列不符合。","SELECT * 保留所有欄位。WHERE 用於挑列，AND 要求兩個條件同時為真。"],
+    ["SELECT 圖解：依員工編號挑列","Selection;Tuple;Primary key","投影片以 Empl Id 等於 34Y70 為條件。結果保留符合的那列，但仍有整張表原先的欄位。","把三位員工逐列比對，只圈 34Y70。若還要篩選部門，用 AND 串起兩個條件，只有兩者都成立的資料列會留下。只需要姓名時再用投影縮欄。","Selection chooses rows that satisfy a predicate. 若鍵值唯一，該等值篩選最多回傳一列。"],
+    null, // p.29
     ["PROJECT 圖解：取姓名和地址","Projection;Attribute;SQL","圖把原本四欄的 EMPLOYEE 改成只保留 Name 和 Address 的 MAIL。依標準關聯代數，投影結果採集合語意。","SELECT Name, Address FROM Employee 在 SQL 預設容許相同結果。若要求只留下不同的姓名與地址組合，加上 DISTINCT。","投影保留欄，選取保留符合條件的列。SQL 要重現關聯代數的去重效果時可使用 DISTINCT。"],
     ["等值 JOIN：列出全部匹配","Join;Relation;Tuple","圖用 A.W = B.X。左表 t 的 W=4，而右表 X=4 有兩列，因此 t 在結果會出現兩次。","左表 r 的 W=2 配到 B 的 (2,m,q)。左表 t 配到 (4,d,e)、(4,t,f)。左表 p 的 W=6 沒有配對。內結合合計三列。","每組滿足連接條件的列對都會產生一列；相同鍵有多筆符合時不能只找第一筆。"],
     ["不等值 JOIN：小於也可當條件","Join;Selection","圖改成 A.W < B.X。先列左表的 W，再和 B 表每個 X 比較，不能沿用等值結果。","W=2 可以配 X=4 和 X=5，W=4 只配 X=5，W=6 沒有配對，結果三列。X=2 與左邊 2 相等時沒有通過。","θ-join 可以使用其他比較條件。條件是嚴格小於時，相等不能入選。"],
@@ -118,20 +117,22 @@
     ["資料探勘、資料倉儲與資料立方體","Data mining;Data warehouse;Data cube","資料探勘從資料集合找規律。資料倉儲整合分析用資料，資料立方體讓使用者依多個維度查看與彙總。","銷售資料可依月份、店別和商品整理。固定月份是切片，往回看整年各地總額是沿維度彙總。","Warehouse 提供分析資料，cube 組織觀察角度，mining 以方法發掘規律。"],
     ["從題意挑資料探勘方法","Data mining;Data cube","講義列出類別描述、類別區辨、群集、關聯、離群與序列模式。先分清有沒有已知類別，以及資料是否有時間順序。","每週常同時買麵包和牛奶是關聯。依消費習慣自動分組是群集。先買電腦、下月買螢幕適合序列模式。","關聯看共現，序列看先後，離群找異常，群集找自然分組；有既定類別時可描述或比較各類的特徵。"],
     ["個資合併與錯誤傳播","Database;Data mining;Subschema","講義指出大量個人資料可能在缺乏有效同意時蒐集。合併資料可推知新增資訊，錯誤也可能因複製而難改。","單獨看匿名化的時間紀錄也許無法辨認個人。再與非常細的地點表合併，可能把同一人的活動串起來。","寫出蒐集、合併、傳播三種風險。若問做法，可舉最小化蒐集、限制用途、分權存取與更正流程。"],
-    ["資料庫遷移與收尾","Data migration;Schema;Transaction","最後用圖像帶出 migration。遷移會搬資料或更改資料庫綱要，同時要維持鍵、數量和原有意義。","把一張員工大表拆為三張表時，先備份並寫轉換，驗證列數和外鍵，再做查詢回歸測試。失敗時可依事先準備的方案還原。","遷移流程可寫備份、轉換、驗證、切換與可回復方案；只檢查檔案能開啟還不足以驗證資料正確。"]
+    null // p.54
   ];
 
   const concepts = {
     architecture: "資料庫架構", relational: "關聯、鍵與空值", decomposition: "冗餘與無損分解",
     query: "關聯運算與 SQL", object: "物件資料庫", transactions: "交易與鎖定",
-    sequential: "循序檔案與索引", hashing: "雜湊與碰撞", mining: "探勘、隱私與遷移"
+    sequential: "循序檔案與索引", hashing: "雜湊與碰撞", mining: "探勘與隱私"
   };
 
   const unitOf = page => units.find(unit => unit.start <= page && unit.end >= page).id;
-  const slides = pages.map(([title, names, summary, example, exam], index) => ({
-    page: index + 1, unit: unitOf(index + 1), title,
-    terms: names.split(";"), paragraphs: [summary, example], exam
-  }));
+  const slides = pages.flatMap((content, index) => {
+    if (!content) return [];
+    const [title, names, summary, example, exam] = content;
+    const page = index + 1;
+    return [{ page, unit: unitOf(page), title, terms: names.split(";"), paragraphs: [summary, example], exam }];
+  });
   const terms = new Map(Object.entries(glossary).map(([english, [chinese, explanation]]) => [
     english, { english, chinese, explanation }
   ]));
@@ -163,7 +164,7 @@
       ["A deletion anomaly","刪派任時一併失去獨立的員工事實。"],["A hash collision","沒有討論雜湊桶。"],["A successful projection","這是資料異動，不是挑選輸出欄。"],["A shared-lock failure","問題來自表混合不同事實。"]],
     [21,"decomposition","理解","When is a decomposition lossless?",
       ["The appropriate join exactly reconstructs the original relation","重接要還原原本列，不能加多餘列。"],["Only the original column names can be recovered","只恢復欄名無法保證資料正確。"],["The join has at least as many rows as the original","多出錯誤列仍是有問題的分解。"],["The resulting tables have the same names","重點是記錄可還原。"]],
-    [23,"relational","判讀","A score is unknown. Which condition finds the row in SQL if the score was stored as NULL?",
+    [24,"relational","判讀","A score is unknown. Which condition finds the row in SQL if the score was stored as NULL?",
       ["Score IS NULL","SQL 用 IS NULL 判斷空值。"],["Score = 0","零是具體分數。"],["Score = NULL","和 NULL 做等值比較不能得到一般的 true。"],["Score > 0","未知的分數無法證明大於零。"]],
     [24,"decomposition","判讀","Where should the start date of a specific job held by an employee be stored?",
       ["ASSIGNMENT","日期屬於特定員工與職務的派任事實。"],["EMPLOYEE","同一員工可能多次派任。"],["JOB","不同員工可在不同日期擔任同一職務。"],["A table of job titles only","職稱不足以指明哪一次派任。"]],
@@ -227,13 +228,14 @@
     id, label: "Chapter 8", title: "資料庫系統", english: "Database Systems",
     source: "Lecture 10 - Database System",
     lead: "從員工與職務資料表學會 JOIN 和 SQL，再追轉帳、查索引、算雜湊桶。",
-    availableNote: "以老師提供的 54 頁課堂投影片為底本。原投影片內標為 Chapter 9，站內依課程順序編為 Chapter 8。",
+    availableNote: "收錄老師投影片中的 49 頁教材。逐頁教學跳過 5 頁梗圖，並沿用原頁碼，方便對照講義。",
     examSource: "章內選擇練習與考前診斷依這份投影片編寫。歷屆原題仍按實際收錄內容篩選。",
-    questionLanguage: "en", pageAi: false, examMinutes: 35, originalPdf: true, units, slides, terms, concepts,
+    questionLanguage: "en", examMinutes: 35, originalPdf: true, units, slides, terms, concepts,
     practiceActivities: {
       architecture:"db-views", decomposition:"db-decompose", query:"db-relations", transactions:"db-transaction",
       sequential:"db-merge", hashing:"db-hash", mining:"db-mining"
     },
+    omittedPages: pages.flatMap((content, index) => content ? [] : [index + 1]),
     activityLinks, practice, exam: [], figurePages: new Set(slides.map(slide => slide.page))
   });
   StudySite.registerCourseStudy?.(id, {
