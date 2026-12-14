@@ -60,5 +60,17 @@ const studyConceptChecks = {
       ["It learns the destination MAC on port 1 and waits for another frame.", "埠 1 告訴交換器的是來源 A 在哪裡。C 還沒從自己的埠送過來，這一筆無法學到 C 的位置。"]
     ],
     answer: 1, activity: "switch-destination", sources: [["2025-quiz2", 9, "2025 年第二次小考第 9 題（連網設備）"]]
+  },
+  "lecture-09": {
+    page: 31, title: "一筆左表資料可以配到幾筆？",
+    compare: "內結合會保留所有符合條件的配對。先確定連接用的是哪一欄，再列出該鍵的每一筆匹配。",
+    example: "左表的 t 有 W=4，右表有兩筆 X=4。想想 t 進結果後會出現幾次。",
+    prompt: "How many result rows are produced for left tuple t when joining A.W = B.X?",
+    choices: [
+      ["One row.", "右表有兩筆 X=4，同一個 t 會分別和兩筆資料配對。"],
+      ["Two rows.", "正確。每組符合 A.W = B.X 的資料列配對都產生一列。"],
+      ["No rows.", "右表可以找到 X=4，所以 t 有配對。"]
+    ],
+    answer: 1, activity: "db-relations", sources: []
   }
 };

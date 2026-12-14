@@ -640,7 +640,7 @@ const StudySite = (() => {
     return StudySlideInk;
   }
 
-  const courseDataVersions = { "lecture-02": "answer-conditions", "lecture-05": "packet-lab", "lecture-06": "path-and-loop", "lecture-07": "path-and-loop", "lecture-08": "abstraction" };
+  const courseDataVersions = { "lecture-02": "answer-conditions", "lecture-05": "packet-lab", "lecture-06": "path-and-loop", "lecture-07": "path-and-loop", "lecture-08": "abstraction", "lecture-09": "database-systems" };
   const loadCourseData = entry => loadResource(`assets/${entry.id}/data.js?v=${courseDataVersions[entry.id] ?? "chapters"}`);
 
   async function loadActivities(entry, withSpatial) {
@@ -648,12 +648,12 @@ const StudySite = (() => {
     const hasFirstSpatialRelease = ["lecture-03", "lecture-05", "lecture-06", "lecture-07"].includes(entry.id);
     await Promise.all([
       loadResource("assets/activity-guides.js?v=1"),
-      loadResource("assets/activities.js?v=motion-study"),
+      loadResource("assets/activities.js?v=database-systems"),
       withSpatial && loadResource("assets/spatial-labs.css?v=2", true),
       withSpatial && loadResource("assets/spatial-labs.js?v=2"),
       withSpatial && loadResource("assets/spatial-scenes.js?v=2").then(() => Promise.all([
         hasFirstSpatialRelease && loadResource(`assets/${entry.id}/spatial.js?v=1`),
-        entry.id !== "lecture-08" && loadResource(`assets/${entry.id}/spatial-expansion.js?v=1`)
+        entry.chapter < 7 && loadResource(`assets/${entry.id}/spatial-expansion.js?v=1`)
       ])),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/compiler.js?v=programming-challenges"),
       entry.id === "lecture-07" && loadResource("assets/lecture-07/challenges.js?v=3")
@@ -679,7 +679,7 @@ const StudySite = (() => {
     const examPractice = !indexOnly && ["lecture-06","lecture-07"].includes(entry.id);
     await Promise.all([
       loadCourseData(entry),
-      entry.study && entry.id !== "lecture-08" && loadResource(`assets/${entry.id}/study.js?v=answer-conditions`),
+      entry.study && !entry.inlineStudy && loadResource(`assets/${entry.id}/study.js?v=answer-conditions`),
       !indexOnly && entry.reading && loadResource(`assets/${entry.id}/reading.js?v=source-audit`),
       !indexOnly && entry.translations && loadResource(`assets/${entry.id}/translations.js?v=${entry.translations}`),
       examPractice && loadResource("assets/lecture-07/labs.css?v=study-motion", true),
@@ -785,7 +785,10 @@ const StudySite = (() => {
       const module = Object.hasOwn(StudyStudio.modules, area) ? StudyStudio.modules[area] : undefined;
       studio.innerHTML = '<p class="site-message" role="status">正在載入學習工作台…</p>';
       try {
-        if (module) await loadResource("assets/" + module + ".js?v=" + (area === "trace" ? "learning-surface" : "motion-study"));
+        if (module) {
+          const version = { trace: "learning-surface", booklet: "database-systems", diagnosis: "database-systems" }[area] ?? "motion-study";
+          await loadResource(`assets/${module}.js?v=${version}`);
+        }
         if (area === "exam" || area === "booklet") await loadPastExams();
         if (area === "booklet") await loadResource("assets/studio-booklet.css?v=1", true);
         if (area === "trace") await Promise.all([
@@ -917,10 +920,10 @@ const StudySite = (() => {
         loadResource("assets/lecture.css?v=study-navigation", true),
         Promise.all([
           loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=motion-study")),
-          loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=1"),
+          loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=database-systems"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=motion-study"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=learning-surface")),
+        ]).then(() => loadResource("assets/lecture.js?v=database-systems")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;

@@ -6,7 +6,7 @@ const StudyBooklet = (() => {
   const rootPath = "#studio/booklet";
   const maximum = 24;
   const typeNames = { p: "講義頁", x: "考古題", a: "互動實驗", s: "工作台" };
-  const reference = /^(?:p:lecture-0[1-8]:[1-9]\d{0,2}|x:(?:\d{4}-(?:quiz[1-9]|midterm|final)|networks-homework):[1-9]\d?|a:lecture-0[1-8]:[a-z0-9][a-z0-9-]{0,81}|s:network:(?:gateway|dns|cable|sandbox))$/;
+  const reference = /^(?:p:lecture-0[1-9]:[1-9]\d{0,2}|x:(?:\d{4}-(?:quiz[1-9]|midterm|final)|networks-homework):[1-9]\d?|a:lecture-0[1-9]:[a-z0-9][a-z0-9-]{0,81}|s:network:(?:gateway|dns|cable|sandbox))$/;
   const preset = ["p:lecture-05:38", "x:2026-quiz3:1", "s:network:gateway", "p:lecture-05:110",
     "a:lecture-05:transport-packet-trace", "x:2026-quiz3:8", "x:2026-quiz3:9"];
   const presetName = "Chapter 4 · 第三次小考回練";

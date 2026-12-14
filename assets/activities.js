@@ -351,12 +351,12 @@ const StudyActivities = (() => {
     paint();
   }
 
-  function timelineMarkup({ caption, columns, rows }) {
+  function timelineMarkup({ caption, columns, rows, rowLabel = "工作" }) {
     return `<div class="activity-table-wrap"><table class="study-table activity-timeline">
       <caption>${esc(caption)}</caption>
-      <thead><tr><th scope="col">工作</th>${columns.map(column => `<th scope="col">${esc(column)}</th>`).join("")}</tr></thead>
+      <thead><tr><th scope="col">${esc(rowLabel)}</th>${columns.map(column => `<th scope="col">${esc(column)}</th>`).join("")}</tr></thead>
       <tbody>${rows.map(([label, cells]) => `<tr><th scope="row">${esc(label)}</th>${cells.map((cell, index) =>
-        `<td>${cell ? `<span data-stage="${esc(cell)}" style="--tick:${index}">${esc(cell)}</span>` : '<span class="timeline-empty">·</span>'}</td>`).join("")}</tr>`).join("")}</tbody>
+        `<td>${cell !== "" && cell != null ? `<span data-stage="${esc(cell)}" style="--tick:${index}">${esc(cell)}</span>` : '<span class="timeline-empty">·</span>'}</td>`).join("")}</tr>`).join("")}</tbody>
     </table></div>`;
   }
 

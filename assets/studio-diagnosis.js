@@ -82,7 +82,17 @@ const StudyDiagnosis = (() => {
       ["目標 35，正在看 BST 的節點 40。接下來保留哪一側？","左子樹","右子樹","這個節點和右子樹",
        "左子樹的鍵全部小於 40，所以較小的 35 若存在，一定在左側。","右子樹全部大於 40。","目前鍵已比較完畢。"],
       ["要用嚴格遞增的順序印出 BST 鍵值，選哪個順序？","左、自己、右","自己、左、右","左、右、自己",
-       "整棵左子樹比較小，印完才印自己，再印右子樹。","這是前序。","這是後序。"],"#chapter-07/learn/search-heap/39/bst-operations"]
+       "整棵左子樹比較小，印完才印自己，再印右子樹。","這是前序。","這是後序。"],"#chapter-07/learn/search-heap/39/bst-operations"],
+    ["database-join","JOIN 與無損分解",8,31,"",
+      ["左表有一列鍵值 4，右表有兩列鍵值 4。等值內結合為這一列產生幾筆結果？","2 筆","1 筆","0 筆",
+       "兩筆右表資料都符合，各配一次。","連接不會只取第一筆。","存在等值鍵，所以有配對。"],
+      ["兩個部門有同名職稱。拆表後用職稱結合，怎麼確認分解有問題？","出現原表沒有的員工與部門組合","欄名的順序換了","員工編號的字數變短",
+       "多出的配對表示原表無法被精確還原。","欄順序不會消除錯配。","實驗從未修改員工編號。"],"#chapter-08/learn/query/31/db-relations"],
+    ["database-transactions","交易回滾與鎖定",8,39,"",
+      ["甲已扣款、乙尚未入帳時交易失敗。要做什麼？","撤銷未提交的扣款","只保留扣款","當成已成功提交",
+       "回滾使這組交易不留下部分效果。","只扣一邊破壞交易完整性。","完成兩個異動後才可提交。"],
+      ["庫存 20，A、B 同時讀 20，各減 2 後都寫回 18。正確的最後庫存是多少？","16","18","20",
+       "兩筆都完成，各扣 2，應得 16。","18 是遺失一次更新後的結果。","20 代表兩筆異動都沒有生效。"],"#chapter-08/learn/integrity/39/db-transaction"]
   ];
   // Vary where the right answer appears, preserving the feedback attached to each option.
   const questions=(question,order)=>{
@@ -93,7 +103,8 @@ const StudyDiagnosis = (() => {
   const practiceMapping = {
     stored: [77,85], encoding: [86,94], twos: [62,69], huffman: [91,93], pipeline: [57,63], endian: [30,32],
     "time-slice": [22,23,37,39], deadlock: [43,47], forward: ["switch-source","switch-destination","default-gateway","router-ip"],
-    transport: ["transport","transport-ports","tcp-handshake"], binary: [33,40], graph: [41,48], compiler: [40,45], alias: [81,86], circular: [28,29], bst: [38,44]
+    transport: ["transport","transport-ports","tcp-handshake"], binary: [33,40], graph: [41,48], compiler: [40,45], alias: [81,86], circular: [28,29], bst: [38,44],
+    "database-join": ["query","decomposition"], "database-transactions": ["transactions"]
   };
   function isRelated(question, topic) {
     const [a,b,c,d] = practiceMapping[topic[0]];
@@ -103,11 +114,11 @@ const StudyDiagnosis = (() => {
 
   function render(root, mode, escape) {
     const selected=topics.find(topic=>topic[0]===mode);
-    const chapterRoute=/^chapter-0([0-7])$/.exec(mode??"");
+    const chapterRoute=studyCatalog.find(chapter=>chapter.slug===mode&&!chapter.pending);
     const wrongByTopic=new Map();
     root.innerHTML='<div class="studio-diagnosis-layout"><aside class="studio-card studio-diagnosis-index"><h2>按章選考點</h2><p>每個考點有兩題概念檢核。進度保存在這個裝置。</p><label>章別<select class="field" data-diag-chapter><option value="all">全部章節</option>'+studyCatalog.filter(ch=>!ch.pending).map(ch=>'<option value="'+ch.chapter+'">'+ch.label+' · '+escape(ch.title)+'</option>').join("")+'</select></label><div data-diag-index></div></aside><div class="studio-card" data-diag-body></div></div>';
     const filter=root.querySelector("[data-diag-chapter]"), body=root.querySelector("[data-diag-body]");
-    if(selected||chapterRoute)filter.value=String(selected?.[2]??chapterRoute[1]);
+    if(selected||chapterRoute)filter.value=String(selected?.[2]??chapterRoute.chapter);
     const key=id=>"diagnosis:"+id;
     const done=id=>StudyWorkspace.attempt(key(id));
     const inScope=()=>topics.filter(item=>filter.value==="all"||Number(filter.value)===item[2]);

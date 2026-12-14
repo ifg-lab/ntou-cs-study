@@ -246,7 +246,8 @@ const StudyArt = (() => {
     {nodes:[[32,59],[81,35],[135,59],[81,77]],links:[[0,1],[1,2],[1,3]],glyphs:["01","SW","IP","02"],accent:"#8fdcc6"},
     {nodes:[[84,24],[50,50],[118,50],[30,77],[70,77],[98,77],[138,77]],links:[[0,1],[0,2],[1,3],[1,4],[2,5],[2,6]],glyphs:["13","4","24","2","7","18","31"],accent:"#edbf95",round:true},
     {nodes:[[84,25],[47,54],[122,54],[28,79],[66,79]],links:[[0,1],[0,2],[1,3],[1,4]],glyphs:["+","*","z","x","y"],accent:"#b3d8f1",round:true},
-    {nodes:[[33,51],[84,51],[135,51]],links:[[0,1],[1,2]],glyphs:["id","data","∅"],accent:"#bcd6a8"}
+    {nodes:[[33,51],[84,51],[135,51]],links:[[0,1],[1,2]],glyphs:["id","data","∅"],accent:"#bcd6a8"},
+    {nodes:[[31,33],[31,69],[86,51],[139,51]],links:[[0,2],[1,2],[2,3]],glyphs:["ID","FK","JOIN","SQL"],accent:"#c7b9f3"}
   ];
 
   function thumbnail(ctx,scene,progress) {

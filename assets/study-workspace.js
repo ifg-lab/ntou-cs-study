@@ -19,7 +19,7 @@ const StudyWorkspace = (() => {
       const region = Array.isArray(entry.region) && entry.region.length === 4 &&
         entry.region.every(value => typeof value === "number" && value >= 0 && value <= 1) &&
         entry.region[0] < entry.region[2] && entry.region[1] < entry.region[3] ? entry.region : null;
-      const pageKey = typeof entry.pageKey === "string" && /^lecture-0[1-8]\/[1-9]\d{0,2}$/.test(entry.pageKey) ? entry.pageKey : "";
+      const pageKey = typeof entry.pageKey === "string" && /^lecture-0[1-9]\/[1-9]\d{0,2}$/.test(entry.pageKey) ? entry.pageKey : "";
       if ((quote || (region && pageKey)) && source) next.clips[id] = {
         quote: quote || "投影片截取", source, note: label(entry.note, 800), href: entry.href,
         ...(region && pageKey ? { region, pageKey } : {}),
@@ -33,13 +33,13 @@ const StudyWorkspace = (() => {
       next.attempts[id] = { answers, checks, at: time(entry.at) };
     }
     for (const [id, entry] of Object.entries(value.confidence ?? {}).slice(0, 3000)) {
-      if (/^lecture-0[1-8]\/practice-[1-9]\d{0,3}$/.test(id) && object(entry) && time(entry.at) &&
+      if (/^lecture-0[1-9]\/practice-[1-9]\d{0,3}$/.test(id) && object(entry) && time(entry.at) &&
           ["guess", "sure", "unmarked"].includes(entry.choice)) {
         next.confidence[id] = { choice: entry.choice, correct: entry.correct === true, at: time(entry.at) };
       }
     }
     if (Array.isArray(value.plan)) next.plan = [...new Set(value.plan.filter(id => typeof id === "string" &&
-      /^(?:clip:[a-f0-9-]{36}|lecture-0[1-8]:[a-z-]+:[a-z0-9/%():_.!~*'-]{1,750})$/i.test(id)))].slice(0, 500);
+      /^(?:clip:[a-f0-9-]{36}|lecture-0[1-9]:[a-z-]+:[a-z0-9/%():_.!~*'-]{1,750})$/i.test(id)))].slice(0, 500);
     const resume = value.resume;
     if (object(resume) && route(resume.href) && label(resume.title, 140) && time(resume.at)) {
       next.resume = { href: resume.href, title: label(resume.title, 140), at: time(resume.at) };

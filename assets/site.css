@@ -1306,6 +1306,7 @@ html[data-view="home"] .header-inner { max-width: 1392px; }
 [data-study-chapter="lecture-06"] { --chapter-light:#835315; --chapter-dark:#f1c58c; --chapter-cover:#6a4e32; }
 [data-study-chapter="lecture-07"] { --chapter-light:#414f8e; --chapter-dark:#bac9fb; --chapter-cover:#344775; }
 [data-study-chapter="lecture-08"] { --chapter-light:#426338; --chapter-dark:#bcdca6; --chapter-cover:#43593d; }
+[data-study-chapter="lecture-09"] { --chapter-light:#5c4784; --chapter-dark:#d1bcf8; --chapter-cover:#513f70; }
 [data-study-chapter] { --chapter-accent:var(--chapter-light,var(--accent)); }
 :root[data-scheme="dark"] [data-study-chapter] { --chapter-accent:var(--chapter-dark,var(--accent)); }
 :root[data-contrast="true"][data-scheme] [data-study-chapter] { --chapter-accent:var(--accent); }

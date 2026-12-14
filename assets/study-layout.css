@@ -327,6 +327,9 @@
 }
 .trace-scrubber span { flex: none; }
 .trace-scrubber input { min-width: 0; flex: 1 1 auto; accent-color: var(--accent); }
+.db-lab .activity-actions { margin-block-end: 1rem; }
+.db-lab [data-db-active] { color: var(--chapter-accent, var(--accent)); font-weight: 780; }
+.db-lab .activity-facts { margin-block-start: .6rem; }
 @media (max-width: 560px) {
   #study-studio[data-studio-area="trace"] .study-step-deck { grid-template-columns: minmax(0, 1fr); gap: .56rem; }
   #study-studio[data-studio-area="trace"] .trace-controls { grid-template-columns: 1fr 1fr; }

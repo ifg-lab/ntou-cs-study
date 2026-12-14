@@ -14,6 +14,7 @@ const desktopOutline = sidebar.querySelector(".desktop-outline");
 const mobileOutline = sidebar.querySelector(".mobile-outline");
 const labels = "ABCD";
 const englishQuestions = () => course.questionLanguage === "en" || course.id === "lecture-05";
+const pageAiAvailable = () => course.id !== "lecture-08" && course.pageAi !== false;
 let course, study, progress, route;
 let examClock = 0;
 let confirmSubmit = false;
@@ -49,7 +50,10 @@ const questionFor = id => course.practice.find(question => question.id === id);
 const practicePreset = () => ["wrong", "range"].includes(route[3]);
 const hasRandomPractice = () => course.practice.length > 0;
 const inRandomPractice = () => route?.[0] === "practice" && route[3] === "random";
-const lookupActivity = concept => courseActivities().find(activity => activity.concept === concept);
+const lookupActivity = concept => {
+  const key = course.practiceActivities?.[concept] ?? concept;
+  return courseActivities().find(activity => activity.concept === key);
+};
 const termDetails = name => study?.terms && Object.hasOwn(study.terms, name) ? study.terms[name] : null;
 const canonicalTerm = name => course.termAliases && Object.hasOwn(course.termAliases, name) ? course.termAliases[name] : name;
 const forwardingTerms = new Set(["Switch", "Router", "MAC Address", "IP Address", "Default Gateway", "Frame", "Packet"]);
@@ -154,6 +158,8 @@ function overviewDiagram() {
       return `<div class="cover-diagram cover-flow cover-compiler cover-abstraction" aria-hidden="true">
         ${[["Interface","介面"],["Storage","儲存"],["Operation","操作"],["Result","回傳"]].map(([title,label])=>
           `<span class="cover-node"><strong>${title}</strong><small>${label}</small></span>`).join("")}</div>`;
+    case "lecture-09":
+      return flow([["Select","選取列"],["Join","結合表"],["Project","保留欄"]]);
     default:
       return "";
   }
@@ -230,6 +236,8 @@ function overview() {
     ${reviewSprintEntry()}
     ${course.id === "lecture-08" ? `<aside class="review-entry"><div><strong>跟著 C++ 看資料怎麼移動</strong><p>串列看指標接線與記憶體，堆積看同一筆資料如何在樹和陣列同步換位。</p></div>
       <div class="chapter-quick-links">${link("#studio/trace/linked", "單向鏈結串列 · p.24")}${link("#studio/trace/heap", "最小堆積 · p.46")}</div></aside>` : ""}
+    ${course.id === "lecture-09" ? `<aside class="review-entry"><div><strong>從表的欄和列練到 SQL</strong><p>先看 JOIN 如何配對，再用交易或雜湊題檢查自己能不能追出結果。</p></div>
+      <div class="chapter-quick-links">${link(href("learn", "query", 31, "db-relations"), "操作 JOIN · p.31")}${link(href("learn", "query", 35, "db-sql"), "試做 SQL · p.35")}${link("#studio/diagnosis/chapter-08", "開啟考前診斷")}</div></aside>` : ""}
     ${study?.forwarding ? `<aside class="review-entry"><div><strong>MAC／IP 考前速查</strong><p>看同一個封包經過筆電、Switch 和 Router 時，哪些位址會變。</p></div>
       ${link(href("forwarding"), "打開對照圖")}</aside>` : ""}
     <details class="source-notes"><summary>原教材與離線下載</summary>
@@ -526,7 +534,7 @@ function learn() {
         ${nextPage}
       </nav>
       <div class="reader-tools">
-        ${course.id !== "lecture-08" ? '<button type="button" class="btn secondary reader-ai-launch" data-page-study="ask" aria-label="AI 助教，針對這一頁提問" aria-haspopup="dialog"><span aria-hidden="true">✦</span> AI 助教</button>' : ""}
+        ${pageAiAvailable() ? '<button type="button" class="btn secondary reader-ai-launch" data-page-study="ask" aria-label="AI 助教，針對這一頁提問" aria-haspopup="dialog"><span aria-hidden="true">✦</span> AI 助教</button>' : ""}
         <button class="btn secondary page-note-toggle" type="button" data-page-note-toggle
           aria-controls="page-note" aria-expanded="false" aria-haspopup="dialog"${progress.notes[slide.page] ? " data-has-note" : ""}>
           <span class="page-note-icon" aria-hidden="true"></span><span>小便條</span>
@@ -556,7 +564,7 @@ function learn() {
       ${link(href("past-exams", "page", slide.page), "本頁相關考古題")}
       <details class="study-disclosure"><summary>更多練習與回饋</summary><div class="study-disclosure-links">
         ${link(href("practice", unit.id), "練習本單元")}
-        ${course.id !== "lecture-08" ? '<button type="button" class="btn secondary" data-page-study="practice" aria-haspopup="dialog">生成練習題</button>' : ""}
+        ${pageAiAvailable() ? '<button type="button" class="btn secondary" data-page-study="practice" aria-haspopup="dialog">生成練習題</button>' : ""}
         ${StudyCommunity.enabled ? link(StudySite.courseLink("discussion", course.id, unit.id), "本單元討論") +
           link(StudySite.courseLink("discussion", course.id, unit.id, slide.page, "ask"), "問這一頁") : ""}
         ${reportButton("page", slide.page)}
@@ -1203,7 +1211,7 @@ function wrongFeedbackLinks(question, activity, term) {
       ${link(reviewLessonHref(question), `看教材 p.${question.page}`)}
       ${activity ? link(activityHref(activity, question.id), "做同觀念的實驗") : ""}
       ${variant || ""}
-      ${course.id !== "lecture-08" ? `<button type="button" class="btn secondary" data-page-study="practice" data-study-page="${question.page}" aria-haspopup="dialog">依這頁出題</button>` : ""}
+      ${pageAiAvailable() ? `<button type="button" class="btn secondary" data-page-study="practice" data-study-page="${question.page}" aria-haspopup="dialog">依這頁出題</button>` : ""}
     </div>
     ${term || (study?.forwarding && forwardingConcepts.has(question.concept)) ? `<div class="feedback-actions">
       ${term ? `<a href="${termPath(term)}">看術語詳解</a>` : ""}
