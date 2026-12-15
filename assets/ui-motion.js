@@ -11,7 +11,7 @@ const StudyUiMotion = (() => {
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const active=new Set();
   const viewed=new Set();
-  let heroPlayed=false;
+  let heroPlayed=false,finishDecode=null;
   let scrollFrame=0,navFrame=0;
 
   function motionDisabled() {
@@ -38,10 +38,199 @@ const StudyUiMotion = (() => {
     if (!motionDisabled()) return;
     for (const animation of active) animation.cancel();
     active.clear();
+    finishDecode?.();
+  }
+
+  // Anime.js staggers start times. Never keep an inline transform on a finished
+  // element: buttons, keyboard focus rings and hover styles take over again.
+  function cascade(nodes,properties,interval,start=0) {
+    if (!nodes.length || motionDisabled() || !window.anime?.stagger) return;
+    StudyInterface.animate(nodes,{
+      ...properties,delay:window.anime.stagger(interval,{start})
+    },()=>{
+      for (const node of nodes) {
+        node.style.removeProperty("opacity");
+        node.style.removeProperty("transform");
+      }
+    });
+  }
+
+  // React Bits DecryptedText, adapted to the site's plain text subtitle.
+  // The real string stays in the DOM. The overlay reserves the advance of
+  // each original glyph so a shuffled letter cannot nudge its neighbors.
+  function decodeSubtitle(label) {
+    const text=label.textContent;
+    const chars=Array.from(text);
+    const order=[];
+    chars.forEach((char,index)=>{if (char.trim()) order.push(index);});
+    const original=document.createElement("span");
+    original.textContent=text;
+    original.className="decode-source";
+    const overlay=document.createElement("span");
+    overlay.className="decode-overlay";
+    overlay.setAttribute("aria-hidden","true");
+    const cells=chars.map(char=>{
+      const cell=document.createElement("span");
+      cell.dataset.letter=char;
+      overlay.append(cell);
+      return cell;
+    });
+    label.replaceChildren(original,overlay);
+    const pool="0101<>/+*{}";
+    let timer,step=0;
+    function finish() {
+      clearTimeout(timer);
+      label.replaceChildren(text);
+      finishDecode=null;
+    }
+    function paint() {
+      if (motionDisabled()) return cancelMotion();
+      if (home.hidden || step>=order.length) return finish();
+      for (let rank=0; rank<order.length; rank++) {
+        const cell=cells[order[rank]];
+        if (rank<step) cell.removeAttribute("data-code");
+        else cell.dataset.code=pool[Math.floor(Math.random()*pool.length)];
+      }
+      timer=setTimeout(paint,step++===0 ? 210 : 48);
+    }
+    finishDecode=finish;
+    paint();
+  }
+
+  // Aceternity Background Beams: repeated cubic contour with a (7,-8)
+  // step. Share the path and sweep through one alpha mask instead of
+  // continuously updating a separate SVG gradient for every stroke.
+  function coverBeams() {
+    const paths=Array.from({length:21},(_,i)=>{
+      const n=7+i*2;
+      return `<use href="#signal-curve" x="${n*7}" y="${-n*8}"/>`;
+    }).join("");
+    hero.querySelector(".home-art").insertAdjacentHTML("afterbegin",`
+      <svg class="cover-beams" viewBox="0 0 696 316" preserveAspectRatio="none" fill="none" aria-hidden="true" focusable="false">
+        <defs>
+          <path id="signal-curve" d="M-380 -189C-380 -189 -312 216 152 343C616 470 684 875 684 875"/>
+          <mask id="signal-tracks" maskUnits="userSpaceOnUse" x="0" y="0" width="696" height="316">
+            <g stroke="currentColor" stroke-width=".85" transform="translate(0 316) scale(1 -1)">${paths}</g>
+          </mask>
+          <linearGradient id="signal-light">
+            <stop stop-color="currentColor" stop-opacity="0"/>
+            <stop offset=".325" stop-color="currentColor" stop-opacity=".45"/>
+            <stop offset=".82" stop-color="currentColor"/>
+            <stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <g mask="url(#signal-tracks)">
+          <rect class="beam-base" width="696" height="316" fill="currentColor"/>
+          <rect class="beam-pulse" width="275" height="316" fill="url(#signal-light)"/>
+          <rect class="beam-pulse" width="128" height="316" fill="url(#signal-light)"/>
+        </g>
+      </svg>`);
+    for (const [i,pulse] of hero.querySelectorAll(".beam-pulse").entries()) {
+      play(pulse,[{transform:"translateX(-280px)",opacity:0},
+        {opacity:1,offset:.2},{opacity:.9,offset:.78},
+        {transform:"translateX(705px)",opacity:0}],2000,i*520);
+    }
+  }
+
+  function introduceCover() {
+    if (motionDisabled()) return;
+    coverBeams();
+    play(hero.querySelector("#home-board"),[
+      {opacity:.36,transform:"translateY(21px) scale(.91)"},
+      {opacity:1,transform:"none"}
+    ],830);
+    cascade([...hero.querySelectorAll(".home-kicker,#home-title,.home-subtitle")],
+      {y:[16,0],opacity:[.2,1],duration:550},85);
+    cascade([...hero.querySelectorAll(".home-lead > span")],
+      {y:[12,0],opacity:[.3,1],duration:420},65,240);
+    // Use native keyframes for controls so their pressed-state CSS transition
+    // doesn't restart on every frame of the entrance.
+    for (const [i,button] of hero.querySelectorAll(".home-actions .btn:not([hidden])").entries()) {
+      enter(button,{offset:12,opacity:.38,duration:420,delay:420+i*65});
+    }
+    decodeSubtitle(hero.querySelector(".home-subtitle"));
+  }
+
+  // Only animate visible results, on opening the finder or changing scope.
+  // Typing and the ArrowUp/Down shortcuts should feel instantaneous.
+  function finder(results) {
+    if (motionDisabled()) return;
+    const top=results.scrollTop,bottom=top+results.clientHeight;
+    const visible=[];
+    for (const row of results.children) {
+      const y=row.offsetTop;
+      if (y>=bottom) break;
+      if (y+row.offsetHeight>top) visible.push(row);
+    }
+    cascade(visible,{y:[9,0],opacity:[.35,1],duration:275},33);
+  }
+
+  function readingWeek(dialog) {
+    const bars=[...dialog.querySelectorAll("[data-reading-days] progress")];
+    cascade(bars,{scaleY:[.06,1],opacity:[.35,1],duration:440},55,95);
+  }
+
+  function nextQuestion(container) {
+    enter(container.firstElementChild,{offset:12,duration:300,opacity:.45});
+    cascade([...container.querySelectorAll(".option")],
+      {y:[9,0],opacity:[.45,1],duration:230},39,40);
+  }
+
+  // Short, bounded travel keeps full-width rows in view when they replace a
+  // multi-column grid. Cancel any pending row reveals before another switch.
+  function catalog() {
+    if (motionDisabled()) return;
+    const rows=[...list.children];
+    const visible=rows.filter(row=>{
+      const rect=row.getBoundingClientRect();
+      return rect.bottom>0 && rect.top<innerHeight;
+    });
+    for (const row of rows) StudyMotion.cancel(row);
+    visible.forEach((row,i)=>{
+      viewed.add(row.dataset.studyChapter);
+      const from=list.dataset.mode==="list" ? "translateY(-9px)" : "translateY(16px) scale(.98)";
+      play(row,[{transform:from,opacity:.32},{transform:"none",opacity:1}],335,i*34);
+    });
+  }
+
+  // Horizontal adaptation of Aceternity Tracing Beam. Measure the lesson,
+  // so the sidebar and related links never change the endpoint.
+  const narrow=matchMedia("(max-width:790px)");
+  let lesson,bar,footer;
+  const measure=window.ResizeObserver && new ResizeObserver(queueScroll);
+  function reader(host) {
+    measure?.disconnect();
+    lesson=host.querySelector(".lesson");
+    bar=host.querySelector(".reader-bar");
+    footer=host.querySelector(".reader-footer");
+    if (lesson && bar && footer) {
+      measure?.observe(lesson);
+      measure?.observe(bar);
+      measure?.observe(footer);
+      queueScroll();
+    }
+  }
+  function traceReading() {
+    if (!lesson?.isConnected || !bar || !footer || motionDisabled() || root.dataset.view!=="lecture") return;
+    const rail=narrow.matches ? footer : bar;
+    const bounds=lesson.getBoundingClientRect();
+    const top=header.getBoundingClientRect().bottom+(narrow.matches ? 0 : bar.offsetHeight);
+    const available=innerHeight-top-footer.offsetHeight;
+    const travel=bounds.height-available;
+    if (travel<=0 || !rail.offsetWidth) {
+      rail.removeAttribute("data-reading-trace");
+      return;
+    }
+    const progress=Math.min(1,Math.max(0,(top-bounds.top)/travel));
+    const position=progress.toFixed(4);
+    if (rail.dataset.readingTrace===position) return;
+    rail.dataset.readingTrace=position;
+    rail.style.setProperty("--trace-progress",position);
   }
 
   function paintScroll() {
     scrollFrame=0;
+    traceReading();
     header.toggleAttribute("data-ui-scrolled",scrollY>10);
     if (heroPlayed || home.hidden || document.hidden) return;
     const heroBox=hero.getBoundingClientRect();
@@ -49,8 +238,7 @@ const StudyUiMotion = (() => {
     const bottom=Math.min(innerHeight,heroBox.bottom,homeContent.getBoundingClientRect().top);
     if (!heroBox.height || bottom-top<Math.min(145,heroBox.height*.33)) return;
     heroPlayed=true;
-    enter(hero.querySelector(".home-art"),{duration:270,offset:6,opacity:.58});
-    StudyInterface.entrance([...hero.querySelectorAll(".home-kicker,#home-title,.home-subtitle,.home-lead,.home-actions")]);
+    introduceCover();
   }
 
   function queueScroll() {
@@ -98,13 +286,15 @@ const StudyUiMotion = (() => {
   if ("IntersectionObserver" in window) {
     const keyFor=target=>target.dataset.studyChapter || target.id || target.className;
     const reveal=new IntersectionObserver(records=>{
+      let count=0;
       for (const {target,isIntersecting} of records) {
         if (!isIntersecting || !target.isConnected || document.hidden) continue;
         reveal.unobserve(target);
         const key=keyFor(target);
         if (viewed.has(key)) continue;
         viewed.add(key);
-        if (!target.contains(document.activeElement)) enter(target,{offset:7,duration:235,opacity:.63});
+        if (target.contains(document.activeElement)) continue;
+        enter(target,{offset:18,duration:440,opacity:.32,delay:Math.min(5,count++)*58});
       }
     },{rootMargin:"0px 0px -28px 0px",threshold:.04});
     const observe=target=>{if (!viewed.has(keyFor(target))) reveal.observe(target);};
@@ -161,6 +351,10 @@ const StudyUiMotion = (() => {
     }
   }
 
+  function confirmSave(button) {
+    play(button,[{transform:"scale(.96)"},{transform:"scale(1.055)",offset:.44},{transform:"none"}],310);
+  }
+
   function answer(feedback) {
     const mark=feedback.querySelector(".ui-practice-mark");
     const frames=feedback.classList.contains("good")
@@ -172,5 +366,5 @@ const StudyUiMotion = (() => {
 
   queueNav();
   queueScroll();
-  return {page,answer};
+  return {page,answer,catalog,reader,readingWeek,finder,nextQuestion,confirmSave};
 })();

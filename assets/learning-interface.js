@@ -28,6 +28,7 @@ const StudyInterface = (() => {
     }
     effects.clear();
   }
+  new MutationObserver(stop).observe(document.documentElement,{attributes:true,attributeFilter:["data-reduce-motion"]});
   document.addEventListener("study-preferences", stop);
   document.addEventListener("visibilitychange", stop);
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", stop);
@@ -110,6 +111,10 @@ const StudyInterface = (() => {
     const rect = card.getBoundingClientRect();
     card.style.setProperty("--study-spot-x", `${event.clientX - rect.left}px`);
     card.style.setProperty("--study-spot-y", `${event.clientY - rect.top}px`);
+    if (card.matches(".course-card") && rect.width && rect.height) {
+      card.style.setProperty("--art-tilt-x", `${(0.5 - (event.clientY - rect.top) / rect.height) * 15}deg`);
+      card.style.setProperty("--art-tilt-y", `${((event.clientX - rect.left) / rect.width - 0.5) * 19}deg`);
+    }
   }, { passive: true });
 
   // Aceternity 3D Card maps the pointer's distance from the card center to two rotation axes.

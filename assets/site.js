@@ -505,7 +505,9 @@ const StudySite = (() => {
     }
     try { select(localStorage.getItem(key)); } catch { select("cards"); }
     for (const button of controls) button.addEventListener("click", () => {
+      if (button.dataset.catalogMode === list.dataset.mode) return;
       select(button.dataset.catalogMode);
+      StudyUiMotion.catalog();
       try { localStorage.setItem(key, list.dataset.mode); } catch { /* Keep the choice for this tab. */ }
     });
   }
@@ -956,7 +958,7 @@ const StudySite = (() => {
           loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=database-systems"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=motion-study"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=study-desk")),
+        ]).then(() => loadResource("assets/lecture.js?v=signal")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;
@@ -993,6 +995,7 @@ const StudySite = (() => {
     showRecordStatus("");
     dialog.showModal();
     StudyReadingTime.refresh();
+    StudyUiMotion.readingWeek(dialog);
   });
   dialog.addEventListener("close", clearImport);
   document.querySelector("#records-export").addEventListener("click", async () => {

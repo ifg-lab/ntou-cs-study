@@ -6,7 +6,9 @@ Anime.js 4.2.2 by Julian Garnier. [Release](https://github.com/juliangarnier/ani
 
 The inline status spinner derives from [david-mohseni's loader](https://uiverse.io/david-mohseni/yellow-cat-24). The motion setting derives from [Subaashbala's switch](https://uiverse.io/Subaashbala/quiet-ape-66).
 
-Copyright © 2026 David Mohseni and Subaashbala.
+The home action adapts [cssbuttons-io's double fill](https://uiverse.io/cssbuttons-io/calm-tiger-42) from [Galaxy](https://github.com/uiverse-io/galaxy/blob/main/Buttons/cssbuttons-io_calm-tiger-42.html). It uses transforms and the site palette.
+
+Copyright © 2026 David Mohseni, Subaashbala and cssbuttons-io.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
@@ -16,6 +18,10 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
 ## Study interface
 
-The course-card color falloff is adapted from [React Bits SpotlightCard](https://reactbits.dev/components/spotlight-card), copyright © 2026 David Haz, under the [MIT + Commons Clause terms](react-bits-LICENSE.md).
+The course-card color falloff and subtitle reveal are adapted from React Bits [SpotlightCard](https://reactbits.dev/components/spotlight-card) and [DecryptedText](https://reactbits.dev/text-animations/decrypted-text), copyright © 2026 David Haz, under the [MIT + Commons Clause terms](react-bits-LICENSE.md).
 
 The slide comparison inset, cover-card rotation and responsive grid are adapted from Aceternity UI's [Compare](https://ui.aceternity.com/components/compare), [3D Card](https://ui.aceternity.com/components/3d-card-effect) and [Bento Grid](https://ui.aceternity.com/components/bento-grid) examples.
+
+The cover uses the curve and offsets from Aceternity UI's [Background Beams](https://ui.aceternity.com/components/background-beams) with a shared SVG mask. The reading indicator and active tab movement adapt [Tracing Beam](https://ui.aceternity.com/components/tracing-beam) and [Tabs](https://ui.aceternity.com/components/tabs) to the native controls.
+
+The layered cover movement and staggered intro follow [MotionSites' public hero tutorial](https://www.motionsites.ai/lesson/build-animated-website-with-ai), with the existing circuit board and [Anime.js stagger](https://animejs.com/documentation/utilities/stagger/).

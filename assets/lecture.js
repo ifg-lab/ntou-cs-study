@@ -657,6 +657,7 @@ function bindPageFinder(current) {
     scope = value;
     for (const button of filters) button.setAttribute("aria-pressed", String(button.dataset.pageScope === scope));
     update(!input.value && scope === "all");
+    StudyUiMotion.finder(results);
   }
   for (const button of filters) button.addEventListener("click", () => selectScope(button.dataset.pageScope));
   for (const button of main.querySelectorAll("[data-open-page-jump]")) {
@@ -1836,6 +1837,7 @@ function handlePracticeAnswer(control, action, id) {
         guessed: randomPractice.guessed, misses: pool === "unsure" ? randomPractice.misses : [] };
     }
     updateRandomPractice();
+    StudyUiMotion.nextQuestion(main.querySelector("#quiz-list"));
     if (action === "random-next" || action === "random-restart") {
       const list = main.querySelector("#quiz-list");
       list.focus({ preventScroll: true });
@@ -2295,6 +2297,7 @@ function render(move = true, previousPage, examReturn) {
   const views = { overview, learn, activities: activityIndex, templates, terms: glossary, practice, exam: examView, "review-sprint": () => StudyQuickReview.render(course), guide, forwarding };
   main.dataset.section = section;
   main.innerHTML = views[section]();
+  StudyUiMotion.reader(main);
   let activityTarget;
   if (section === "learn") {
     const lesson = main.querySelector(".lesson");
@@ -2595,6 +2598,7 @@ main.addEventListener("click", event => {
     const saved = control.getAttribute("aria-pressed") === "true";
     StudySite.updateReview(course.id, { type, id, title, page: Number(reviewPage) || null }, saved ? "remove" : "add");
     control.setAttribute("aria-pressed", String(!saved));
+    if (!saved) StudyUiMotion.confirmSave(control);
     return;
   }
   if (activeGlossList && control.dataset.glossTerm) activeGlossList.term = control.dataset.glossTerm;
@@ -2613,6 +2617,7 @@ main.addEventListener("click", event => {
     paintNavigation();
     control.textContent = checked ? "✓ 已讀" : "標為已讀";
     control.setAttribute("aria-pressed", String(checked));
+    if (checked) StudyUiMotion.confirmSave(control);
   }
   if (practiceAction) handlePracticeAnswer(control, practiceAction, id);
   if (offset) {
