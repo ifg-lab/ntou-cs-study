@@ -495,6 +495,21 @@ const StudySite = (() => {
     homeMistakesLink.textContent = countPending ? "查看待複習的錯題" : `${wrongTotal} 題錯題待複習`;
   }
 
+  function bindCatalogMode() {
+    const key = "ntou-cs-study-catalog-mode";
+    const list = document.querySelector("#course-list");
+    const controls = document.querySelectorAll("[data-catalog-mode]");
+    function select(mode) {
+      list.dataset.mode = mode === "list" ? "list" : "cards";
+      for (const button of controls) button.setAttribute("aria-pressed", String(button.dataset.catalogMode === list.dataset.mode));
+    }
+    try { select(localStorage.getItem(key)); } catch { select("cards"); }
+    for (const button of controls) button.addEventListener("click", () => {
+      select(button.dataset.catalogMode);
+      try { localStorage.setItem(key, list.dataset.mode); } catch { /* Keep the choice for this tab. */ }
+    });
+  }
+
   function paintHomeCourses() {
     paintHomeProgress();
     const entries = [...studyCatalog].sort((first, second) => Number(first.number) - Number(second.number));
@@ -503,25 +518,34 @@ const StudySite = (() => {
     const resume = document.querySelector("#resume-study");
     const recent = resumable[0];
     resume.hidden = !recent;
+    document.querySelector(".home-demo-link").hidden = Boolean(recent);
     const browse = document.querySelector("#browse-courses");
     browse.classList.toggle("light", !recent);
     browse.classList.toggle("ghost", Boolean(recent));
     if (recent) {
       const page = saved[recent.id].lastPage;
-      resume.replaceChildren(`接著讀 ${recent.label} · p.${page} `);
+      resume.replaceChildren(`續讀 ${recent.title} · p.${page} `);
       const arrow = document.createElement("span");
       arrow.textContent = "→";
       arrow.setAttribute("aria-hidden", "true");
       resume.append(arrow);
       resume.href = courseLink(recent.id, "learn", "", page);
     }
+    const total = key => publishedCourses.reduce((sum, entry) => sum + (entry[key] ?? 0), 0);
+    const pages = total("pages");
+    const read = publishedCourses.reduce((sum, entry) => sum + (saved[entry.id]?.done.length ?? 0), 0);
+    document.querySelector("#course-totals").innerHTML =
+      `<span><b>${pages}</b> 頁教材</span><span><b>${total("activities")}</b> 個互動實驗</span><span><b>${total("questions")}</b> 道練習題</span>`;
     const summary = document.querySelector("#course-index-summary");
-    if (summary) summary.textContent = `${entries.length} 章 · ${publishedCourses.length} 章已上架`;
+    summary.toggleAttribute("data-started", read > 0);
+    summary.textContent = read
+      ? `已讀 ${read} / ${pages} 頁` : `共 ${publishedCourses.length} 章`;
     const courseList = document.querySelector("#course-list");
     courseList.innerHTML = entries.map(entry => {
       const progress = saved[entry.id];
       const to = (...path) => courseLink(entry.id, ...path);
       const id = escape(entry.id);
+      const resumePage = hasReadingProgress(entry, progress) ? progress.lastPage : null;
       const completed = Math.min(entry.pages ?? 0, progress?.done.length ?? 0);
       return `<li class="course-entry${entry.pending ? "" : " is-published"}" data-study-chapter="${id}">
         <a class="course-card" href="${to("overview")}" aria-labelledby="${id}-label ${id}-name">
@@ -531,12 +555,15 @@ const StudySite = (() => {
             <h3 id="${id}-name">${escape(entry.title)}</h3>
             <span lang="en">${escape(entry.english)}</span>
           </div>
-          ${entry.pending ? `<span class="course-status">${lectureStatus(entry)}</span>` : completed ? `
-            <span class="course-completion"><span>${completed} / ${entry.pages} 頁已讀</span>
-              <progress value="${completed}" max="${entry.pages}" aria-label="閱讀進度"></progress></span>` :
-            `<span class="course-completion">${entry.pages} 頁教材</span>`}
-          <span class="course-arrow" aria-hidden="true">↗</span>
+          ${entry.pending ? `<span class="course-status">${lectureStatus(entry)}</span>` : `
+            <span class="course-completion"><span>${completed ? `已讀 ${completed} / ${entry.pages} 頁` : `${entry.pages} 頁`}</span>
+              <progress value="${completed}" max="${entry.pages}" aria-label="閱讀進度"></progress></span>`}
         </a>
+        ${entry.pending ? "" : `<div class="course-shortcuts" role="group" aria-label="${escape(entry.title)} 快捷入口">
+          <a href="${to("learn", "", resumePage ?? entry.firstPage ?? 1)}">${resumePage ? `續讀 p.${resumePage}` : "開始閱讀"}</a>
+          ${entry.activities ? `<a href="${to("activities")}">互動實驗</a>` : ""}
+          ${entry.questions ? `<a href="${to("practice")}">選擇練習</a>` : ""}
+        </div>`}
       </li>`;
     }).join("");
     StudyArt.observe(courseList);
@@ -923,13 +950,13 @@ const StudySite = (() => {
     loading.innerHTML = `<p class="site-message" role="status">正在載入 ${escape(entry.label)}…</p>`;
     try {
       await Promise.all([
-        loadResource("assets/lecture.css?v=study-navigation", true),
+        loadResource("assets/lecture.css?v=study-desk", true),
         Promise.all([
           loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=motion-study")),
           loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=database-systems"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=motion-study"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=database-reading")),
+        ]).then(() => loadResource("assets/lecture.js?v=study-desk")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;
@@ -1283,6 +1310,7 @@ const StudySite = (() => {
       pressedBackdrop = null;
     });
     setupMobileHeader();
+    bindCatalogMode();
     bindHomeDemo();
     StudyCommunity.start({
       courses: publishedCourses, escape, courseLink, useAccount, applySyncedCourse,
@@ -1296,6 +1324,7 @@ const StudySite = (() => {
         search: "#open-search",
         records: "#study-records",
         settings: ".settings-trigger",
+        pages: matchMedia("(max-width: 790px)").matches ? ".reader-footer-jump" : ".reader-desktop-jump",
         slide: ".original-figure [data-open-slide]",
         translation: "[data-translate-slide]",
         ai: "[data-page-study='ask']"

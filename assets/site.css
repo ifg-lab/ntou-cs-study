@@ -101,7 +101,7 @@ html[data-view="home"] .top-nav { margin-left: auto; }
 .top-nav a[aria-current="page"] { box-shadow: inset 0 -2px var(--accent); }
 .header-tools { display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .header-resources { display: flex; align-items: center; gap: inherit; }
-.header-more, .mobile-preferences, .course-nav-toggle { display: none; }
+.header-more, .course-nav-toggle { display: none; }
 html[data-view="home"] .header-tools { margin-left: 0; }
 #study-records, #review-link { border-color: var(--border); }
 
@@ -657,19 +657,6 @@ html[data-view="home"] .header-inner { max-width: 1392px; }
 .home-lead { max-width: 24em; margin-top: 22px; color: var(--cover-muted); font-size: clamp(.93rem, 1.25vw, 1.03rem); text-wrap: pretty; }
 .home-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 13px; max-width: min(60%, 36rem); margin-top: 24px; }
 .home-actions .btn { min-height: 45px; border-radius: 6px; }
-.home-study-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.home-study-actions:has(> :not([hidden])) { flex-basis: 100%; }
-.home-study-actions:not(:has(> :not([hidden]))) { display: none; }
-.home-mistakes-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding-inline: 6px;
-  color: var(--cover-ink);
-  font-size: .9rem;
-  font-weight: 700;
-  text-underline-offset: .24em;
-}
 .home-hero :focus-visible { outline-color: #f5cbaa; }
 .home-art {
   position:absolute; inset:0 0 0 31%; overflow:hidden; pointer-events:none;
@@ -900,16 +887,10 @@ html[data-view="home"] .header-inner { max-width: 1392px; }
 .course-card > .course-status, .course-completion { grid-area:progress; }
 .course-card h3 { font-size:clamp(1.04rem,1.62vw,1.42rem); overflow-wrap:anywhere; text-wrap:initial; }
 .course-card:hover h3 { color:var(--accent); }
-.course-arrow {
-  grid-area:arrow; display:grid; place-items:center; width:2rem; height:2rem;
-  border:1px solid var(--border); border-radius:50%;
-  color:var(--accent); line-height:1;
-}
-.course-card:is(:hover,:focus-visible) .course-arrow { background:var(--tint); border-color:var(--accent); }
 .course-completion { display:grid; gap:4px; color:var(--muted); font-size:.76rem; }
 .course-completion progress { display:block; width:min(100%,7rem); height:5px; accent-color:var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-reduce-motion="false"] :is(.course-entry,.course-arrow) { transition:background-color .2s,border-color .2s,box-shadow .2s; }
+  :root[data-reduce-motion="false"] .course-entry { transition:background-color .2s,border-color .2s,box-shadow .2s; }
   :root[data-reduce-motion="false"] .course-entry:has(.course-card:is(:hover,:focus-visible)) {
     box-shadow:0 8px 19px color-mix(in srgb,var(--navy) 9%,transparent);
   }
@@ -936,7 +917,6 @@ html[data-view="home"] .header-inner { max-width: 1392px; }
 @media (max-width:410px) {
   .course-card { grid-template-columns:minmax(3.9rem,5.1rem) minmax(0,1fr) 1.65rem; }
   .course-card > .course-label { font-size:.72rem; }
-  .course-arrow { width:1.65rem; height:1.65rem; }
 }
 
 .loading-shell { width: min(100% - 32px, 650px); margin: 42px auto; }
@@ -1074,7 +1054,7 @@ html[data-view="home"] .header-inner { max-width: 1392px; }
 .study-traffic[data-state="unavailable"] .traffic-metrics,
 .traffic-status:empty { display: none; }
 
-@media (min-width: 1120px) {
+@media (min-width: 1240px) {
   html[data-view="home"] .header-identity {
     flex-direction: row;
     align-items: center;
@@ -1257,11 +1237,17 @@ html[data-view="home"] .header-inner { max-width: 1392px; }
 .study-disclosure-links > :is(.btn,.utility) { white-space:normal; min-height:40px; }
 .past-tools { align-items:flex-start; }
 .past-tools .study-disclosure[open] { flex:1 1 100%; }
+@media (min-width: 651px) and (max-width: 945px) {
+  html:not([data-view="lecture"]) { --header-height: 96px; }
+  html:not([data-view="lecture"]) .header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-block: 6px; row-gap: 3px; }
+  html:not([data-view="lecture"]) .header-tools { grid-column: 2; grid-row: 1; justify-self: end; }
+  html:not([data-view="lecture"]) .top-nav { grid-column: 1 / -1; grid-row: 2; margin: 0; justify-content: space-between; }
+}
 @media (min-width:651px) {
   html[data-view="lecture"] .site-header .top-nav { overflow:visible; }
 }
 @media (min-width:651px) and (max-width:790px) {
-  html[data-view="lecture"] { --header-height:91px; }
+  html[data-view="lecture"] { --header-height:98px; }
   html[data-view="lecture"] .site-header .top-nav { grid-template-columns:repeat(5, minmax(0,1fr)); align-items:stretch; }
   html[data-view="lecture"] .top-nav > a { display:grid; place-items:center; }
   .top-nav .chapter-tools summary { margin-inline:auto; }

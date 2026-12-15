@@ -16,15 +16,15 @@
   <meta property="og:image:alt" content="海洋大學計算機概論網站的計算機與電路插畫">
   <title>海洋大學計算機概論｜課程複習站</title>
   <link rel="icon" type="image/svg+xml" href="assets/study-icon.svg">
-  <link rel="stylesheet" href="assets/site.css?v=database-systems">
+  <link rel="stylesheet" href="assets/site.css?v=study-desk">
   <link rel="stylesheet" href="assets/community.css?v=department-picker">
-  <link rel="stylesheet" href="assets/preferences.css?v=reading-layout">
+  <link rel="stylesheet" href="assets/preferences.css?v=study-desk">
   <link rel="stylesheet" href="assets/search.css?v=1">
   <link rel="stylesheet" href="assets/ui-motion.css?v=study-navigation">
   <link rel="stylesheet" href="assets/learning-interface.css?v=motion-study">
   <link rel="stylesheet" href="assets/study-workspace.css?v=study-navigation">
   <link rel="stylesheet" href="assets/studio.css?v=study-navigation">
-  <link rel="stylesheet" href="assets/study-layout.css?v=database-systems">
+  <link rel="stylesheet" href="assets/study-layout.css?v=study-desk">
   <script defer src="assets/catalog.js?v=database-reading"></script>
   <script defer src="assets/preferences.js?v=motion-study"></script>
   <script defer src="assets/community-config.js?v=republish"></script>
@@ -45,8 +45,8 @@
   <script defer src="assets/studio-notes.js?v=database-systems"></script>
   <script defer src="assets/study-reading.js?v=learning-surface"></script>
   <script defer src="assets/studio.js?v=database-systems"></script>
-  <script defer src="assets/study-reading-time.js?v=background"></script>
-  <script defer src="assets/site.js?v=database-reading"></script>
+  <script defer src="assets/study-reading-time.js?v=reading-week"></script>
+  <script defer src="assets/site.js?v=study-desk"></script>
   <script defer src="assets/study-leaderboard.js?v=motion-study"></script>
   <script defer src="assets/search.js?v=motion-study"></script>
   <script defer src="assets/traffic.js?v=3"></script>
@@ -87,10 +87,12 @@
           <span class="search-icon" aria-hidden="true"></span><span class="search-label">搜尋</span>
         </button>
         <div class="header-resources" id="header-resources">
-          <button class="utility mobile-preferences" data-open-preferences type="button" aria-haspopup="dialog">設定</button>
           <a class="utility community-entry" id="discussion-link" href="#discussion" hidden>討論</a>
           <a class="utility" id="review-link" href="#review">複習清單</a>
           <button class="utility" id="study-records" type="button" aria-haspopup="dialog">學習紀錄</button>
+          <button class="utility settings-trigger" data-open-preferences type="button" aria-label="設定" aria-haspopup="dialog" title="設定">
+            <span aria-hidden="true">⚙</span><span class="settings-label">設定</span>
+          </button>
         </div>
         <a class="utility community-entry" id="account-button" href="#account" hidden>登入</a>
         <div class="notification-dropdown" id="notification-dropdown" hidden>
@@ -148,13 +150,10 @@
               <p class="home-kicker">海洋大學課程複習站</p>
               <h1 id="home-title"><span>計算機</span><span>概論</span></h1>
               <p class="home-subtitle" lang="en">Computer Science</p>
-              <p class="home-lead">對照原投影片讀筆記，再做互動實驗和歷年考題。</p>
+              <p class="home-lead" id="course-totals"></p>
             </div>
             <div class="home-actions">
-              <div class="home-study-actions">
-                <a class="btn light" id="resume-study" hidden></a>
-                <a class="home-mistakes-link" id="home-mistakes-link" href="#home-progress" hidden></a>
-              </div>
+              <a class="btn light" id="resume-study" hidden></a>
               <a class="btn light" id="browse-courses" href="#courses">查看課程目錄 <span aria-hidden="true">↓</span></a>
               <a class="btn ghost home-demo-link" href="#home-start">試做互動實驗 <span aria-hidden="true">↓</span></a>
             </div>
@@ -162,6 +161,20 @@
         </section>
       </div>
       <div class="home-content">
+        <section class="course-index" id="courses" aria-labelledby="courses-title">
+          <div class="course-index-heading">
+            <h2 id="courses-title" tabindex="-1">課程目錄</h2>
+            <div class="catalog-summary">
+              <p id="course-index-summary"></p>
+              <a id="home-mistakes-link" href="#home-progress" hidden></a>
+            </div>
+            <div class="catalog-mode" role="group" aria-label="課程目錄顯示方式">
+              <button type="button" data-catalog-mode="cards" aria-pressed="true" aria-controls="course-list">圖卡</button>
+              <button type="button" data-catalog-mode="list" aria-pressed="false" aria-controls="course-list">清單</button>
+            </div>
+          </div>
+          <ol class="course-list" id="course-list"></ol>
+        </section>
         <section id="home-start" class="home-start" aria-labelledby="home-start-title">
           <div class="home-demo" data-study-chapter="lecture-06">
             <div class="home-demo-copy">
@@ -190,13 +203,6 @@
               <span class="home-task-description">依年份、場次和章次找題目</span><span class="home-task-arrow" aria-hidden="true">↗</span>
             </a>
           </div>
-        </section>
-        <section class="course-index" id="courses" aria-labelledby="courses-title">
-          <div class="course-index-heading">
-            <h2 id="courses-title" tabindex="-1">課程目錄</h2>
-            <p id="course-index-summary"></p>
-          </div>
-          <ol class="course-list" id="course-list"></ol>
         </section>
         <section class="course-index home-progress" id="home-progress" aria-labelledby="home-progress-title" hidden>
           <div class="course-index-heading"><h2 id="home-progress-title" tabindex="-1">我的進度</h2></div>
@@ -303,7 +309,6 @@
       <div class="lecture-view" id="lecture-view" tabindex="-1"></div>
     </div>
   </main>
-  <button class="settings-trigger" data-open-preferences type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span>設定</button>
   <dialog id="slide-viewer" aria-labelledby="slide-viewer-title">
     <header class="slide-viewer-header">
       <div class="slide-viewer-heading">
@@ -442,6 +447,10 @@
         <div><dt>本週</dt><dd data-reading-duration="week">0 分鐘</dd></div>
         <div><dt>累計</dt><dd data-reading-duration="lifetime">0 分鐘</dd></div>
       </dl>
+      <section class="reading-week" aria-labelledby="reading-week-label">
+        <div><h4 id="reading-week-label">近七天（分鐘）</h4><span data-days-read></span></div>
+        <ol data-reading-days aria-label="每日閱讀分鐘數"></ol>
+      </section>
       <p class="reading-time-status" data-reading-status role="status">開啟逐頁教學後開始計時</p>
       <p>逐頁教學開著就會計時，切去 AI 或其他分頁也會繼續。依台灣時間統計，每週從週一開始。</p>
     </section>

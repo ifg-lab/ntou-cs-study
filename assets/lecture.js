@@ -528,7 +528,7 @@ function learn() {
       <div><p class="reader-location"><a href="${href("overview")}" lang="en">${esc(course.label)}</a><span aria-hidden="true">/</span><span>${esc(unit.title)}</span></p>
         <h1>${esc(slide.title)}</h1></div>
       <div class="reader-heading-tools">
-        <span class="reader-page-position">p.${slide.page} <span>/ ${course.slides.at(-1).page}</span></span>
+        <button type="button" class="reader-page-position" data-open-page-jump aria-haspopup="dialog" aria-label="第 ${slide.page} 頁，搜尋本章教材">p.${slide.page} <span>/ ${course.slides.at(-1).page}</span><span class="page-position-action">找頁</span></button>
         ${reviewButton("page", String(slide.page), slide.title, slide.page)}
         ${hasBfsStory(slide.page) ? '<button class="btn secondary" type="button" data-open-bfs-story>看 BFS 圖解 ↓</button>' : ""}
       </div>
@@ -546,7 +546,7 @@ function learn() {
           <span class="page-note-icon" aria-hidden="true"></span><span>小便條</span>
           <span class="page-note-saved-label visually-hidden"${progress.notes[slide.page] ? "" : " hidden"}>有筆記</span>
         </button>
-        <button class="btn secondary reader-desktop-jump" type="button" data-open-page-jump aria-haspopup="dialog">跳頁 · p.${slide.page}</button>
+        <button class="btn secondary reader-desktop-jump" type="button" data-open-page-jump aria-haspopup="dialog">找頁 · p.${slide.page} / ${course.slides.at(-1).page}</button>
       </div>
     </div>
     ${slideCard(slide)}
@@ -580,14 +580,121 @@ function learn() {
       <button class="btn reader-footer-jump" type="button" data-open-page-jump aria-haspopup="dialog" aria-label="目前第 ${slide.page} 頁，跳至其他頁">p.${slide.page}</button>
       ${nextPage}</nav>
     <dialog class="records-dialog reader-jump-dialog" id="reader-jump-dialog" aria-labelledby="page-jump-title">
-      <div class="records-heading"><h2 id="page-jump-title">跳至教材頁</h2><form method="dialog"><button class="utility" type="submit" autofocus>關閉</button></form></div>
-      <form id="page-jump" class="reader-jump"><label for="page-number">頁碼</label>
-        <input class="field" id="page-number" type="number" inputmode="numeric" min="${course.slides[0].page}" max="${course.slides.at(-1).page}" required value="${slide.page}">
-        <button class="btn" type="submit">前往</button></form>
-      <nav class="page-links" aria-label="單元頁碼">${slides.map(item => `<a class="${progress.done.includes(item.page) ? "done" : ""}" data-page-link="${item.page}" ${item.page === slide.page ? 'aria-current="page"' : ""} href="${lessonHref(item.page)}">p.${item.page}</a>`).join("")}</nav>
+      <div class="records-heading">
+        <div><p class="finder-course">${esc(course.label)} · ${esc(course.title)}</p><h2 id="page-jump-title">找教材頁</h2></div>
+        <form method="dialog"><button class="utility" type="submit" autofocus>關閉</button></form>
+      </div>
+      <form id="page-jump" class="reader-jump" role="search">
+        <label for="page-number" class="visually-hidden">搜尋本章的頁碼、標題、中英文術語或小便條</label>
+        <input class="field" id="page-number" type="search" autocomplete="off" placeholder="頁碼、標題、術語或小便條" aria-controls="finder-results">
+        <button class="btn" type="submit">前往</button>
+      </form>
+      <div class="finder-toolbar">
+        <div role="group" aria-label="篩選教材頁">
+          <button type="button" data-page-scope="all" aria-pressed="true">全部</button>
+          <button type="button" data-page-scope="unread" aria-pressed="false">未讀</button>
+          <button type="button" data-page-scope="notes" aria-pressed="false">有便條</button>
+        </div>
+        <span id="finder-count" role="status"></span>
+      </div>
+      <nav id="finder-results" class="finder-results" aria-label="本章教材頁"></nav>
       ${course.figurePages?.has(slide.page) ? `<button class="btn secondary slide-preference" data-slide-preference type="button"
         aria-pressed="${StudyPreferences.slidesOpen()}">自動顯示原投影片</button>` : ""}
     </dialog>`;
+}
+
+function bindPageFinder(current) {
+  const dialog = main.querySelector("#reader-jump-dialog");
+  const form = dialog.querySelector("#page-jump");
+  const input = dialog.querySelector("#page-number");
+  const results = dialog.querySelector("#finder-results");
+  const filters = dialog.querySelectorAll("[data-page-scope]");
+  const normalize = text => text.normalize("NFKC").trim().toLowerCase();
+  let scope = "all";
+
+  function update(centerCurrent = false) {
+    const query = normalize(input.value);
+    const number = query.match(/^(?:p\.?\s*|第\s*)?(\d+)\s*頁?$/);
+    const words = query.split(/\s+/);
+    const done = new Set(progress.done);
+    let count = 0;
+    let rows = "";
+    for (const slide of course.slides) {
+      const page = slide.page;
+      const read = done.has(page);
+      const note = progress.notes[page]?.text;
+      if (scope === "unread" && read || scope === "notes" && !note) continue;
+      if (number && Number(number[1]) !== page) continue;
+      const unit = lessonUnit(page);
+      let subtitle = unit.title;
+      if (query && !number) {
+        const terms = slide.terms.map(name => course.terms.get(name)).filter(Boolean)
+          .map(term => term.chinese + " · " + term.english);
+        const matches = text => words.every(word => normalize(text).includes(word));
+        const heading = slide.title + " " + unit.title;
+        if (!matches(heading + " " + terms.join(" ") + " " + (note ?? ""))) continue;
+        if (!matches(heading)) subtitle = terms.find(matches) ?? (note && matches(note) ? "符合小便條內容" : subtitle);
+      }
+      count++;
+      rows += `<a data-page-link="${page}" href="${lessonHref(page)}" ${page === current ? 'aria-current="page"' : ""}>
+        <span class="finder-folio">p.${page}</span>
+        <span class="finder-name"><strong>${esc(slide.title)}</strong><span>${esc(subtitle)}</span></span>
+        <span class="finder-flags">${page === current ? "<b>本頁</b>" : ""}${note ? '<span class="page-note-icon" role="img" aria-label="有小便條"></span>' : ""}${read ? '<span aria-label="已讀" role="img">✓</span>' : ""}</span>
+      </a>`;
+    }
+    const omitted = number && course.omittedPages?.includes(Number(number[1]));
+    const message = omitted ? "這個頁碼未收錄，請改查其他頁。" : scope === "notes" && !query
+      ? "本章還沒有小便條。閱讀時按「小便條」就能記下重點。" : scope === "unread" && !query
+      ? "本章每一頁都已標為已讀。" : "沒有符合的頁面，試試其他關鍵字或篩選條件。";
+    dialog.querySelector("#finder-count").textContent = `${count} / ${course.slides.length} 頁`;
+    results.innerHTML = rows || `<p>${message}</p>`;
+    const selected = centerCurrent && results.querySelector("[aria-current]");
+    results.scrollTop = selected ? selected.offsetTop - (results.clientHeight - selected.offsetHeight) / 2 : 0;
+    form.querySelector("[type=submit]").disabled = !count;
+  }
+
+  function selectScope(value) {
+    scope = value;
+    for (const button of filters) button.setAttribute("aria-pressed", String(button.dataset.pageScope === scope));
+    update(!input.value && scope === "all");
+  }
+  for (const button of filters) button.addEventListener("click", () => selectScope(button.dataset.pageScope));
+  for (const button of main.querySelectorAll("[data-open-page-jump]")) {
+    button.addEventListener("click", () => {
+      input.value = "";
+      dialog.showModal();
+      selectScope("all");
+      if (matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
+    });
+  }
+  input.addEventListener("input", () => update(!input.value));
+  input.addEventListener("keydown", event => {
+    if (event.key !== "ArrowDown" || event.isComposing) return;
+    event.preventDefault();
+    results.querySelector("a")?.focus();
+  });
+  results.addEventListener("keydown", event => {
+    if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+    const link = event.target.closest("a");
+    if (!link) return;
+    event.preventDefault();
+    if (event.key === "ArrowUp") (link.previousElementSibling ?? input).focus();
+    else link.nextElementSibling?.focus();
+  });
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const first = results.querySelector("a");
+    const target = !input.value.trim() && scope === "all" ? results.querySelector("[aria-current]") : first;
+    target?.click();
+  });
+  results.addEventListener("click", event => {
+    const link = event.target.closest("a");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (link.hasAttribute("aria-current")) event.preventDefault();
+    dialog.close();
+  });
+  dialog.addEventListener("close", () => results.replaceChildren());
+  dialog.addEventListener("refresh-pages", () => update());
 }
 
 const glossFilters = new Map();
@@ -1256,7 +1363,7 @@ function questionCard(question) {
       const marker = graded && option.correct ? "正解" : selected ? "你的答案" : "";
       const state = graded && option.correct ? " is-correct" : selected ? " is-incorrect" : "";
       return `<label class="option${state}"><input type="radio" name="${question.id}" value="${index}" ${selected ? "checked" : ""}>
-        <span class="letter">${labels[index]}.</span><span${englishQuestions() ? ' lang="en"' : ""}>${esc(option.label)}</span>${marker ? `<span class="option-marker">${marker}</span>` : ""}</label>`;
+        <span class="letter">${labels[index]}</span><span${englishQuestions() ? ' lang="en"' : ""}>${esc(option.label)}</span>${marker ? `<span class="option-marker">${marker}</span>` : ""}</label>`;
     }).join("")}
     </fieldset>${graded ? "" : `<fieldset class="workspace-confidence"><legend>作答把握（選填）</legend>
       <label><input type="radio" name="confidence-${question.id}" value="sure">有把握</label>
@@ -1293,13 +1400,12 @@ function updatePracticeStats() {
     ? `待回練 ${course.practice.filter(matchesPracticeFilters).length} 題` : `本輪 ${practicePool.length} 題`;
   main.querySelector("#practice-status").textContent =
     `${remaining} · 累計作答 ${attempted.length} 題 · 最近答對 ${correct.length} 題`;
-  const { from, to, scope } = practiceFilter;
+  const { scope } = practiceFilter;
   main.querySelector("#practice-heading").textContent = scope === "wrong" ? "錯題回練" : "選擇練習";
   main.querySelector("#practice-intro").textContent = scope === "wrong"
-    ? "用「看錯題解析」回教材或做實驗，再練一道同觀念的題目。原題答對後就會從錯題清單移除。"
-    : "用頁碼或觀念縮小範圍。確認答案後可以看解析，答錯時可以換題練同一個觀念。";
-  const range = from !== null || to !== null ? ` · p.${from ?? course.slides[0].page}–${to ?? course.slides.at(-1).page}` : "";
-  main.querySelector("#practice-range-caption").textContent = `${scope === "wrong" ? " · 錯題" : ""}${range}`;
+    ? "答對後，這題就會從錯題清單移除。也可以從解析回到教材，或再練一道同觀念的題目。"
+    : "選擇單元或觀念，或輸入投影片頁碼縮小練習範圍。";
+  main.querySelector("#practice-range-caption").textContent = practiceScopeLabel();
   updateWrongTopics();
 }
 
@@ -1378,19 +1484,23 @@ function randomRemaining(question) {
   return randomPractice.pool === "all" ? !randomPractice.passed.includes(question.id) : lastAnswer(question)?.correct !== true;
 }
 
+function practiceScopeLabel() {
+  const unit = course.units.find(unit => unit.id === route[1]);
+  const { from, to, readOnly, level, concept, scope } = practiceFilter;
+  const pages = from !== null || to !== null
+    ? `p.${from ?? course.slides[0].page}–${to ?? course.slides.at(-1).page}` : "";
+  const historyFilter = !inRandomPractice() && scope === "fresh" ? "未作答" : "";
+  return [unit?.title ?? (pages ? "" : "全章"), pages, concept !== "all" ? course.concepts[concept] : "",
+    level === "all" ? "" : level, readOnly ? "只考已讀頁" : "", historyFilter].filter(Boolean).join(" · ");
+}
+
 function paintRandomStatus() {
   const remaining = practicePool.filter(randomRemaining).length;
   const unsure = randomPractice.pool === "unsure";
   const total = unsure ? remaining + randomPractice.passed.length : practicePool.length;
   const done = total - remaining;
   const pending = randomPractice.pool === "pending";
-  const unit = course.units.find(unit => unit.id === route[1]);
-  const { from, to, readOnly, level, concept } = practiceFilter;
-  const pages = from !== null || to !== null
-    ? `p.${from ?? course.slides[0].page}–${to ?? course.slides.at(-1).page}` : "";
-  const scope = [unit?.title ?? (pages ? "" : "全章"), pages,
-    concept !== "all" ? course.concepts[concept] : "", level === "all" ? "" : level, readOnly ? "只考已讀頁" : ""].filter(Boolean).join(" · ");
-  main.querySelector("#random-practice-scope").textContent = scope;
+  main.querySelector("#random-practice-scope").textContent = practiceScopeLabel();
   main.querySelector('[data-practice-action="random-pending"]').setAttribute("aria-pressed", String(pending));
   main.querySelector('[data-practice-action="random-all"]').setAttribute("aria-pressed", String(!pending && !unsure));
   const unsureButton = main.querySelector('[data-practice-action="random-unsure"]');
@@ -1536,12 +1646,15 @@ function practice() {
   const random = inRandomPractice();
   const firstPage = course.slides[0].page;
   const lastPage = course.slides.at(-1).page;
-  return `<header class="page-head"><p class="small-label">${esc(course.label)}</p>
-    <h1 id="practice-heading">選擇練習</h1><p id="practice-intro">${random ? "「只練未答對」會抽尚未作答和上次答錯的題目。" : ""}</p>
-    <a class="utility" href="#studio/diagnosis/${href().slice(1)}">開啟本章考前診斷</a></header>` +
-    (hasRandomPractice() ? practiceModeControl(random) : "") +
-    `<details class="practice-refine" ${compactLayout.matches || random ? "" : "open"}><summary>出題範圍與設定<span id="practice-range-caption"></span></summary>
-    <div class="practice-controls" aria-label="出題範圍">
+  return `<header class="practice-heading">
+      <div><p>${esc(course.label)} · ${esc(course.title)}</p><h1 id="practice-heading">選擇練習</h1></div>
+      <a class="utility" href="#studio/diagnosis/${href().slice(1)}">考前診斷 <span aria-hidden="true">↗</span></a>
+    </header>
+    <div class="practice-toolbar">
+      ${hasRandomPractice() ? practiceModeControl(random) : ""}
+      <details class="practice-refine"><summary>範圍與設定</summary>
+      <div class="practice-controls" aria-label="出題範圍">
+        <p id="practice-intro">${random ? "「只練未答對」會從未作答和上次答錯的題目中隨機抽題。" : ""}</p>
       <div class="practice-filters">
         <label>單元<select id="practice-unit"><option value="all">全部單元</option>${course.units.map(unit =>
           `<option value="${unit.id}" ${unit.id === route[1] ? "selected" : ""}>${esc(unit.title)}</option>`).join("")}</select></label>
@@ -1566,8 +1679,9 @@ function practice() {
         <button class="text-button" type="button" data-practice-action="clear">清除篩選</button>
         ${soundToggle()}
       </div>
-    </div></details>
-    ${random ? randomPracticePanel() : `<div class="practice-summary"><span class="tool-status" id="practice-status" aria-live="polite"></span>
+      </div></details>
+    </div>
+    ${random ? randomPracticePanel() : `<div class="practice-summary"><strong id="practice-range-caption"></strong><span class="tool-status" id="practice-status" aria-live="polite"></span>
       <button class="text-button" type="button" id="practice-related" data-practice-action="stop-related" hidden>結束換題</button></div>
     <div class="wrong-topics" id="wrong-topics" hidden></div>`}
     <div class="practice-questions">
@@ -2216,16 +2330,8 @@ function render(move = true, previousPage, examReturn) {
         bindActivity(activityTarget);
       }
     }
-    main.querySelector("#page-jump").addEventListener("submit", event => {
-      event.preventDefault();
-      const page = readingPage(main.querySelector("#page-number").valueAsNumber);
-      if (!lessonUnit(page)) return;
-      const target = lessonHref(page);
-      main.querySelector("#reader-jump-dialog").close();
-      if (location.hash === target) main.querySelector(".reader-heading").scrollIntoView({ block: "start" });
-      else location.hash = target;
-    });
-    bindPageNote(course.slides.find(slide => lesson.id === `slide-${slide.page}`));
+    bindPageFinder(activeSlide.page);
+    bindPageNote(activeSlide);
   }
   if (section === "activities") {
     const search = main.querySelector("#activity-search");
@@ -2443,15 +2549,6 @@ main.addEventListener("click", event => {
     if (slide) StudyPageTools.open({ course, slide, lessonHref, subnetResult }, control.dataset.pageStudy);
     return;
   }
-  if (control.hasAttribute("data-open-page-jump")) {
-    main.querySelector("#reader-jump-dialog").showModal();
-    return;
-  }
-  if (control.hasAttribute("data-page-link") && control.matches("[aria-current]")) {
-    event.preventDefault();
-    main.querySelector("#reader-jump-dialog").close();
-    return;
-  }
   if (control.hasAttribute("data-toggle-slide-ink")) {
     const show = control.getAttribute("aria-pressed") !== "true";
     control.setAttribute("aria-pressed", String(show));
@@ -2516,7 +2613,6 @@ main.addEventListener("click", event => {
     paintNavigation();
     control.textContent = checked ? "✓ 已讀" : "標為已讀";
     control.setAttribute("aria-pressed", String(checked));
-    main.querySelector(`[data-page-link="${page}"]`)?.classList.toggle("done", checked);
   }
   if (practiceAction) handlePracticeAnswer(control, practiceAction, id);
   if (offset) {
@@ -2609,9 +2705,7 @@ StudySite.registerLectureView({
       const checked = progress.done.includes(Number(button.dataset.done));
       button.textContent = checked ? "✓ 已讀" : "標為已讀";
       button.setAttribute("aria-pressed", String(checked));
-      for (const link of main.querySelectorAll("[data-page-link]")) {
-        link.classList.toggle("done", progress.done.includes(Number(link.dataset.pageLink)));
-      }
+      main.querySelector("#reader-jump-dialog[open]")?.dispatchEvent(new Event("refresh-pages"));
       refreshPageNote();
       refreshWritingRating();
     }

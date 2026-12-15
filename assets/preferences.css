@@ -29,28 +29,14 @@
 :root[data-width="narrow"] { --reading-width: 30em; }
 :root[data-width="wide"] { --reading-width: 55em; }
 
-.settings-trigger {
-  position: fixed;
-  inset-inline-start: max(12px, env(safe-area-inset-left));
-  bottom: calc(12px + env(safe-area-inset-bottom));
-  z-index: 11;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 6px 14px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: .9rem;
-  font-weight: 750;
-  box-shadow: 0 3px 14px #0002;
+.settings-trigger { display: inline-flex; align-items: center; justify-content: center; gap: .34rem; border-color: var(--border); }
+.settings-trigger [aria-hidden] { color: var(--accent); font-size: 1.15rem; line-height: 1; }
+@media (min-width: 651px) and (max-width: 1119px) {
+  .settings-trigger { width: 38px; min-height: 36px; padding-inline: 0; }
+  .settings-trigger .settings-label { display: none; }
 }
-.settings-trigger span { color: var(--accent); font-size: 1.2rem; line-height: 1; }
-.settings-trigger:hover { background: var(--tint); }
-body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
-html { scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+body { padding-bottom: env(safe-area-inset-bottom); }
+html { scroll-padding-bottom: env(safe-area-inset-bottom); }
 #preferences-dialog {
   width: min(calc(100% - 24px), 650px);
   max-height: min(88dvh, 790px);
@@ -269,9 +255,8 @@ html:has(#slide-viewer[open]) { overflow: hidden; }
 }
 
 @media (max-width: 650px) {
-  .settings-trigger { display: none; }
-  body { padding-bottom: env(safe-area-inset-bottom); }
-  html { scroll-padding-bottom: env(safe-area-inset-bottom); }
+  .settings-trigger { justify-content: flex-start; }
+  .settings-trigger [aria-hidden] { display: none; }
   #preferences-dialog { margin: auto auto 0; width: 100%; max-width: none; border-radius: 18px 18px 0 0; }
   .preferences-header, .preferences-footer, #preferences-fields { padding-inline: 14px; }
   .preference-row { gap: 7px; }

@@ -76,12 +76,47 @@ const StudyReadingTime = (() => {
 
   const intervals = () => union([...read(), ...pending]);
 
+  function paintWeek(history, now) {
+    const today = Math.floor((now + taipeiOffset) / day) * day - taipeiOffset;
+    const start = today - 6 * day;
+    const durations = Array(7).fill(0);
+    // Split merged intervals at Taipei midnight, including sessions that cross several dates.
+    for (const [from, to] of history) {
+      const end = Math.min(to, now);
+      for (let cursor = Math.max(from, start); cursor < end;) {
+        const index = Math.floor((cursor - start) / day);
+        const stop = Math.min(start + (index + 1) * day, end);
+        durations[index] += stop - cursor;
+        cursor = stop;
+      }
+    }
+    const chart = records.querySelector("[data-reading-days]");
+    const days = durations.filter(value => value > 0).length;
+    const highest = Math.max(60_000, ...durations);
+    records.querySelector("[data-days-read]").textContent = `有閱讀的天數　${days} / 7`;
+    chart.innerHTML = durations.map((duration, index) => {
+      const date = new Date(start + day * index + taipeiOffset);
+      const label = `${date.getUTCMonth() + 1}/${date.getUTCDate()}`;
+      const amount = duration && duration < 60_000 ? "&lt;1" : Math.floor(duration / 60_000);
+      const description = label + "　" + format(duration);
+      return `<li title="${description}" ${index === 6 ? 'aria-current="date"' : ""}>
+        <span class="visually-hidden">${description}</span>
+        <b aria-hidden="true">${amount}</b>
+        <progress aria-hidden="true" max="${highest}" value="${duration}"></progress>
+        <span aria-hidden="true">${index === 6 ? "今天" : label}</span>
+      </li>`;
+    }).join("");
+  }
+
   function paint() {
     if (!records.open) return;
     const label = paused ? "已暫停" : sample ? "計時中" : "開啟逐頁教學後開始計時";
     if (status.textContent !== label) status.textContent = label;
     toggle.textContent = paused ? "繼續計時" : "暫停計時";
-    for (const [period, duration] of Object.entries(totals(intervals()))) {
+    const now = Date.now();
+    const history = intervals();
+    paintWeek(history, now);
+    for (const [period, duration] of Object.entries(totals(history, now))) {
       records.querySelector('[data-reading-duration="' + period + '"]').textContent = format(duration);
     }
   }
