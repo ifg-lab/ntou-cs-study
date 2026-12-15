@@ -135,12 +135,26 @@ const StudyUiMotion = (() => {
   function introduceCover() {
     if (motionDisabled()) return;
     coverBeams();
-    play(hero.querySelector("#home-board"),[
-      {opacity:.36,transform:"translateY(21px) scale(.91)"},
-      {opacity:1,transform:"none"}
-    ],830);
-    cascade([...hero.querySelectorAll(".home-kicker,#home-title,.home-subtitle")],
-      {y:[16,0],opacity:[.2,1],duration:550},85);
+    StudyArt.assemble();
+    // React Bits SplitText flip, using our cancellable native keyframes.
+    const title=hero.querySelector("#home-title");
+    title.setAttribute("aria-label",title.textContent);
+    let index=0;
+    for (const part of title.children) {
+      const letters=Array.from(part.textContent,char=>{
+        const letter=document.createElement("span");
+        letter.className="flip-glyph";
+        letter.textContent=char;
+        return letter;
+      });
+      part.replaceChildren(...letters);
+      for (const letter of letters) {
+        play(letter,[{opacity:0,transform:"perspective(6em) rotateX(-90deg)"},
+          {opacity:1,transform:"perspective(6em) rotateX(0deg)"}],675,68*index++);
+      }
+    }
+    cascade([...hero.querySelectorAll(".home-kicker,.home-subtitle")],
+      {y:[16,0],opacity:[.2,1],duration:550},120);
     cascade([...hero.querySelectorAll(".home-lead > span")],
       {y:[12,0],opacity:[.3,1],duration:420},65,240);
     // Use native keyframes for controls so their pressed-state CSS transition
@@ -284,7 +298,8 @@ const StudyUiMotion = (() => {
   new MutationObserver(cancelMotion).observe(root,{attributes:true,attributeFilter:["data-reduce-motion"]});
 
   if ("IntersectionObserver" in window) {
-    const keyFor=target=>target.dataset.studyChapter || target.id || target.className;
+    const keyFor=target=>target.matches(".course-entry") ? target.dataset.studyChapter :
+      target.id || target.className;
     const reveal=new IntersectionObserver(records=>{
       let count=0;
       for (const {target,isIntersecting} of records) {
@@ -294,11 +309,17 @@ const StudyUiMotion = (() => {
         if (viewed.has(key)) continue;
         viewed.add(key);
         if (target.contains(document.activeElement)) continue;
-        enter(target,{offset:18,duration:440,opacity:.32,delay:Math.min(5,count++)*58});
+        const delay=Math.min(4,count++)*72;
+        if (target.matches(".course-entry") && list.dataset.mode==="cards") {
+          play(target,[
+            {opacity:.12,transform:"perspective(900px) translateY(38px) rotateX(-18deg) scale(.955)"},
+            {opacity:1,transform:"none"}
+          ],565,delay);
+        } else enter(target,{offset:22,duration:430,opacity:.3,delay});
       }
     },{rootMargin:"0px 0px -28px 0px",threshold:.04});
     const observe=target=>{if (!viewed.has(keyFor(target))) reveal.observe(target);};
-    observe(home.querySelector("#updates-card"));
+    for (const node of home.querySelectorAll(".home-demo,.home-task,.weekly-board,#updates-card")) observe(node);
     for (const card of list.children) observe(card);
     new MutationObserver(records=>{
       for (const {removedNodes,addedNodes} of records) {
@@ -351,6 +372,15 @@ const StudyUiMotion = (() => {
     }
   }
 
+  function binaryStep(cells) {
+    cells.forEach((cell,i)=>{
+      const state=cell.dataset.demoState;
+      const transform=state==="found" ? "translateY(-12px) scale(1.08)" :
+        state==="compare" ? "translateY(-8px)" : state==="out" ? "translateY(5px) scale(.9)" : "none";
+      play(cell,[{transform:"none"},{transform,offset:.43},{transform:"none"}],410,i*26);
+    });
+  }
+
   function confirmSave(button) {
     play(button,[{transform:"scale(.96)"},{transform:"scale(1.055)",offset:.44},{transform:"none"}],310);
   }
@@ -366,5 +396,5 @@ const StudyUiMotion = (() => {
 
   queueNav();
   queueScroll();
-  return {page,answer,catalog,reader,readingWeek,finder,nextQuestion,confirmSave};
+  return {page,answer,catalog,reader,readingWeek,finder,nextQuestion,confirmSave,binaryStep};
 })();

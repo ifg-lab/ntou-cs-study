@@ -20,6 +20,8 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
 The course-card color falloff and subtitle reveal are adapted from React Bits [SpotlightCard](https://reactbits.dev/components/spotlight-card) and [DecryptedText](https://reactbits.dev/text-animations/decrypted-text), copyright © 2026 David Haz, under the [MIT + Commons Clause terms](react-bits-LICENSE.md).
 
+The title, course thumbnails and moving highlights adapt React Bits [Split Text](https://reactbits.dev/text-animations/split-text), [Tilted Card](https://reactbits.dev/components/tilted-card) and [Glare Hover](https://reactbits.dev/animations/glare-hover) under the same terms. The flip keyframes and twin highlight profile use the site's existing animation controls.
+
 The slide comparison inset, cover-card rotation and responsive grid are adapted from Aceternity UI's [Compare](https://ui.aceternity.com/components/compare), [3D Card](https://ui.aceternity.com/components/3d-card-effect) and [Bento Grid](https://ui.aceternity.com/components/bento-grid) examples.
 
 The cover uses the curve and offsets from Aceternity UI's [Background Beams](https://ui.aceternity.com/components/background-beams) with a shared SVG mask. The reading indicator and active tab movement adapt [Tracing Beam](https://ui.aceternity.com/components/tracing-beam) and [Tabs](https://ui.aceternity.com/components/tabs) to the native controls.

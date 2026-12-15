@@ -95,20 +95,28 @@ const StudyArt = (() => {
   const holes=[[-207,-144],[205,-144],[205,145],[-208,145]];
   const bevel=(x,y,c)=>[[-x+c,-y],[x-c,-y],[x,-y+c],[x,y-c],[x-c,y],[-x+c,y],[-x,y-c],[-x,-y+c]];
 
-  function heroDrawing(ctx,progress,mobile) {
-    const p=ease(progress);
-    const angle=mobile ? .54 : .53-.18*p;
-    const pitch=mobile ? .53 : .57-.08*p;
+  // Keep a shared projection for the chips, their contacts and the annotation
+  // leaders. Separate the package first, then expose the wiring underneath.
+  function heroDrawing(ctx,p,tiltX,tiltY,compact) {
+    const smooth=t=>t*t*(3-2*t);
+    const lift=smooth(clamp(p*1.3));
+    const split=smooth(clamp((p-.16)/.84));
+    const angle=.57-.26*p+.18*tiltX;
+    const pitch=.57-.19*p+.065*tiltY;
     const cos=Math.cos(angle),sin=Math.sin(angle);
-    const centerX=mobile ? 440 : 444-22*p;
-    const centerY=302-22*(mobile ? 0 : p);
+    const centerX=440+tiltX*7;
+    const centerY=231+13*split+tiltY*5;
+    const zoom=1.14-.14*p;
+    ctx.translate(440,265);
+    ctx.scale(zoom,zoom);
+    ctx.translate(-440,-265);
     const point=([x,y,z=0])=>[centerX+x*cos-y*sin,centerY+(x*sin+y*cos)*pitch-z];
     const poly=(points,style)=>path(ctx,points.map(point),style);
     const plane=(points,z)=>points.map(([x,y])=>[x,y,z]);
 
     const base=bevel(242,181,20);
     const traces=bevel(231,169,18);
-    const gap=p*16;
+    const lower=-52-94*split, middle=-25-47*split;
     const shadow=ctx.createRadialGradient(444,392,10,444,392,270);
     shadow.addColorStop(0,"#030c16c9");
     shadow.addColorStop(1,"#09162000");
@@ -127,28 +135,29 @@ const StudyArt = (() => {
       }
       poly(plane(outline,top),{fill:palette[0],stroke:palette[3],width:1.15,closed:true});
     }
-    slab(base,-55-gap,10,["#173b47","#122632","#0e2930","#5a8c84"]);
-    poly(plane(bevel(223,163,17),-55-gap),{closed:true,stroke:"#5b827e",width:.8});
+    slab(base,lower,10,["#173b47","#122632","#0e2930","#5a8c84"]);
+    poly(plane(bevel(223,163,17),lower),{closed:true,stroke:"#5b827e",width:.8});
     for (const x of [-182,-105,-28,48,125,199]) {
-      poly([[x,-142,-55-gap],[x,-85,-55-gap],[x+21,-65,-55-gap],[x+21,142,-55-gap]],{
+      poly([[x,-142,lower],[x,-85,lower],[x+21,-65,lower],[x+21,142,lower]],{
         stroke:"#387071",width:1.3
       });
     }
 
     for (const [x,y] of holes) {
-      poly([[x,y,-55-gap],[x,y,-19]],{stroke:"#8f775a",width:5});
-      poly([[x,y,-55-gap],[x,y,-19]],{stroke:gold,width:1.1});
+      poly([[x,y,lower],[x,y,middle]],{stroke:"#8f775a",width:5});
+      poly([[x,y,lower],[x,y,middle]],{stroke:gold,width:1.1});
     }
-    slab(traces,-27-gap*.35,6,["#21494a","#153737","#182f38","#6f9b8c"]);
-    poly(plane(bevel(216,153,11),-27-gap*.35),{closed:true,stroke:"#497b71",width:1});
+    slab(traces,middle,6,["#21494a","#153737","#182f38","#6f9b8c"]);
+    poly(plane(bevel(216,153,11),middle),{closed:true,stroke:"#497b71",width:1});
     for (const x of [-162,-107,-53,0,53,107,162]) {
-      poly([[x,-145,-27],[x,-119,-27],[x+13,-103,-27]],{stroke:"#90b8aa",width:1.3});
-      poly([[x,140,-27],[x,127,-27],[x-14,112,-27]],{stroke:"#90b8aa",width:1.3});
+      poly([[x,-145,middle],[x,-119,middle],[x+13,-103,middle],[x+13,95,middle]],{stroke:"#90b8aa",width:1.3});
+      poly([[x,140,middle],[x,127,middle],[x-14,112,middle]],{stroke:"#90b8aa",width:1.3});
     }
 
+    // Solder pads align across each board even when the view turns.
     for (const [x,y] of holes) {
-      poly([[x,y,-27-gap*.35],[x,y,-3]],{stroke:"#b58d65",width:4.7});
-      poly([[x,y,-27-gap*.35],[x,y,-3]],{stroke:"#f1bf8a",width:1});
+      poly([[x,y,middle],[x,y,-3]],{stroke:"#b58d65",width:4.7});
+      poly([[x,y,middle],[x,y,-3]],{stroke:"#f1bf8a",width:1});
     }
     const board=ctx.createLinearGradient(190,120,670,470);
     board.addColorStop(0,"#3b8279");
@@ -170,9 +179,11 @@ const StudyArt = (() => {
       path(ctx,points,{stroke:index%3===0 ? "#b79073" : "#65a69a",width:index%3===0 ? 1.5 : 1.1});
       dot(ctx,...points.at(-1),2.2,index%3===0 ? gold : "#a6d5c0");
       if (index%3===0 || index===4) {
-        const progress=clamp(p*1.31-(index%5)*.07+.14);
+        const progress=clamp(p*1.28-(index%5)*.09+.1);
         const [x,y]=along(points,progress);
-        glow(ctx,x,y,14,"#e2ffc5c9");
+        const trail=Array.from({length:7},(_,i)=>along(points,progress-.026*i));
+        path(ctx,trail,{stroke:"#e2ffc5c9",width:2.4});
+        glow(ctx,x,y,19,"#e2ffc5c9");
         dot(ctx,x,y,2.75,"#f4ffd3");
       }
     });
@@ -208,16 +219,45 @@ const StudyArt = (() => {
       poly(plane([[x-w/3,y-1],[x+w/3,y-1]],z+.2),{stroke:"#81b0ad",width:1});
     });
     box(-30,0,145,138,12,["#395556","#15262d","#163437","#8fa697"]);
-    box(-30,0,130,122,24,["#2e4e56","#0e2433","#1b343c","#a3c0af"],12);
-    const metal=ctx.createLinearGradient(345,225,560,340);
+    const carrier=72*lift;
+    const cap=carrier+64*smooth(clamp((p-.33)/.67));
+    if (carrier>.25) {
+      // Contact bed and the four alignment guides are anchored to the socket.
+      for (let x=-82;x<=22;x+=9) {
+        for (let y=-48;y<=48;y+=9) {
+          const [u,v]=point([x,y,13]);
+          dot(ctx,u,v,1.7,gold);
+        }
+      }
+      ctx.save();
+      ctx.setLineDash([3,5]);
+      for (const x of [-84,24]) for (const y of [-49,49]) {
+        poly([[x,y,13],[x,y,carrier+12]],{stroke:"#a6d5c0",width:1.1});
+        poly([[x,y,carrier+24],[x,y,cap+24]],{stroke:gold,width:1.1});
+      }
+      ctx.restore();
+      for (let x=-81;x<=24;x+=8) {
+        poly([[x,54,carrier+12],[x,54,Math.max(12,carrier+4)]],{stroke:gold,width:3.4});
+      }
+    }
+    box(-30,0,130,122,carrier+24,["#2e4e56","#0e2433","#1b343c","#a3c0af"],carrier+12);
+    if (cap>carrier+1) {
+      box(-30,0,76,72,carrier+25,["#173b47","#122632","#0e2930","#a6d5c0"],carrier+24);
+      for (const x of [-60,-29]) for (const y of [-27,1]) {
+        poly(plane([[x,y],[x+28,y],[x+28,y+25],[x,y+25]],carrier+26),{
+          fill:"#3b8279",stroke:"#83ada0",width:.8,closed:true
+        });
+      }
+    }
+    const metal=ctx.createLinearGradient(345,225-cap,560,340-cap);
     metal.addColorStop(0,"#f0c29c");
     metal.addColorStop(.38,"#e1b48a");
     metal.addColorStop(1,"#956d58");
-    box(-30,0,103,98,28,[metal,"#815c53","#86624c","#fdddb5"],24);
-    box(-30,0,78,73,31,["#142c37","#143039","#122631","#f0c59d"],28);
-    poly(plane([[-64,-26],[-63,-30],[-57,-33],[-13,-33]],31.1),{stroke:"#7ea9a1",width:1.1});
+    box(-30,0,103,98,cap+28,[metal,"#815c53","#86624c","#fdddb5"],cap+24);
+    box(-30,0,78,73,cap+31,["#142c37","#143039","#122631","#f0c59d"],cap+28);
+    poly(plane([[-64,-26],[-63,-30],[-57,-33],[-13,-33]],cap+31.1),{stroke:"#7ea9a1",width:1.1});
     ctx.save();
-    const [labelX,labelY]=point([-30,1,31.2]);
+    const [labelX,labelY]=point([-30,1,cap+31.2]);
     ctx.transform(cos,sin*pitch,-sin,cos*pitch,labelX,labelY);
     ctx.font="700 27px Consolas,monospace";
     ctx.textAlign="center";
@@ -236,6 +276,26 @@ const StudyArt = (() => {
       glow(ctx,px,py,radius,"#ddffbc9d");
       dot(ctx,px,py,2.1,"#eaffc5");
     });
+
+    if (p>.52) {
+      ctx.save();
+      ctx.globalAlpha=smooth(clamp((p-.52)/.36));
+      const fontSize=compact ? Math.min(39,Math.max(26,12*880/ctx.canvas.clientWidth)) : 18;
+      const callout=(origin,edge,side,text,color)=>{
+        const [x,y]=point(origin);
+        const [tx,ty]=edge;
+        const elbow=tx-side*(compact ? 105 : 120);
+        path(ctx,[[x,y],[elbow,ty],[tx,ty]],{stroke:color,width:compact ? 2 : 1.3});
+        dot(ctx,x,y,4,color);
+        ctx.fillStyle=color;
+        ctx.font="650 "+fontSize+"px system-ui";
+        ctx.textAlign=side===1 ? "right" : "left";
+        ctx.fillText(text,tx,ty-10);
+      };
+      callout([-72,-18,cap+31],[76,69],-1,"處理器",gold);
+      callout([159,-91,1],[803,116],1,"電路板","#a6d5c0");
+      ctx.restore();
+    }
   }
 
   const stages=[
@@ -284,7 +344,7 @@ const StudyArt = (() => {
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
   const observed=new Map();
   const replayed=new Set();
-  const motionOff=()=>StudyPreferences.motionReduced();
+  const motionOff=()=>document.documentElement.dataset.reduceMotion==="true" || StudyPreferences.motionReduced();
 
   function paintThumbnail(canvas,p) {
     const scene=stages[Number(canvas.dataset.artChapter)-1];
@@ -338,27 +398,118 @@ const StudyArt = (() => {
   }
 
   const cover=document.querySelector("#home-board");
+  const hero=cover.closest(".home-hero");
+  const controls=hero.querySelector(".board-controls");
+  const depth=controls.querySelector("input");
   const small=window.matchMedia("(max-width: 680px)");
-  const paintCover=progress=>{
-    if (cover) fit(cover,880,small.matches ? 390 : 600,ctx=>{
-      if (small.matches) ctx.translate(0,-116);
-      heroDrawing(ctx,motionOff() ? 0 : progress,small.matches);
-    });
-  };
-  const coverPosition=()=>Number(cover?.closest("#home").style.getPropertyValue("--cover-progress")) || 0;
+  const fine=window.matchMedia("(hover:hover) and (pointer:fine)");
+  const state={p:0,x:0,y:0},target={...state};
+  let frame=0,previous=0,sequence=null,scrollPosition=0;
+  const visible=()=>!document.hidden && cover.clientWidth>0 && hero.getBoundingClientRect().bottom>0;
+  const smooth=t=>t*t*(3-2*t);
+
+  function drawCover() {
+    const value=Math.round(state.p*100);
+    if (Number(depth.value)!==value) depth.value=String(value);
+    if (depth.style.getPropertyValue("--depth")!==value+"%") depth.style.setProperty("--depth",value+"%");
+    fit(cover,880,530,ctx=>heroDrawing(ctx,state.p,state.x,state.y,small.matches || cover.clientWidth<650));
+  }
+
+  function advance(now) {
+    frame=0;
+    if (motionOff() || !visible()) return;
+    const response=1-Math.exp(-Math.min(60,now-previous)/68);
+    previous=now;
+    if (sequence) {
+      const t=clamp((now-sequence.start)/sequence.duration);
+      state.p=sequence.from+(target.p-sequence.from)*smooth(t);
+      if (t===1) sequence=null;
+    }
+    let moving=Boolean(sequence);
+    for (const key of ["x","y","p"]) {
+      if (key==="p" && sequence) continue;
+      const distance=target[key]-state[key];
+      if (Math.abs(distance)<.001) state[key]=target[key];
+      else {
+        state[key]+=distance*response;
+        moving=true;
+      }
+    }
+    drawCover();
+    if (moving) frame=requestAnimationFrame(advance);
+  }
+
+  function queueCover() {
+    if (frame || motionOff()) return;
+    previous=performance.now();
+    frame=requestAnimationFrame(advance);
+  }
+
+  function moveTo(p,duration) {
+    target.p=p;
+    sequence=null;
+    if (motionOff() || !duration) {
+      state.p=p;
+      drawCover();
+      return;
+    }
+    sequence={start:performance.now(),from:state.p,duration};
+    queueCover();
+  }
+
+  function assemble() {
+    if (motionOff() || scrollPosition>.03 || !visible() || controls.contains(document.activeElement)) return;
+    state.p=1;
+    drawCover();
+    moveTo(0,1550);
+  }
+
+  // Scroll and direct manipulation share a single depth, with no scroll lock.
+  function paintCover(progress) {
+    if (motionOff() || scrollPosition===progress) return;
+    scrollPosition=progress;
+    sequence=null;
+    target.p=smooth(clamp(progress/.9));
+    queueCover();
+  }
+
+  if (cover.getContext("2d")) controls.hidden=false;
+  depth.addEventListener("input",()=>moveTo(Number(depth.value)/100,0));
+  depth.addEventListener("pointerdown",()=>moveTo(Number(depth.value)/100,0));
+  for (const button of controls.querySelectorAll("button")) {
+    button.addEventListener("click",()=>moveTo(Number(button.dataset.boardPosition)/100,820));
+  }
+  hero.addEventListener("pointermove",event=>{
+    if (motionOff() || !fine.matches || event.pointerType!=="mouse" || controls.contains(event.target)) return;
+    const rect=cover.getBoundingClientRect();
+    target.x=clamp((event.clientX-rect.left)/rect.width)*2-1;
+    target.y=clamp((event.clientY-rect.top)/rect.height)*2-1;
+    queueCover();
+  },{passive:true});
+  hero.addEventListener("pointerleave",()=>{
+    target.x=target.y=0;
+    queueCover();
+  });
 
   function refresh() {
-    paintCover(coverPosition());
+    cancelAnimationFrame(frame);
+    frame=0;
+    sequence=null;
+    state.x=state.y=target.x=target.y=0;
+    state.p=target.p;
+    drawCover();
     if (!motionOff()) return;
     for (const [canvas,{frame}] of observed) {
       cancelAnimationFrame(frame);
       paintThumbnail(canvas,.8);
     }
   }
-  document.addEventListener("study-preferences",refresh);
+  document.addEventListener("visibilitychange",refresh);
   reduced.addEventListener("change",refresh);
-  if (cover && "ResizeObserver" in window) new ResizeObserver(()=>paintCover(coverPosition())).observe(cover);
-  paintCover(0);
+  new MutationObserver(refresh).observe(document.documentElement,{attributes:true,attributeFilter:["data-reduce-motion"]});
+  if ("ResizeObserver" in window) new ResizeObserver(drawCover).observe(cover);
+  else window.addEventListener("resize",drawCover);
+  drawCover();
 
-  return {observe,paintCover};
+  return {observe,paintCover,assemble};
 })();

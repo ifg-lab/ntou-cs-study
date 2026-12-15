@@ -604,7 +604,7 @@ const StudySite = (() => {
       meter.style.setProperty("--demo-progress", step / (frames.length - 1));
       status.textContent = frame.rule ? frame.rule + "。" : step ? frame.title + "。" : "按下一步，重新找一次 9。";
       button.textContent = step === frames.length - 1 ? "再試一次 ↻" : "下一步 →";
-      StudyInterface.entrance([cells.find(cell => ["found", "compare"].includes(cell.dataset.demoState))]);
+      StudyUiMotion.binaryStep(cells);
     });
   }
 
@@ -1262,9 +1262,9 @@ const StudySite = (() => {
       const viewport = window.innerHeight;
       const headerBottom = header.getBoundingClientRect().bottom;
       const scroll = headerBottom - stage.top;
-      const travel = Math.max(105, stage.height - hero.offsetHeight);
+      const travel = stage.height - hero.getBoundingClientRect().height;
       const listTop = courseList.getBoundingClientRect().top;
-      const coverProgress = clamp(scroll / travel);
+      const coverProgress = travel > 1 ? clamp(scroll / travel) : 0;
       const catalogProgress = Math.min(clamp(window.scrollY / 150),
         clamp((viewport - listTop + 28) / Math.min(310, viewport * .36)));
       const coverOffset = `${headerBottom}px`;
@@ -1272,8 +1272,7 @@ const StudySite = (() => {
       const position = coverProgress.toFixed(3);
       if (home.style.getPropertyValue("--cover-progress") !== position) {
         home.style.setProperty("--cover-progress", position);
-        const progress = window.anime?.utils.clamp((coverProgress - .04) / .9, 0, 1) ?? coverProgress;
-        StudyArt.paintCover(progress);
+        StudyArt.paintCover(coverProgress);
       }
       home.style.setProperty("--catalog-progress", catalogProgress.toFixed(3));
     }

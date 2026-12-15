@@ -90,6 +90,22 @@ const StudyInterface = (() => {
     container.dataset.step = String(active + 1);
   }
 
+  // Sample React Bits Glare Hover's twin profile once, then move a single
+  // gradient on the compositor. Reuse the course color in every theme.
+  const smootherstep = t => t * t * t * (t * (t * 6 - 15) + 10);
+
+  const bump = (t, center, half) => {
+    const distance = Math.abs(t - center);
+    return distance >= half ? 0 : smootherstep(1 - distance / half);
+  };
+
+  const highlights = Array.from({ length: 33 }, (_,index) => {
+    const t = index / 32;
+    const amount = bump(t, .36, .16) + .85 * bump(t, .7, .06) + .26 * bump(t, .5, .5);
+    return `color-mix(in srgb, var(--key) ${(amount * 13).toFixed(1)}%, transparent) ${(t * 100).toFixed(1)}%`;
+  });
+  document.querySelector("#course-list").style.setProperty("--card-glare",`linear-gradient(111deg, ${highlights.join(", ")})`);
+
   // The easing of the spotlight's color stops comes from React Bits SpotlightCard.
   // https://github.com/DavidHDev/react-bits/blob/main/src/content/Components/SpotlightCard/SpotlightCard.jsx
   const softness = .65;
@@ -112,8 +128,11 @@ const StudyInterface = (() => {
     card.style.setProperty("--study-spot-x", `${event.clientX - rect.left}px`);
     card.style.setProperty("--study-spot-y", `${event.clientY - rect.top}px`);
     if (card.matches(".course-card") && rect.width && rect.height) {
-      card.style.setProperty("--art-tilt-x", `${(0.5 - (event.clientY - rect.top) / rect.height) * 15}deg`);
-      card.style.setProperty("--art-tilt-y", `${((event.clientX - rect.left) / rect.width - 0.5) * 19}deg`);
+      const entry = card.closest(".course-entry");
+      const x = Math.min(.5, Math.max(-.5, (event.clientX - rect.left) / rect.width - .5));
+      const y = Math.min(.5, Math.max(-.5, (event.clientY - rect.top) / rect.height - .5));
+      entry.style.setProperty("--art-tilt-x", `${-y * 14}deg`);
+      entry.style.setProperty("--art-tilt-y", `${x * 18}deg`);
     }
   }, { passive: true });
 

@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="assets/community.css?v=department-picker">
   <link rel="stylesheet" href="assets/preferences.css?v=study-desk">
   <link rel="stylesheet" href="assets/search.css?v=1">
-  <link rel="stylesheet" href="assets/ui-motion.css?v=signal">
+  <link rel="stylesheet" href="assets/ui-motion.css?v=explore">
   <link rel="stylesheet" href="assets/learning-interface.css?v=motion-study">
   <link rel="stylesheet" href="assets/study-workspace.css?v=study-navigation">
   <link rel="stylesheet" href="assets/studio.css?v=study-navigation">
@@ -38,15 +38,15 @@
   <script defer src="assets/exam-drafts.js?v=studio"></script>
   <script defer src="assets/motion.js?v=1"></script>
   <script defer src="assets/vendor/anime-4-2-2-min.js"></script>
-  <script defer src="assets/learning-interface.js?v=signal"></script>
-  <script defer src="assets/ui-motion.js?v=signal"></script>
-  <script defer src="assets/site-art.js?v=database-systems"></script>
+  <script defer src="assets/learning-interface.js?v=explore"></script>
+  <script defer src="assets/site-art.js?v=explore"></script>
+  <script defer src="assets/ui-motion.js?v=explore"></script>
   <script defer src="assets/study-workspace.js?v=database-systems"></script>
   <script defer src="assets/studio-notes.js?v=database-systems"></script>
   <script defer src="assets/study-reading.js?v=learning-surface"></script>
   <script defer src="assets/studio.js?v=database-systems"></script>
   <script defer src="assets/study-reading-time.js?v=reading-week"></script>
-  <script defer src="assets/site.js?v=signal"></script>
+  <script defer src="assets/site.js?v=explore"></script>
   <script defer src="assets/study-leaderboard.js?v=motion-study"></script>
   <script defer src="assets/search.js?v=motion-study"></script>
   <script defer src="assets/traffic.js?v=3"></script>
@@ -144,7 +144,14 @@
     <div class="home-shell" id="home">
       <div class="home-intro">
         <section class="home-hero" aria-labelledby="home-title">
-          <div class="home-art" aria-hidden="true"><canvas id="home-board" width="880" height="600"></canvas></div>
+          <div class="home-art">
+            <canvas id="home-board" width="880" height="530" aria-hidden="true"></canvas>
+            <div class="board-controls" role="group" aria-label="主機板分層示意" hidden>
+              <button type="button" data-board-position="0" aria-label="組裝主機板">組裝</button>
+              <input id="board-depth" type="range" min="0" max="100" value="0" aria-label="主機板拆解程度">
+              <button type="button" data-board-position="100" aria-label="拆解主機板">拆解</button>
+            </div>
+          </div>
           <div class="home-copy">
             <div class="home-type">
               <p class="home-kicker">海洋大學課程複習站</p>
