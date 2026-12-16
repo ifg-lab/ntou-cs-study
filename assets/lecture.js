@@ -83,6 +83,7 @@ function head(title, description) {
 }
 
 function applySidebarPreference() {
+  const before = sidebar.parentElement.dataset.sidebar && main.getBoundingClientRect();
   const collapsed = StudyPreferences.get("sidebar") === "collapsed";
   const label = collapsed ? "展開章節側欄" : "收合章節側欄";
   if (collapsed && desktopOutline.contains(document.activeElement)) sidebarToggle.focus({ preventScroll: true });
@@ -91,6 +92,7 @@ function applySidebarPreference() {
   sidebarToggle.setAttribute("aria-expanded", String(!collapsed));
   sidebarToggle.setAttribute("aria-label", label);
   sidebarToggle.querySelector(".sidebar-toggle-hint").textContent = label;
+  if (before?.width) StudyCourseMotion.reshape(main,before,desktopOutline,collapsed);
 }
 
 applySidebarPreference();
@@ -220,6 +222,7 @@ function overview() {
       ${course.lead ? `<p class="hero-lead">${esc(course.lead)}</p>` : ""}
       <div class="hero-actions">${link(lessonHref(last?.page ?? 1), resume, "light")}${link(href("practice"), "開始練習", "ghost")}</div>
     </div>${overviewDiagram()}</section>
+    ${StudyChapterLab.entry(course.id)}
     <div class="stats" aria-label="${esc(course.label)} 教材內容">
       ${[[course.slides.length,"頁逐頁教學"],[count,"則術語"],[course.practice.length,"題選擇練習"],
         course.exam.length ? [course.exam.length,"題模擬小考"] : [courseActivities().length,"個互動實驗"]]
@@ -437,6 +440,7 @@ function slideCard(slide) {
       </div>
     </div>
     ${route[4] && !route[3] ? reviewReturn(questionFor(route[4])) : ""}
+    ${StudyChapterLab.entry(course.id, slide.page)}
     ${comparisonCard(slide.page)}
     ${conceptCheck(slide.page)}
     ${story || spatial.length || activities.length ? `<section class="lesson-practice" aria-labelledby="lesson-practice-title">
@@ -529,7 +533,6 @@ function learn() {
         <h1>${esc(slide.title)}</h1></div>
       <div class="reader-heading-tools">
         <button type="button" class="reader-page-position" data-open-page-jump aria-haspopup="dialog" aria-label="第 ${slide.page} 頁，搜尋本章教材">p.${slide.page} <span>/ ${course.slides.at(-1).page}</span><span class="page-position-action">找頁</span></button>
-        ${reviewButton("page", String(slide.page), slide.title, slide.page)}
         ${hasBfsStory(slide.page) ? '<button class="btn secondary" type="button" data-open-bfs-story>看 BFS 圖解 ↓</button>' : ""}
       </div>
     </header>
@@ -546,6 +549,8 @@ function learn() {
           <span class="page-note-icon" aria-hidden="true"></span><span>小便條</span>
           <span class="page-note-saved-label visually-hidden"${progress.notes[slide.page] ? "" : " hidden"}>有筆記</span>
         </button>
+        ${study?.translations?.[slide.page] && course.figurePages?.has(slide.page) ? '<button class="btn secondary" type="button" data-dock-translation aria-haspopup="dialog">中英對照</button>' : ""}
+        ${reviewButton("page", String(slide.page), slide.title, slide.page)}
         <button class="btn secondary reader-desktop-jump" type="button" data-open-page-jump aria-haspopup="dialog">找頁 · p.${slide.page} / ${course.slides.at(-1).page}</button>
       </div>
     </div>
@@ -1030,6 +1035,7 @@ function activityIndex() {
     `<div class="toolbar"><label for="activity-search">找活動</label>
     <input class="field search" id="activity-search" type="search" placeholder="觀念名稱、3D 或頁碼"></div>
     ${extras ? `<details class="study-disclosure activity-suggestions"><summary>推薦實驗與延伸工具</summary><div>${extras}</div></details>` : ""}
+    ${StudyChapterLab.entry(course.id)}
     <div id="spatial-activity-index">${StudySpatial.index(StudySpatialScenes.forCourse(course.id), spatialHref)}</div>
     <p class="activity-index-count">${activities.length} 個活動，依教材單元排列</p>
     <div id="activity-index" aria-live="polite">${StudyActivities.indexCards(activities, course, activityHref)}</div>`;
@@ -1943,7 +1949,10 @@ function handlePracticeAnswer(control, action, id) {
   if (feedback) {
     feedback.focus({ preventScroll: true });
     StudyMotion.enter(feedback,0);
-    if (action === "check") StudyUiMotion.answer(feedback);
+    if (action === "check") {
+      StudyUiMotion.answer(feedback);
+      StudyCourseMotion.streak(feedback,course.id,id,newlyCorrect);
+    }
     if (newlyCorrect) celebrate(replacement.querySelector(".option.is-correct"), feedback);
   } else {
     replacement.querySelector("input").focus({ preventScroll: true });
@@ -2295,9 +2304,12 @@ function render(move = true, previousPage, examReturn) {
   paintNavigation();
   const [section, , pageText, activityKey] = route;
   const views = { overview, learn, activities: activityIndex, templates, terms: glossary, practice, exam: examView, "review-sprint": () => StudyQuickReview.render(course), guide, forwarding };
+  const outgoing = StudyCourseMotion.beforePage(main,section,previousPage,pageText);
   main.dataset.section = section;
   main.innerHTML = views[section]();
   StudyUiMotion.reader(main);
+  StudyCourseMotion.render(main,section,course.id,outgoing);
+  StudyChapterLab.ready(course.id);
   let activityTarget;
   if (section === "learn") {
     const lesson = main.querySelector(".lesson");
@@ -2598,7 +2610,10 @@ main.addEventListener("click", event => {
     const saved = control.getAttribute("aria-pressed") === "true";
     StudySite.updateReview(course.id, { type, id, title, page: Number(reviewPage) || null }, saved ? "remove" : "add");
     control.setAttribute("aria-pressed", String(!saved));
-    if (!saved) StudyUiMotion.confirmSave(control);
+    if (!saved) {
+      StudyUiMotion.confirmSave(control);
+      StudyCourseMotion.bookmark(control);
+    }
     return;
   }
   if (activeGlossList && control.dataset.glossTerm) activeGlossList.term = control.dataset.glossTerm;
@@ -2618,6 +2633,7 @@ main.addEventListener("click", event => {
     control.textContent = checked ? "✓ 已讀" : "標為已讀";
     control.setAttribute("aria-pressed", String(checked));
     if (checked) StudyUiMotion.confirmSave(control);
+    if (checked && course.slides.every(slide=>progress.done.includes(slide.page))) StudyCourseMotion.complete(course.label);
   }
   if (practiceAction) handlePracticeAnswer(control, practiceAction, id);
   if (offset) {

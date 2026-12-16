@@ -449,10 +449,12 @@ const StudySite = (() => {
     const { course, type, id } = row.dataset;
     const index = [...reviewItems.children].indexOf(row);
     const action = button.dataset.reviewAction;
+    const depart = StudyCourseMotion.departure(row);
     updateReview(course, { type, id }, action);
     paintReview();
     const matching = [...reviewItems.children].find(item =>
       item.dataset.course === course && item.dataset.type === type && item.dataset.id === id);
+    if (!matching) depart();
     const next = reviewItems.children[Math.min(index, reviewItems.children.length - 1)];
     (matching?.querySelector('[data-review-action="status"]') || next?.querySelector("a") || reviewStatus).focus();
   });
@@ -664,7 +666,7 @@ const StudySite = (() => {
     await Promise.all([
       loadExamSources().then(() => loadResource("assets/exam-solutions.js?v=studio")),
       loadResource("assets/exam-figures.js?v=quiz3-2026"), loadResource("assets/exam-interactions.js?v=worked"),
-      loadResource("assets/midterm-tools.js?v=motion-study"), loadResource("assets/exam-topics.js?v=quiz3-2026"),
+      loadResource("assets/midterm-tools.js?v=journey"), loadResource("assets/exam-topics.js?v=quiz3-2026"),
       loadResource("assets/studio-exam.js?v=1"), loadResource("assets/studio-bilingual.js?v=1")
     ]);
     await loadResource("assets/past-exams.js?v=database-reading");
@@ -683,9 +685,9 @@ const StudySite = (() => {
     const hasFirstSpatialRelease = ["lecture-03", "lecture-05", "lecture-06", "lecture-07"].includes(entry.id);
     await Promise.all([
       loadResource("assets/activity-guides.js?v=1"),
-      loadResource("assets/activities.js?v=database-systems"),
+      loadResource("assets/activities.js?v=journey"),
       withSpatial && loadResource("assets/spatial-labs.css?v=2", true),
-      withSpatial && loadResource("assets/spatial-labs.js?v=2"),
+      withSpatial && loadResource("assets/spatial-labs.js?v=journey"),
       withSpatial && loadResource("assets/spatial-scenes.js?v=2").then(() => Promise.all([
         hasFirstSpatialRelease && loadResource(`assets/${entry.id}/spatial.js?v=1`),
         entry.chapter < 7 && loadResource(`assets/${entry.id}/spatial-expansion.js?v=1`)
@@ -717,8 +719,8 @@ const StudySite = (() => {
       entry.study && !entry.inlineStudy && loadResource(`assets/${entry.id}/study.js?v=answer-conditions`),
       !indexOnly && entry.reading && loadResource(`assets/${entry.id}/reading.js?v=source-audit`),
       !indexOnly && entry.translations && loadResource(`assets/${entry.id}/translations.js?v=${entry.translations}`),
-      examPractice && loadResource("assets/lecture-07/labs.css?v=study-motion", true),
-      examPractice && loadResource("assets/lecture-07/review.js?v=2"),
+      examPractice && loadResource("assets/programming-labs.css?v=journey", true),
+      examPractice && loadResource("assets/quick-review.js?v=journey"),
       !indexOnly && entry.id === "lecture-06" && loadResource("assets/lecture-06/labs.css?v=study-motion", true),
       !indexOnly && entry.id === "lecture-06" && loadResource("assets/exam-figures.js?v=quiz3-2026"),
       entry.activities && loadActivities(entry, !indexOnly)
@@ -958,7 +960,7 @@ const StudySite = (() => {
           loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=database-systems"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=motion-study"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=signal")),
+        ]).then(() => loadResource("assets/lecture.js?v=journey")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;
@@ -996,6 +998,7 @@ const StudySite = (() => {
     dialog.showModal();
     StudyReadingTime.refresh();
     StudyUiMotion.readingWeek(dialog);
+    StudyCourseMotion.count(dialog, "[data-reading-duration]");
   });
   dialog.addEventListener("close", clearImport);
   document.querySelector("#records-export").addEventListener("click", async () => {

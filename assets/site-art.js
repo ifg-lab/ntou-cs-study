@@ -277,6 +277,14 @@ const StudyArt = (() => {
       dot(ctx,px,py,2.1,"#eaffc5");
     });
 
+    const transform=ctx.getTransform();
+    for(const [anchor,position] of [[processor,[-61,24,cap+31]],[memory,[113,-109,12]]]) {
+      const [x,y]=point(position);
+      const pixel=transform.transformPoint({x,y});
+      anchor.style.left=(100*pixel.x/ctx.canvas.width)+"%";
+      anchor.style.top=(100*pixel.y/ctx.canvas.height)+"%";
+    }
+
     if (p>.52) {
       ctx.save();
       ctx.globalAlpha=smooth(clamp((p-.52)/.36));
@@ -400,6 +408,8 @@ const StudyArt = (() => {
   const cover=document.querySelector("#home-board");
   const hero=cover.closest(".home-hero");
   const controls=hero.querySelector(".board-controls");
+  const processor=hero.querySelector("[data-chip=processor]");
+  const memory=hero.querySelector("[data-chip=memory]");
   const depth=controls.querySelector("input");
   const small=window.matchMedia("(max-width: 680px)");
   const fine=window.matchMedia("(hover:hover) and (pointer:fine)");
@@ -480,7 +490,7 @@ const StudyArt = (() => {
     button.addEventListener("click",()=>moveTo(Number(button.dataset.boardPosition)/100,820));
   }
   hero.addEventListener("pointermove",event=>{
-    if (motionOff() || !fine.matches || event.pointerType!=="mouse" || controls.contains(event.target)) return;
+    if (motionOff() || !fine.matches || event.pointerType!=="mouse" || controls.contains(event.target) || event.target.closest("[data-chip]")) return;
     const rect=cover.getBoundingClientRect();
     target.x=clamp((event.clientX-rect.left)/rect.width)*2-1;
     target.y=clamp((event.clientY-rect.top)/rect.height)*2-1;

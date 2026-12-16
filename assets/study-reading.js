@@ -197,15 +197,18 @@ const StudyReading = (() => {
     nav.querySelector(".study-disclosure-links").append(booklet);
     const button = nav.querySelector("[data-work-clip]");
     const copy = nav.querySelector("[data-work-copy]");
-    const floating = element("button", "btn workspace-floating-clip");
-    floating.type = "button";
-    floating.textContent = "＋ 存成便條";
+    const floating = element("div", "workspace-floating-clip");
+    const saveClip = element("button","btn");
+    saveClip.type = "button";
+    saveClip.textContent = "＋ 存成便條";
+    floating.append(saveClip);
     floating.hidden = true;
     nav.append(floating);
     let staleSelection;
     floating.addEventListener("pointerdown", event => { if (event.pointerType === "mouse") event.preventDefault(); });
-    floating.addEventListener("click", () => button.click());
+    saveClip.addEventListener("click", () => button.click());
     let selected, clipboardText;
+    StudyCourseMotion.selection(floating,lesson,()=>selected?.quote);
     const selection = () => {
       if (!lesson.isConnected) { document.removeEventListener("selectionchange", selection); return; }
       const range = window.getSelection();
@@ -226,7 +229,9 @@ const StudyReading = (() => {
       }
       if (!floating.hidden) {
         clearTimeout(staleSelection);
-        staleSelection = setTimeout(() => { floating.hidden = true; }, 800);
+        staleSelection = setTimeout(() => {
+          if (!floating.contains(document.activeElement)) floating.hidden = true;
+        }, 800);
       }
     };
     document.addEventListener("selectionchange", selection);

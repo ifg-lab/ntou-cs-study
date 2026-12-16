@@ -320,6 +320,7 @@ const StudyMidterm = (() => {
         const marked = questions.map((_, index) => draft.scores[index + 1]).filter(Number.isInteger);
         const points = marked.reduce((sum, value) => sum + value, 0);
         score.textContent = `目前自評 ${points}／${total} 分 · 已評 ${marked.length}／${questions.length} 題`;
+        StudyCourseMotion.exam(score,questions,draft.scores);
         const priorities = questions.flatMap((question, index) => {
           const blanks = finished(question, index) ? 0 : answerKeys(question, index).filter(key => !draft.answers[key]?.trim()).length;
           const grade = draft.scores[index + 1];

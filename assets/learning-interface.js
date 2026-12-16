@@ -20,6 +20,10 @@ const StudyInterface = (() => {
     return track(engine.animate(target, { ease: easing, ...parameters }), cleanup);
   }
 
+  function cancel(animation) {
+    if (effects.delete(animation)) animation.cancel();
+  }
+
   function stop() {
     if (!reduced()) return;
     for (const [effect, cleanup] of effects) {
@@ -88,6 +92,7 @@ const StudyInterface = (() => {
   function stepBar(container, total, active) {
     container.style.setProperty("--step-position", `${total < 2 ? 100 : 100 * active / (total - 1)}%`);
     container.dataset.step = String(active + 1);
+    if (container.matches("input[type=range]")) container.style.setProperty("--step-total",Math.max(1,total-1));
   }
 
   // Sample React Bits Glare Hover's twin profile once, then move a single
@@ -153,5 +158,5 @@ const StudyInterface = (() => {
     setTimeout(() => button.classList.remove("copy-confirmed"), 1100);
   }
 
-  return { animate, entrance, positions, moveRows, packet, drawPath, stepBar, copyConfirmed, reduced };
+  return { animate, cancel, entrance, positions, moveRows, packet, drawPath, stepBar, copyConfirmed, reduced };
 })();

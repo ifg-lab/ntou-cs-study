@@ -67,6 +67,7 @@
     }
     const keyFor = row => row.dataset.player;
     const before = StudyInterface.positions(rows, ":scope > li", keyFor);
+    const oldRanks = [...before.keys()];
     rows.replaceChildren(...entries.map((entry, index) => {
       const row = document.createElement("li");
       row.dataset.player = entry.nickname;
@@ -83,7 +84,7 @@
       row.append(rank, player, time);
       return row;
     }));
-    if (!board.hidden) StudyInterface.moveRows(rows, before, ":scope > li", keyFor);
+    if (!board.hidden) StudyCourseMotion.ranking(rows,before,oldRanks,keyFor);
     boardStatus.textContent = entries.length ? "" : "本週還沒有人讀滿 1 分鐘。";
   }
 

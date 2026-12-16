@@ -514,6 +514,7 @@ const StudyActivities = (() => {
 
     function showNext() {
       const finished = index === steps.length;
+      StudyCourseMotion.stages(next.parentElement,steps.length,index);
       next.hidden = challenge || finished;
       next.setAttribute("aria-disabled", String(busy));
       if (!finished) next.textContent = busy ? "傳送中…" : steps[index].action ?? (index ? "下一步" : "開始示範");

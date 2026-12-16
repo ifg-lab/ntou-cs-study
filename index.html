@@ -25,6 +25,8 @@
   <link rel="stylesheet" href="assets/study-workspace.css?v=study-navigation">
   <link rel="stylesheet" href="assets/studio.css?v=study-navigation">
   <link rel="stylesheet" href="assets/study-layout.css?v=study-desk">
+  <link rel="stylesheet" href="assets/chapter-lab.css?v=1">
+  <link rel="stylesheet" href="assets/course-motion.css?v=1">
   <script defer src="assets/catalog.js?v=database-reading"></script>
   <script defer src="assets/preferences.js?v=motion-study"></script>
   <script defer src="assets/community-config.js?v=republish"></script>
@@ -38,16 +40,18 @@
   <script defer src="assets/exam-drafts.js?v=studio"></script>
   <script defer src="assets/motion.js?v=1"></script>
   <script defer src="assets/vendor/anime-4-2-2-min.js"></script>
-  <script defer src="assets/learning-interface.js?v=explore"></script>
-  <script defer src="assets/site-art.js?v=explore"></script>
+  <script defer src="assets/learning-interface.js?v=journey"></script>
+  <script defer src="assets/site-art.js?v=journey"></script>
   <script defer src="assets/ui-motion.js?v=explore"></script>
   <script defer src="assets/study-workspace.js?v=database-systems"></script>
   <script defer src="assets/studio-notes.js?v=database-systems"></script>
-  <script defer src="assets/study-reading.js?v=learning-surface"></script>
+  <script defer src="assets/study-reading.js?v=journey"></script>
   <script defer src="assets/studio.js?v=database-systems"></script>
   <script defer src="assets/study-reading-time.js?v=reading-week"></script>
-  <script defer src="assets/site.js?v=explore"></script>
-  <script defer src="assets/study-leaderboard.js?v=motion-study"></script>
+  <script defer src="assets/course-motion.js?v=1"></script>
+  <script defer src="assets/chapter-lab.js?v=1"></script>
+  <script defer src="assets/site.js?v=journey"></script>
+  <script defer src="assets/study-leaderboard.js?v=journey"></script>
   <script defer src="assets/search.js?v=motion-study"></script>
   <script defer src="assets/traffic.js?v=3"></script>
   <script defer src="assets/announcements.js?v=5"></script>
@@ -146,6 +150,10 @@
         <section class="home-hero" aria-labelledby="home-title">
           <div class="home-art">
             <canvas id="home-board" width="880" height="530" aria-hidden="true"></canvas>
+            <div class="board-links">
+              <a href="#chapter-02/overview" data-chip="processor" aria-label="CPU 處理器，進入 Chapter 2 資料操作"><span>CPU ↗</span></a>
+              <a href="#chapter-01/overview" data-chip="memory" aria-label="RAM 記憶體，進入 Chapter 1 資料儲存"><span>RAM ↗</span></a>
+            </div>
             <div class="board-controls" role="group" aria-label="主機板分層示意" hidden>
               <button type="button" data-board-position="0" aria-label="組裝主機板">組裝</button>
               <input id="board-depth" type="range" min="0" max="100" value="0" aria-label="主機板拆解程度">
@@ -170,7 +178,7 @@
       <div class="home-content">
         <section class="course-index" id="courses" aria-labelledby="courses-title">
           <div class="course-index-heading">
-            <h2 id="courses-title" tabindex="-1">課程目錄</h2>
+            <h2 id="courses-title" tabindex="-1">課程目錄<svg id="course-symbol" viewBox="0 0 64 46" aria-hidden="true"><path/></svg></h2>
             <div class="catalog-summary">
               <p id="course-index-summary"></p>
               <a id="home-mistakes-link" href="#home-progress" hidden></a>
@@ -246,7 +254,7 @@
               <summary><span>歷次重點更新 <small id="updates-count"></small></span></summary>
               <div class="updates-archive">
                 <p>現站採上線時間，舊版依留存紀錄。首版上線時間不詳。</p>
-                <div id="updates-earlier"></div>
+                <div id="updates-earlier" tabindex="0" role="region" aria-label="歷次更新時間軸"></div>
               </div>
             </details>
           </div>

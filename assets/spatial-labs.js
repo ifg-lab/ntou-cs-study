@@ -270,6 +270,7 @@ const StudySpatial = (() => {
       modal.querySelector("[data-spatial-stage-label]").textContent = scene.label + " · " + step.phase;
       modal.querySelector(".spatial-kicker").textContent = step.phase + " · " + (task ? "第 "+(state.index+1)+" 步" : (state.index+1)+"／"+state.steps.length);
       modal.querySelector(".spatial-step h3").textContent = step.title;
+      if (!task) StudyCourseMotion.stages(modal.querySelector(".spatial-step"),state.steps.length,state.index+1);
       modal.querySelector("[data-spatial-note]").textContent = step.note;
       modal.querySelector(".spatial-facts").innerHTML = facts(step.facts);
       action("prev").disabled = state.index === 0;
