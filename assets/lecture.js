@@ -25,6 +25,9 @@ const readingPositions = new WeakMap();
 let stopReadingStory;
 const inkPreviewRequests = new WeakMap();
 const examReadingLinks = indexExamReadingLinks([studyMidterm2026, ...studyPastExams]);
+const examNumber = () => Number(studyCatalog.find(entry => entry.id === course.id).number);
+const examsOnPage = page => (examReadingLinks.get(examNumber()) ?? [])
+  .filter(({ start, end }) => start <= page && page <= end);
 const singleQuestion = section => {
   const mode = StudyPreferences.get(section);
   return mode === "single" || (mode === "auto" && compactLayout.matches);
@@ -220,7 +223,8 @@ function overview() {
       <p class="small-label" lang="en">${esc(course.label)}</p>
       <h1 id="chapter-title">${esc(course.title)}</h1><p class="hero-sub" lang="en">${esc(course.english)}</p>
       ${course.lead ? `<p class="hero-lead">${esc(course.lead)}</p>` : ""}
-      <div class="hero-actions">${link(lessonHref(last?.page ?? 1), resume, "light")}${link(href("practice"), "開始練習", "ghost")}</div>
+      <div class="hero-actions">${link(lessonHref(last?.page ?? 1), resume, "light")}${link(href("practice"), "開始練習", "ghost")}
+        ${link(href("past-exams"), `考古題 · ${examCountForChapter(examNumber())} 題`, "ghost")}</div>
     </div>${overviewDiagram()}</section>
     ${StudyChapterLab.entry(course.id)}
     <div class="stats" aria-label="${esc(course.label)} 教材內容">
@@ -286,8 +290,7 @@ function lessonBits({ caption, split, groups }) {
 }
 
 function relatedExamLinks(page) {
-  const lecture = Number(studyCatalog.find(entry => entry.id === course.id)?.number);
-  const references = (examReadingLinks.get(lecture) ?? []).filter(({ start, end }) => start <= page && page <= end);
+  const references = examsOnPage(page);
   if (!references.length) return "";
   const byPaper = new Map();
   for (const reference of references) {
@@ -572,7 +575,8 @@ function learn() {
       </form>
     </dialog>
     <nav class="pager" aria-label="延伸練習和討論">${link(href("practice", unit.id, "range", unit.start, slide.page), `練習 p.${unit.start}–${slide.page}`)}
-      ${link(href("past-exams", "page", slide.page), "本頁相關考古題")}
+      ${examsOnPage(slide.page).length ? link(href("past-exams", "page", slide.page), "本頁相關考古題")
+        : link(href("past-exams"), `本章考古題 · ${examCountForChapter(examNumber())} 題`)}
       <details class="study-disclosure"><summary>更多練習與回饋</summary><div class="study-disclosure-links">
         ${link(href("practice", unit.id), "練習本單元")}
         ${pageAiAvailable() ? '<button type="button" class="btn secondary" data-page-study="practice" aria-haspopup="dialog">生成練習題</button>' : ""}
@@ -2086,9 +2090,11 @@ function updateScore() {
 
 function examView() {
   const attempt = progress.exam;
-  const newExam = `<div class="exam-intro"><h2>歷屆原題模擬</h2><p>可選筆記重點混合卷，或按年份與場次練整卷。</p>
-    <div class="actions">${link(StudySite.courseLink("past-exams", "mock"), "選擇模擬考卷", "")}
-      ${link(href("past-exams", "range"), "依頁碼練原題")}</div></div>`;
+  const newExam = `<div class="exam-intro"><h2>歷屆原題模擬</h2>
+    <p>可以練習本章原題、自訂頁碼，或按年份與場次練整卷。</p>
+    <div class="actions">${link(href("past-exams", "range", course.slides[0].page, course.slides.at(-1).page), "練本章原題", "")}
+      ${link(href("past-exams", "range"), "依頁碼練原題")}
+      ${link(StudySite.courseLink("past-exams", "mock"), "選擇模擬考卷")}</div></div>`;
   if (!attempt) return head("模擬小考", "以原卷題目和配分作答，交卷後可看逐題詳解。") + newExam;
   const questions = questionsFor(attempt);
   const description = course.id === "lecture-05"

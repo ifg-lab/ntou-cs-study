@@ -3,18 +3,9 @@
 const StudyPastExams = (() => {
   const { escape, courseLink, getProgress, findReview, updateReview } = StudySite;
   const papers = [studyMidterm2026, ...studyPastExams].sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || (b.month ?? 0) - (a.month ?? 0));
-  const questions = papers.flatMap(paper => {
-    const items = paper.items ?? transcribe(paper);
-    return items.map(item => {
-      const partScopes = paper.partScopes?.[item.number];
-      const topics = [...item.topic];
-      for (const part of Object.values(partScopes ?? {})) {
-        for (const lecture of part.lectures) {
-          if (!topics.some(([number]) => number === lecture)) topics.push([lecture]);
-        }
-      }
-      return { ...item, ...studyExamCompanion(paper.id, item.number, item), paper, topics, partScopes };
-    });
+  const questions = examCatalogEntries(papers).map(item => {
+    if (!item.paper.items) prepareTranscript(item);
+    return { ...item, ...studyExamCompanion(item.paper.id, item.number, item) };
   });
   const referenceFor = question => `${question.paper.id}/${question.number}`;
   const byReference = new Map(questions.map(question => [referenceFor(question), question]));
@@ -48,75 +39,51 @@ const StudyPastExams = (() => {
     return '<div class="workspace-badges" aria-label="題型">' + typesFor(question).map(tag => '<span>' + questionTypes[tag] + '</span>').join("") + '</div>';
   }
 
-  function transcribe(paper) {
-    const items = [];
-    const original = paper.questions.trim().split("\n");
-    const decoded = line => line.replace(/(?<!\\)\\n/g, "\n").replace(/\\\\/g, "\\");
-    for (const row of examTranscripts[paper.id].trim().split("\n")) {
-      const bar = row.indexOf("|");
-      const field = row.slice(0, bar), value = row.slice(bar + 1);
-      const current = items.at(-1);
-      if (field === "C") current.code = decoded(value);
-      else if (field === "D") current.continuation = decoded(value);
-      else if (field === "F") current.figure = value;
-      else if (field === "A") {
-        const part = value.indexOf("|");
-        current.parts ??= [];
-        current.parts.push([String.fromCharCode(97 + current.parts.length), Number(value.slice(0, part)), value.slice(part + 1)]);
-      } else {
-        const [scope, title] = original[items.length].split("|");
-        const number = items.length + 1;
-        const topic = scope ? scope.split(",").map(ref => ref.split(":").map(Number)) : [];
-        const solution = detailedExamSolutions[paper.id][number];
-        const work = detailedExamWork[paper.id]?.[number];
-        items.push({ number, title, prompt: decoded(value), points: Number(field), topic, ...solution, ...work });
-      }
-    }
+  function prepareTranscript(item) {
+    const { paper, number } = item;
+    Object.assign(item, detailedExamSolutions[paper.id][number], detailedExamWork[paper.id]?.[number]);
     const tools = {
       "2018-quiz2": { 3: "pipeline" }, "2022-quiz1": { 1: "kmap" },
       "2025-midterm": { 4: "huffman" }, "2025-quiz3": { 3: "josephus", 4: "mst" }, "2025-final": { 10: "mst" },
       "2026-quiz1": { 2: "kmap", 6: "huffman", 10: "raid" }, "2026-quiz2": { 1: "machineTrace", 2: "pipeline", 8: "timeline" }
     }[paper.id] ?? {};
-    for (const item of items) {
-      item.interactive = tools[item.number];
-      item.reference = paper.id;
-      if (item.interactive === "kmap") item.variables = paper.year === 2022 ? 3 : 4;
-      if (item.interactive === "huffman" && paper.year === 2026) item.note = studyMidterm2026.items[1].note;
-      if (item.interactive === "mst") {
-        item.note = paper.id === "2025-quiz3"
-          ? "圖依考卷照片重繪。照片上的手寫線條蓋住部分小字，1–2 的權重按可辨讀的標記採 7。"
-          : "圖依考卷照片重繪。";
-      }
-      if (paper.id === "2026-quiz1" && item.number === 2) item.note = "原題文字列 A、B、C，公式另含 D，依公式列真值表。";
-      if (paper.id === "2025-midterm" && item.number === 9) item.note = "卷面命令列和記憶體表在 121E／121C 有差異，詳解從 PC 指到的記憶體內容執行。";
+    item.interactive = tools[item.number];
+    item.reference = paper.id;
+    if (item.interactive === "kmap") item.variables = paper.year === 2022 ? 3 : 4;
+    if (item.interactive === "huffman" && paper.year === 2026) item.note = studyMidterm2026.items[1].note;
+    if (item.interactive === "mst") {
+      item.note = paper.id === "2025-quiz3"
+        ? "圖依考卷照片重繪。照片上的手寫線條蓋住部分小字，1–2 的權重按可辨讀的標記採 7。"
+        : "圖依考卷照片重繪。";
     }
-    return items;
+    if (paper.id === "2026-quiz1" && item.number === 2) item.note = "原題文字列 A、B、C，公式另含 D，依公式列真值表。";
+    if (paper.id === "2025-midterm" && item.number === 9) item.note = "卷面命令列和記憶體表在 121E／121C 有差異，詳解從 PC 指到的記憶體內容執行。";
   }
 
   function forLecture(question, lecture) {
-    if (!question.topics.some(([number]) => number === lecture)) return null;
-    const { partScopes } = question;
-    if (!partScopes) return question;
-
-    const parts = question.parts.filter(([label]) => partScopes[label]
-      ? partScopes[label].lectures.includes(lecture) : question.topic.some(([number]) => number === lecture));
-    return narrowQuestion(question, parts, parts.map(([label]) => partScopes[label]?.step));
+    return forPages(question, lecture, () => true);
   }
 
-  function narrowQuestion(question, parts, stepIndices) {
+  function narrowQuestion(question, parts) {
     if (!parts.length) return null;
     if (parts.length === question.parts.length) return question;
-    const steps = [...new Set(stepIndices)].map(index => question.steps[index]).filter(Boolean);
+    const ref = referenceFor(question);
+    const subset = (rows, mapping) => {
+      const indices = new Set(parts.flatMap(([label]) => mapping[ref]?.[label] ?? []));
+      return [...indices].map(index => rows[index]);
+    };
+    const steps = subset(question.steps, examPartSteps);
+    const tables = subset(question.tables, examPartTables);
     const points = parts.reduce((total, [, value]) => total + value, 0);
-    return { ...question, parts, steps, points, partial: true, interactive: undefined, exam: undefined, rubric: undefined, tables: undefined, drawing: undefined };
+    return { ...question, parts, steps, points, partial: true, interactive: undefined, exam: undefined,
+      examEnglish: undefined, rubric: undefined, tables: tables.length ? tables : undefined, drawing: undefined };
   }
 
   function reviewLocation(question, part) {
     const reference = referenceFor(question);
     const id = part ? `${reference}/${part}` : reference;
-    const numbers = question.partScopes?.[part]?.lectures ?? question.topics.map(([lecture]) => lecture);
-    const lectures = numbers.map(lecture => studyCatalog.find(entry => Number(entry.number) === lecture)).filter(Boolean);
-    const course = lectures.find(entry => !entry.pending) ?? lectures[0];
+    const home = examReviewHome(id);
+    const course = studyCatalog.find(entry => Number(entry.number) === home?.lecture);
     return { course, id };
   }
 
@@ -196,7 +163,7 @@ const StudyPastExams = (() => {
     </div>`;
   }
 
-  function card(question, scoped, showIndex) {
+  function card(question, scoped, showIndex, byLesson = false) {
     const { paper, number, title, note, topics } = question;
     const chapters = topics.flatMap(([number,page]) => {
       const entry = studyCatalog.find(chapter => Number(chapter.number) === number);
@@ -213,13 +180,18 @@ const StudyPastExams = (() => {
     const reference = referenceFor(question);
     const comparison = comparisonForQuestion.get(reference);
     const sourceLinks = originalSheetLinks(paper, number);
+    const { extension } = question.locations.find(item => item.lecture === topics[0][0]);
+    const source = byLesson
+      ? `<a class="past-origin" href="${archivePath(scoped, paper.id, number)}">${escape(sourceLabel(paper))} · <span>第 ${number} 題 ↗</span></a>`
+      : `<p class="past-source" title="${escape(sourceLabel(paper))}">第 ${number} 題</p>`;
     return `<article class="past-question" id="${idFor(question)}">
       <header class="past-question-heading">
-        <p class="past-source" title="${escape(sourceLabel(paper))}">第 ${number} 題</p>
+        ${source}
         <h3 lang="en">${escape(title)}</h3>
         ${question.points ? `<span class="exam-points" lang="en">${question.points} points${question.bonus ? " · bonus" : ""}</span>` : ""}
       </header>
       ${question.partial ? `<p class="past-note">以下只列出和 ${escape(scoped.label)} 有關的小題與配分。</p>` : ""}
+      ${!byLesson && extension ? extensionNote(extension) : ""}
       ${typeBadges(question)}
       ${StudyMidterm.prompt(question)}
       ${sourceLinks ? `<div class="exam-original-links">${sourceLinks}</div>` : ""}
@@ -233,9 +205,36 @@ const StudyPastExams = (() => {
         .map(part => `<a class="utility" href="${courseLink("past-exams", "retry", paper.id, number, ...(part ? [part] : []))}">
           ${part && question.parts.length > 1 ? "(" + part + ") " : ""}試寫並逐點自評 →</a>`).join("")}</div>`}
       ${topicLabels.length || showIndex ? `<footer class="past-question-footer">${topicLabels.length ? `<span>${topicLabels.join("、")}</span>` : ""}${links.join("")}
-        ${scoped && topics.length > 1 ? `<a href="${courseLink("past-exams", paper.id, number)}">查看完整原題</a>` : ""}
+        ${scoped && (question.partial || topics.length > 1) ? `<a href="${courseLink("past-exams", paper.id, number)}">查看完整原題</a>` : ""}
         ${showIndex ? `<button type="button" class="text-button" data-archive-back="${number}">回題號索引</button>` : ""}</footer>` : ""}
     </article>`;
+  }
+
+  function extensionNote(note) {
+    return `<p class="past-note exam-extension"><strong>延伸題</strong> ${escape(note)}</p>`;
+  }
+
+  function lessonGroups(matching) {
+    const groups = new Map();
+    for (const item of matching) {
+      if (!groups.has(item.subject)) groups.set(item.subject, []);
+      groups.get(item.subject).push(item);
+    }
+    return [...groups].map(([subject, items]) => {
+      const [[lecture, page]] = items[0].topics;
+      const { extension } = items[0].locations.find(location => location.lecture === lecture);
+      return { subject, items, page, extension };
+    }).sort((a, b) => a.page - b.page);
+  }
+
+  function lessonSection({ subject, page, items, extension }, scope, index) {
+    return `<section class="past-paper exam-lesson" id="archive-lesson-${index}">
+      <header><div><h2 tabindex="-1">${escape(subject)}</h2>
+        ${items.length > 1 ? `<span>${items.length} 題 · ${new Set(items.map(item => item.paper)).size} 份考卷</span>` : ""}</div>
+        <a class="btn secondary" href="${courseLink(scope.id, "learn", "", page)}">教材 p.${page} ↗</a></header>
+      ${extension ? extensionNote(extension) : ""}
+      <div class="past-paper-questions">${items.map(item => card(item, scope, false, true)).join("")}</div>
+    </section>`;
   }
 
   function show(container, segments, scope, origin) {
@@ -256,9 +255,18 @@ const StudyPastExams = (() => {
     const page = paperId === "page" && scope && /^\d+$/.test(ordinal) ? Number(ordinal) : null;
     const scopedPath = page ? archivePath(scope, "page", page) : archivePath(scope);
     const available = scope ? questions.map(item => page
-      ? forPages(item, Number(scope.number), (start, end) => start <= page && page <= end)
+      ? forPages(item, Number(scope.number), (start, end) => start <= page && page <= end, true)
       : forLecture(item, Number(scope.number))).filter(Boolean) : questions;
     const directQuestion = directPaper && available.find(item => item.paper === directPaper && item.number === Number(ordinal));
+    if (directPaper && scope && ordinal && !directQuestion) {
+      // Keep saved links from the old chapter numbering useful.
+      const home = examReviewHome(`${paperId}/${ordinal}`);
+      const destination = studyCatalog.find(entry => Number(entry.number) === home?.lecture);
+      if (destination && destination.id !== scope.id) {
+        location.replace(archivePath(destination, paperId, ordinal, ...(part ? [part] : [])));
+        return;
+      }
+    }
     if (!available.length) {
       container.innerHTML = page
         ? `<p class="site-message">目前沒有考古題對照到 p.${page}。</p>
@@ -269,13 +277,18 @@ const StudyPastExams = (() => {
     }
     const availablePapers = papers.filter(paper => available.some(item => item.paper === paper));
     const years = [...new Set(availablePapers.map(paperYear))];
-    const active = directPaper ? { year: paperYear(directPaper), paper: directPaper.id, lecture: "all", query: "", type: "all" } :
-      { year: "all", paper: "all", lecture: "all", query: "", type: "all" };
+    const chapter = scope && !scope.pending && !page;
+    const fullPaperLink = '<a class="btn secondary" href="#studio/exam">整卷作答</a>';
+    let order = chapter && !directPaper ? "lesson" : "paper";
+    const active = { year: directPaper ? paperYear(directPaper) : "all", paper: directPaper?.id ?? "all",
+      lecture: "all", query: "", type: "all" };
     container.innerHTML = `${page ? `<a class="exam-back" href="${courseLink(scope.id, "learn", "", page)}">← 回 p.${page} 教材</a>` : ""}
     <div class="past-tools">
+      ${chapter ? `<a class="btn" href="${archivePath(scope, "range", scope.firstPage ?? 1, scope.lastPage ?? scope.pages)}">練本章原題 →</a>` : ""}
       ${scope?.pending ? "" : `<a class="btn secondary" href="${archivePath(scope, "range")}">依頁碼練原題</a>`}
-      <a class="btn secondary" href="#studio/exam">整卷作答</a>
-      <details class="study-disclosure"><summary>更多考古題工具</summary><div class="study-disclosure-links">
+      ${chapter ? "" : fullPaperLink}
+      <details class="study-disclosure"><summary>${chapter ? "更多工具" : "更多考古題工具"}</summary><div class="study-disclosure-links">
+        ${chapter ? fullPaperLink : ""}
         ${scope?.pending ? "" : `<a class="btn secondary" href="${archivePath(scope, "plan")}">考前練習</a>`}
         <a class="btn secondary" href="${archivePath(scope, "topics")}">考點索引</a>
         <a class="btn secondary" href="${archivePath(scope, "cross-year")}">跨年份題本</a>
@@ -284,13 +297,17 @@ const StudyPastExams = (() => {
       </div></details>
     </div><div class="exam-archive">
     <aside class="archive-index" aria-label="考古題篩選">
-      <div class="archive-index-heading"><h2>選擇考卷</h2><button class="utility" type="button" data-clear-past>清除篩選</button></div>
-      <div class="past-filters${scope ? " is-scoped" : ""}">
+      <div class="archive-index-heading">
+        <h2>${scope ? "篩選題目" : "選擇考卷"}</h2>
+        <button type="button" class="archive-filter-toggle" aria-expanded="false" aria-controls="exam-filters">篩選與搜尋</button>
+        <button class="utility" type="button" data-clear-past>清除篩選</button>
+      </div>
+      <div id="exam-filters" class="past-filters${scope ? " is-scoped" : ""}">
       <label>年份<span class="exam-select"><select class="field" name="year"><option value="all">全部年份</option>${years.map(year =>
         `<option value="${year}">${year === "undated" ? "年份未標示" : year}</option>`).join("")}</select></span></label>
       <label>場次<span class="exam-select"><select class="field" name="paper"></select></span></label>
       ${scope ? "" : `<label>章次<span class="exam-select"><select class="field" name="lecture"><option value="all">全部章次</option>${studyCatalog.map(lecture =>
-        `<option value="${Number(lecture.number)}">${escape(lecture.label)} · ${escape(lecture.title)}</option>`).join("")}</select></span></label>`}
+        `<option value="${Number(lecture.number)}">${escape(lecture.label)} · ${escape(lecture.title)}（${examCountForChapter(Number(lecture.number))} 題）</option>`).join("")}</select></span></label>`}
       <label>題型<span class="exam-select"><select class="field" name="type"><option value="all">全部題型</option>
         ${Object.entries(questionTypes).map(([id, label]) => `<option value="${id}">${label}</option>`).join("")}</select></span></label>
       <label class="past-query">搜尋考點<span class="exam-search-field"><span class="search-icon" aria-hidden="true"></span><input class="field" name="query" type="search" placeholder="${scope ? "輸入關鍵字" : "例如：死結、DMA"}" maxlength="100"></span></label>
@@ -302,7 +319,13 @@ const StudyPastExams = (() => {
       <summary><span>考卷目錄</span><span class="archive-index-count"></span></summary><nav aria-label="考卷目錄"></nav>
     </details></aside>
     <div class="archive-reading">
-      <div class="past-count"><p role="status"></p></div>
+      <div class="past-count"><p role="status"></p>
+        ${scope ? "" : '<a class="archive-chapter-link" hidden></a>'}
+        ${chapter ? `<div class="exam-order" role="group" aria-label="題目排序">
+          <button type="button" data-exam-order="lesson">按教材</button>
+          <button type="button" data-exam-order="paper">按考卷</button>
+        </div>` : ""}
+      </div>
       <div class="past-exam-list"></div>
     </div></div>
     ${origin && directQuestion ? `<div class="exam-lesson-return">
@@ -312,12 +335,33 @@ const StudyPastExams = (() => {
     const select = name => controls.querySelector(`[name="${name}"]`);
     const list = container.querySelector(".past-exam-list");
     const status = container.querySelector("[role=status]");
+    const chapterLink = container.querySelector(".archive-chapter-link");
     const clear = container.querySelector("[data-clear-past]");
     const questionIndex = container.querySelector(".archive-question-nav");
     const indexLinks = questionIndex.querySelector("nav");
     const paperIndex = container.querySelector(".archive-paper-nav");
     const paperLinks = paperIndex.querySelector("nav");
     const wide = matchMedia("(min-width: 801px)");
+    const filterToggle = container.querySelector(".archive-filter-toggle");
+    filterToggle.addEventListener("click", () => {
+      filterToggle.setAttribute("aria-expanded", String(filterToggle.getAttribute("aria-expanded") !== "true"));
+    });
+    const orderButtons = container.querySelectorAll("[data-exam-order]");
+    for (const button of orderButtons) button.addEventListener("click", () => {
+      if (button.dataset.examOrder === order) return;
+      order = button.dataset.examOrder;
+      render();
+    });
+    paperLinks.addEventListener("click", event => {
+      const button = event.target.closest("[data-lesson-target]");
+      if (!button) return;
+      const section = document.getElementById(button.dataset.lessonTarget);
+      if (!wide.matches) paperIndex.open = false;
+      for (const link of paperLinks.querySelectorAll("[aria-current]")) link.removeAttribute("aria-current");
+      button.setAttribute("aria-current", "location");
+      section.querySelector("h2").focus({ preventScroll: true });
+      section.scrollIntoView({ block: "start" });
+    });
     questionIndex.open = wide.matches;
     paperIndex.open = wide.matches && !directPaper;
     let selectedQuestion = directQuestion?.number;
@@ -367,26 +411,43 @@ const StudyPastExams = (() => {
         return visiblePapers.includes(paper) && (active.paper === "all" || active.paper === paper.id) &&
           (active.lecture === "all" || topics.some(([lecture]) => String(lecture) === active.lecture)) &&
           (active.type === "all" || typesFor(question).includes(active.type)) &&
-          words.every(word => normalize([title, prompt, exam, examEnglish, ...steps, ...(parts ?? []).map(part => part[2])].join(" ")).includes(word));
+          words.every(word => normalize([title, question.subject, question.keywords, prompt, question.continuation, exam, examEnglish, ...steps, ...(parts ?? []).map(part => part[2])].join(" ")).includes(word));
       });
       const grouped = visiblePapers.map(paper => [paper, matching.filter(item => item.paper === paper)]).filter(([, items]) => items.length);
-      const showIndex = active.paper !== "all" && matching.length > 0;
+      const byLesson = order === "lesson";
+      const lessons = byLesson ? lessonGroups(matching) : [];
+      for (const button of orderButtons) button.setAttribute("aria-pressed", String(button.dataset.examOrder === order));
+      const showIndex = !byLesson && active.paper !== "all" && matching.length > 0;
       questionIndex.hidden = !showIndex;
       questionIndex.querySelector(".archive-index-count").textContent = showIndex ? matching.length + " 題" : "";
       indexLinks.innerHTML = showIndex ? matching.map(item => `<a href="${archivePath(scope, item.paper.id, item.number)}"
         data-archive-question="${item.number}" data-question-id="${idFor(item)}" aria-label="第 ${item.number} 題">${item.number}</a>`).join("") : "";
       paperIndex.hidden = showIndex || !grouped.length;
-      paperIndex.querySelector(".archive-index-count").textContent = grouped.length + " 份";
-      paperLinks.innerHTML = grouped.map(([paper, items]) => `<a href="${archivePath(scope, paper.id)}">
-        <span>${escape(sourceLabel(paper))}</span><small>${items.length} 題</small></a>`).join("");
-      status.textContent = `共 ${grouped.length} 份考卷、${matching.length} 題`;
-      list.innerHTML = grouped.map(([paper, items]) => `<section class="past-paper">
+      const navLabel = byLesson ? "考點目錄" : "考卷目錄";
+      paperIndex.querySelector("summary span").textContent = navLabel;
+      paperLinks.setAttribute("aria-label", navLabel);
+      paperIndex.querySelector(".archive-index-count").textContent = byLesson ? lessons.length + " 個" : grouped.length + " 份";
+      paperLinks.innerHTML = byLesson ? lessons.map(({ subject, page }, index) =>
+        `<button type="button" data-lesson-target="archive-lesson-${index}"><small>p.${page}</small>${escape(subject)}</button>`).join("")
+        : grouped.map(([paper, items]) => `<a href="${archivePath(scope, paper.id)}">
+          <span>${escape(sourceLabel(paper))}</span><small>${items.length} 題</small></a>`).join("");
+      status.textContent = (byLesson ? `${lessons.length} 個考點 · ` : "") + `${grouped.length} 份考卷 · ${matching.length} 題`;
+      if (chapterLink) {
+        const chapter = studyCatalog.find(entry => Number(entry.number) === Number(active.lecture));
+        chapterLink.hidden = !chapter;
+        if (chapter) {
+          chapterLink.href = archivePath(chapter);
+          chapterLink.textContent = `查看 ${chapter.label} 全部考點 →`;
+        }
+      }
+      list.innerHTML = (byLesson ? lessons.map((lesson, index) => lessonSection(lesson, scope, index))
+        : grouped.map(([paper, items]) => `<section class="past-paper">
         <header><div><h2>${scope ? escape(sourceLabel(paper)) : `<a href="${courseLink("past-exams", paper.id)}">${escape(sourceLabel(paper))}</a>`}</h2>
         <span>${items.length} 題 · 原題與詳解</span></div>
         ${scope ? `<a class="btn secondary" href="${courseLink("past-exams", paper.id)}">查看整份考卷</a>`
           : `<a class="btn secondary" href="${courseLink("past-exams", paper.id, "mock")}">模擬這份考卷</a>`}</header>
         ${paper.note ? `<p class="past-note">${escape(paper.note)}</p>` : ""}
-        <div class="past-paper-questions">${items.map(item => card(item, scope, showIndex)).join("")}</div></section>`).join("") || '<p class="site-message">沒有符合的題目，請更換關鍵字或篩選。</p>';
+        <div class="past-paper-questions">${items.map(item => card(item, scope, showIndex)).join("")}</div></section>`)).join("") || '<p class="site-message">沒有符合的題目，請更換關鍵字或篩選。</p>';
       selectQuestion(selectedQuestion);
       StudyMidterm.bind(list);
       bindReview(list);
@@ -396,6 +457,10 @@ const StudyPastExams = (() => {
     function update(event) {
       if (event.target.name === "paper" || event.target.name === "year") selectedQuestion = undefined;
       active[event.target.name] = event.target.value;
+      if (event.target.name === "paper" && active.paper !== "all") {
+        order = "paper";
+        questionIndex.open = wide.matches;
+      }
       if (location.hash !== scopedPath) history.replaceState(history.state, "", scopedPath);
       render();
     }
@@ -404,7 +469,7 @@ const StudyPastExams = (() => {
     clear.addEventListener("click", () => {
       history.replaceState(history.state, "", scopedPath);
       show(container, page ? ["page", String(page)] : [], scope);
-      container.querySelector("select").focus();
+      container.querySelector(wide.matches ? "select" : ".archive-filter-toggle").focus();
     });
     if (directQuestion && !directQuestion.bonus) {
       StudyWorkspace.remember(archivePath(scope, directQuestion.paper.id, directQuestion.number, ...(part ? [part] : [])),
@@ -494,16 +559,18 @@ const StudyPastExams = (() => {
     render();
   }
 
-  function forPages(question, lecture, inRange) {
-    const inLecture = forLecture(question, lecture);
-    if (!inLecture) return null;
-    const coverage = examPageCoverage[referenceFor(question)]?.[lecture];
-    if (coverage && !Array.isArray(coverage)) {
-      const parts = inLecture.parts.filter(([part]) => coverage[part] && inRange(...coverage[part]));
-      return narrowQuestion(question, parts, parts.flatMap(([part]) => coverage[part][2]));
-    }
-    const page = question.topics.find(([number]) => number === lecture)?.[1];
-    return (coverage ? inRange(...coverage) : page && inRange(page, page)) ? inLecture : null;
+  function forPages(question, lecture, inRange, reading = false) {
+    const location = question.locations.find(item => item.lecture === lecture);
+    if (!location) return null;
+    const matched = (reading ? location.reading : location.ranges).filter(([a, b]) => inRange(a, b));
+    if (!matched.length) return null;
+    const selected = matched.some(([, , part]) => !part) ? question :
+      narrowQuestion(question, question.parts.filter(([label]) => matched.some(row => row[2] === label)));
+    if (!selected) return null;
+    const wholeScope = !reading && matched.length === location.ranges.length;
+    const page = wholeScope || matched.some(([a, b]) => a <= location.page && location.page <= b)
+      ? location.page : matched[0][0];
+    return { ...selected, topics: [[lecture, page], ...question.topics.filter(([number]) => number !== lecture)] };
   }
 
   function rangeSetup(container, scope, [start, end, option, duration, chosen], plan = false) {
@@ -543,7 +610,7 @@ const StudyPastExams = (() => {
           <label class="range-read"><input type="checkbox" name="read" aria-labelledby="range-read-label" aria-describedby="range-read-help"${read ? " checked" : ""}>
             <span><strong id="range-read-label">只用已讀頁</strong><small id="range-read-help">只選你在講義標記為已讀的頁面。</small></span>
           </label>
-          <p class="past-note">有講義頁碼對照的原題才會入卷。跨頁題會檢查完整範圍，小題有各自頁碼時可分開出題。</p>
+          <p class="past-note">跨頁題需涵蓋完整範圍。小題可依頁碼分開練習，原卷加分題只供查閱。</p>
         </div>
         <footer class="range-actions"><p class="range-feedback" role="status"></p><button class="btn" type="submit">${plan ? "排一輪原題" : "開始原題練習"} <span aria-hidden="true">→</span></button></footer>
       </form><div class="exam-range-result"></div>`;
@@ -553,14 +620,19 @@ const StudyPastExams = (() => {
     const signatureFor = item => referenceFor(item) + (item.partial ? item.parts.map(([part]) => part).join("") : "");
     const estimate = item => 2 + Math.ceil(item.points / 5) + Number(Boolean(item.figure || item.code));
     function fitPlan(candidates, remaining) {
-      const saved = getProgress(entry.id).review.filter(item => !item.mastered);
-      const priority = question => saved.reduce((score, item) => {
-        if (item.type === "exam" && (item.id === referenceFor(question) || question.parts?.some(([part]) =>
-          item.id === `${referenceFor(question)}/${part}`))) return score + 8;
-        const [a, b = a] = examReviewPages(referenceFor(question), Number(entry.number), question.topic.find(([lecture]) =>
-          lecture === Number(entry.number))?.[1]);
-        return score + Number(item.type === "writing" && item.page >= a && item.page <= b) * 3;
-      }, 0);
+      const writing = getProgress(entry.id).review.filter(item => item.type === "writing" && !item.mastered);
+      const pending = (question, part) => {
+        const { course, id } = reviewLocation(question, part);
+        const saved = course && findReview(course.id, "exam", id);
+        return saved && !saved.mastered;
+      };
+      const priority = question => {
+        const location = question.locations.find(item => item.lecture === Number(entry.number));
+        const reviews = writing.filter(item => location.ranges.some(([a, b, part]) => item.page >= a && item.page <= b &&
+          (!part || question.parts.some(([label]) => label === part))));
+        const redo = pending(question) || question.parts?.some(([part]) => pending(question, part));
+        return (redo ? 8 : 0) + 3 * reviews.length;
+      };
       const ranked = candidates.map(item => ({ item, priority:priority(item) }))
         .sort((a, b) => b.priority - a.priority);
       const selected = [];
@@ -625,19 +697,13 @@ const StudyPastExams = (() => {
       container.innerHTML = '<p class="site-message">找不到這道原題。</p><a href="#review">回複習清單</a>';
       return;
     }
-    const item = chosen ? narrowQuestion(question, [chosen], partStepsFor(question, part)) : question;
+    const item = chosen ? narrowQuestion(question, [chosen]) : question;
     StudyMidterm.mock(container, {
       id: "retry", name: `${sourceLabel(question.paper)} · 第 ${question.number} 題${part ? ` (${part})` : ""}`,
       back: courseLink("past-exams", question.paper.id, question.number, ...(part ? [part] : [])),
       backLabel: "回原題", sourceBeforeSubmit: true,
       draftId: `retry:${paper}/${number}${part ?? ""}`
     }, [item]);
-  }
-
-  function partStepsFor(question, part) {
-    const reference = referenceFor(question);
-    const partPage = Object.values(examPageCoverage[reference] ?? {}).find(coverage => coverage[part])?.[part];
-    return partPage?.[2] ?? examPartSteps[reference]?.[part] ?? [];
   }
 
   function mockCatalog(container, startMixed = false) {
@@ -653,7 +719,7 @@ const StudyPastExams = (() => {
     }
     container.innerHTML = `<div class="past-tools"><a class="btn secondary" href="#past-exams/range">依頁碼練原題</a><a class="btn secondary" href="#review/exam">考古題重做清單</a></div>
       <section class="mock-feature"><div><h2>筆記重點混合卷</h2>
-      <p>依 L1～L5 筆記選題，包含儲存程式、二補數、Huffman、指令管線、排程、死結及網路。</p></div>
+      <p>依 Chapter 0～4 筆記選題，包含儲存程式、二補數、Huffman、指令管線、排程、死結及網路。</p></div>
       <a class="btn" href="${courseLink("past-exams", "notes-review", "mock")}">開始原題混合卷 <span aria-hidden="true">→</span></a></section>
       <h2 class="mock-catalog-title">按年份與場次練整卷</h2><ul class="mock-paper-list">${list.map(paper => {
         const items = mockQuestionsFor(paper);

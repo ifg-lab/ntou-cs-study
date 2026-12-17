@@ -42,7 +42,8 @@ const examConcepts = [
   ["web-execution","網頁程式執行位置 · Client Side & Server Side",["2026-quiz3/6"]],
   ["transport-protocols","傳輸層協定 · TCP & UDP",["2026-quiz3/9"]],
   ["availability","拒絕服務與可用性 · DoS & DDoS",["2026-quiz3/10"]],
-  ["cloud","雲端與分散式系統 · Cloud & Distributed Systems",["2025-quiz2/12","2025-final/8","2018-quiz2/6"]],
+  ["cabling","RJ45 接線 · T568B",["2026-quiz3/11"]],
+  ["cloud","雲端與分散式系統 · Cloud & Distributed Systems",["2025-quiz2/12","2018-quiz2/6"]],
   ["binary-search","二分搜尋 · Binary Search",["2025-quiz3/2"]],
   ["josephus","約瑟夫問題 · Josephus",["2025-quiz3/3"]],
   ["mst","最小生成樹 · Minimum Spanning Tree",["2025-final/10","2025-quiz3/4"]],
@@ -51,8 +52,9 @@ const examConcepts = [
   ["html","網頁標記 · HTML",["2025-quiz3/10","networks-homework/6"]],
   ["xml","結構化資料標記 · XML",["networks-homework/7"]],
   ["arrays","二維陣列 · Row-major Layout",["2025-final/6","2025-quiz3/8"]],
-  ["tables","關聯資料庫 · Relational Selection",["2025-final/7"]],
-  ["hashing","雜湊 · Hashing",["2025-final/9"]],
+  ["cap","分散式資料庫與 CAP 定理 · CAP Theorem",["2025-final/8"]],
+  ["tables","關聯選取 · Relational Selection (SELECT)",["2025-final/7"]],
+  ["hashing","雜湊索引與碰撞 · Hashing",["2025-final/9"]],
   ["tree","二元搜尋樹與走訪 · BST Traversal",["2025-final/11"]]
 ];
 
@@ -76,6 +78,14 @@ const examRepetitions = [
 ];
 
 const examPartSteps = {
+  "2026-midterm/6": { a: [0], b: [1,2] },
+  "2026-quiz2/8": { a: [0], b: [1,2] },
+  "2026-midterm/7": { a: [0], b: [1], c: [2], d: [3] },
+  "2026-quiz2/9": { a: [0], b: [1], c: [2], d: [3] },
+  "2025-final/3": { a: [0], b: [1,2] },
+  "2025-quiz2/8": { a: [0], b: [1,2] },
+  "2025-quiz2/9": { a: [0], b: [1], c: [2], d: [3], e: [4] },
+  "2025-midterm/9": { a: [0,1], b: [0,1,2,3] },
   "2026-midterm/2": { a: [0,1,2], b: [3] },
   "2026-quiz1/2": { a: [0], b: [1,2] },
   "2026-quiz1/6": { a: [0,1,2], b: [3] },
@@ -92,6 +102,18 @@ const examPartSteps = {
   "2022-quiz1/10": { a: [0], b: [1] },
   "2018-quiz2/3": { a: [0], b: [1], c: [2], d: [3] },
   "2018-quiz2/4": { a: [0,1], b: [0,2] }
+};
+
+// Tables needed when a single part is opened from a lesson or the redo list.
+// Keep multi-part comparison tables on the full solution to avoid revealing other answers.
+const examPartTables = {
+  "2026-quiz1/2": { a: [0] },
+  "2026-quiz2/1": { a: [0], b: [1] },
+  "2026-quiz2/2": { b: [0] },
+  "2025-final/7": { a: [0], b: [1] },
+  "2025-midterm/9": { a: [0], b: [0] },
+  "2022-quiz1/1": { a: [0] },
+  "2022-quiz1/10": { a: [0], b: [0] }
 };
 
 const examAnswerComparisons = {

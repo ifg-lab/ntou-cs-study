@@ -144,24 +144,45 @@ const StudySite = (() => {
     };
   }
 
-  // These archived questions were saved under the earlier Programming Languages course ID.
+  // Move an old bookmark once, without moving the rest of its chapter's data.
+  // A question taught in two chapters still has one shared mastery state.
   function migrateArchiveReviews(courses) {
     if (!record(courses)) return courses;
-    const review = id => Array.isArray(courses[id]?.review) ? courses[id].review : [];
-    const programming = new Set(["2025-quiz3/5", "2025-quiz3/6", "2025-quiz3/7",
-      "2025-quiz3/9", "2025-quiz3/10", "2025-final/5"]);
-    const isProgramming = item => item?.type === "exam" && typeof item.id === "string" &&
-      programming.has(item.id.split("/").slice(0, 2).join("/"));
-    const current = review("lecture-08");
-    const moved = current.filter(isProgramming);
-    const previous = review("lecture-09").filter(item => item?.type === "exam");
-    if (!moved.length && !previous.length) return courses;
-    const withReview = (id, items) => ({ done: [], practice: {}, ...courses[id], review: items });
-    return {
-      ...courses,
-      ...(moved.length ? { "lecture-07": withReview("lecture-07", [...moved, ...review("lecture-07")]) } : {}),
-      "lecture-08": withReview("lecture-08", [...previous, ...current.filter(item => !isProgramming(item))])
-    };
+    const ids = new Map(studyCatalog.map(entry => [Number(entry.number), entry.id]));
+    const result = { ...courses };
+    const incoming = new Map();
+    for (const { id } of studyCatalog) {
+      const source = courses[id];
+      if (!Array.isArray(source?.review)) continue;
+      const review = source.review.filter(item => {
+        if (item?.type !== "exam" || typeof item.id !== "string" || !examReviewId.test(item.id)) return true;
+        const destination = ids.get(examReviewHome(item.id)?.lecture);
+        if (!destination || destination === id) return true;
+        if (!incoming.has(destination)) incoming.set(destination, []);
+        incoming.get(destination).push(item);
+        return false;
+      });
+      if (review.length !== source.review.length) result[id] = { ...source, review };
+    }
+    for (const [id, moved] of incoming) {
+      const target = result[id] ?? { done: [], practice: {} };
+      const review = Array.isArray(target.review) ? [...target.review] : [];
+      const positions = new Map();
+      review.forEach((item, index) => {
+        if (item?.type === "exam") positions.set(item.id, index);
+      });
+      for (const item of moved) {
+        const index = positions.get(item.id);
+        if (index === undefined) {
+          positions.set(item.id, review.length);
+          review.push(item);
+        } else if (timestamp(item.addedAt) > timestamp(review[index].addedAt)) {
+          review[index] = item;
+        }
+      }
+      result[id] = { ...target, review };
+    }
+    return result;
   }
 
   function readProgress(key = storageKey) {
@@ -654,9 +675,9 @@ const StudySite = (() => {
 
   async function loadExamSources() {
     await Promise.all([
-      loadResource("assets/past-exam-data.js?v=chapter-seven"),
+      loadResource("assets/past-exam-data.js?v=exam-map"),
       loadResource("assets/exam-transcripts.js?v=2"),
-      loadResource("assets/midterm-2026.js?v=answer-conditions")
+      loadResource("assets/midterm-2026.js?v=exam-map")
     ]);
     return [studyMidterm2026, ...studyPastExams];
   }
@@ -666,10 +687,10 @@ const StudySite = (() => {
     await Promise.all([
       loadExamSources().then(() => loadResource("assets/exam-solutions.js?v=studio")),
       loadResource("assets/exam-figures.js?v=quiz3-2026"), loadResource("assets/exam-interactions.js?v=worked"),
-      loadResource("assets/midterm-tools.js?v=journey"), loadResource("assets/exam-topics.js?v=quiz3-2026"),
+      loadResource("assets/midterm-tools.js?v=journey"), loadResource("assets/exam-topics.js?v=exam-map"),
       loadResource("assets/studio-exam.js?v=1"), loadResource("assets/studio-bilingual.js?v=1")
     ]);
-    await loadResource("assets/past-exams.js?v=database-reading");
+    await loadResource("assets/past-exams.js?v=exam-map");
   }
 
   async function loadSlideInk() {
@@ -865,12 +886,12 @@ const StudySite = (() => {
       document.title = `${heading}｜海洋大學計算機概論`;
       topNav.innerHTML = examLecture ? `<a href="#courses">課程目錄</a>
         <a href="${courseLink(examLecture.id, "overview")}">回 ${escape(examLecture.label)}</a>
-        <a href="${courseLink(examLecture.id, "past-exams")}" ${special ? "" : 'aria-current="page"'}>${escape(examLecture.label)} 考古題</a>
+        <a href="${courseLink(examLecture.id, "past-exams")}" ${special ? "" : 'aria-current="page"'}>本章考古題</a>
         <a href="#past-exams">全部考古題</a>` : catalogNavigation(isMock ? "mock" : id);
       const title = pastExams.querySelector("h1");
       title.textContent = heading;
       title.nextElementSibling.hidden = isMock || special;
-      title.nextElementSibling.textContent = examLecture ? `${examLecture.title} · 依年份或場次查閱相關原題與詳解。`
+      title.nextElementSibling.textContent = examLecture ? `${examLecture.title} · 按教材順序查閱本章原題，或切換到考卷順序。`
         : "依年份、考試場次和原題號查閱，點開題目下方可看中文詳解。";
       const content = pastExams.querySelector("#past-exams-content");
       if (move) {
@@ -960,7 +981,7 @@ const StudySite = (() => {
           loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=database-systems"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=motion-study"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=journey")),
+        ]).then(() => loadResource("assets/lecture.js?v=exam-map")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;

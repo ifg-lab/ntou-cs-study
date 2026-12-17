@@ -82,26 +82,19 @@
 
   function addExams(papers) {
     const chapterForNumber = new Map(studyCatalog.map(chapter => [Number(chapter.number), chapter]));
-    const references = indexExamReadingLinks(papers);
     const entries = examCatalogEntries(papers).flatMap(item => {
-      const courses = new Map(item.topic);
-      for (const part of Object.values(item.paper.partScopes?.[item.number] ?? {})) {
-        for (const lecture of part.lectures) if (!courses.has(lecture)) courses.set(lecture, undefined);
-      }
-      const { paper, number, title, prompt } = item;
-      return [...courses].flatMap(([lecture, page]) => {
+      const { paper, number, title, prompt, subject } = item;
+      const source = `${examSourceLabel(paper)} · 第 ${number} 題`;
+      return item.locations.map(({ lecture, page, reading, extension }) => {
         const course = chapterForNumber.get(lecture);
-        if (!course) return [];
-        const matched = (references.get(lecture) ?? []).filter(ref => ref.paper === paper && ref.number === number);
-        const pages = new Set(matched.flatMap(({ start, end }) => Array.from({ length:end - start + 1 }, (_, i) => start + i)));
-        const source = `${examSourceLabel(paper)} · 第 ${number} 題`;
-        return [{
-          kind: "exam", course, title, description: prompt, source, page: matched[0]?.start ?? page,
-          path: courseLink(course.id, "past-exams", paper.id, number), pages,
-          titles: [normalize(title)],
-          keywords: normalize([source, course.title, course.label, item.keywords].join(" ")),
-          text: normalize([prompt, ...(item.parts ?? []).map(part => part[2]), ...(item.steps ?? [])].join(" "))
-        }];
+        const pages = new Set(reading.flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)));
+        return {
+          kind: "exam", course, title, description: prompt, source, page, pages,
+          path: courseLink(course.id, "past-exams", paper.id, number),
+          titles: [normalize(title), normalize(subject)],
+          keywords: normalize([source, course.title, course.label, item.keywords, extension].join(" ")),
+          text: normalize([prompt, item.continuation, ...(item.parts ?? []).map(part => part[2]), ...(item.steps ?? [])].join(" "))
+        };
       });
     });
     index.set(examKey, entries);
