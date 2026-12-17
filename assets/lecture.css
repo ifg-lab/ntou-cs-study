@@ -1712,6 +1712,16 @@ textarea { width:100%; resize:vertical; min-height:100px; }
 .slide-ink-toggle[aria-pressed="true"] { background:var(--tint); border-color:var(--accent); color:var(--accent); }
 .slide-text-frame { position: relative; }
 .slide-text-frame img { width: 100%; }
+@media (pointer: fine) {
+  /* Reserve space for the 4:3 source slides while the next image loads. */
+  .original-figure .slide-text-frame:has(img[hidden]) { aspect-ratio: 4 / 3; }
+  .original-figure figure:has(img[hidden]) { position: relative; }
+  .original-figure figure:has(img[hidden]) > .slide-image-status {
+    position: absolute;
+    inset: 1rem .5rem auto;
+    text-align: center;
+  }
+}
 .slide-text-layer { position: absolute; container-type: inline-size; overflow: hidden; color: transparent; z-index: 1; pointer-events: none; }
 .slide-text-frame .slide-text-layer { inset: 1px; }
 .slide-text-frame img[hidden] + .slide-text-layer { display: none; }

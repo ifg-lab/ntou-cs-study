@@ -2300,6 +2300,36 @@ function bindPageNote(slide) {
   });
 }
 
+function desktopLessonPosition() {
+  const top = window.scrollY;
+  const reading = main.querySelector(".lesson-reading");
+  const notes = reading.querySelector(".lesson-notes");
+  const figure = reading.querySelector(".original-figure");
+  const headerBottom = document.querySelector(".site-header").getBoundingClientRect().bottom;
+  const bar = main.querySelector(".reader-bar").getBoundingClientRect();
+  const visibleTop = bar.top <= headerBottom + 1 ? Math.max(headerBottom, bar.bottom) : headerBottom;
+  const notesTop = notes.getBoundingClientRect().top;
+  const inNotes = notes.clientHeight > 0 && notesTop <= visibleTop + 16;
+  const anchor = inNotes ? ".lesson-notes" : ".lesson-reading";
+  const bounds = (inNotes ? notes : reading).getBoundingClientRect();
+  return {
+    top, anchor: top > 0 && bounds.top < window.innerHeight ? anchor : undefined,
+    offset: bounds.top - visibleTop, visibleTop, pane: reading.dataset.activePane, slideOpen: figure?.open
+  };
+}
+
+function restoreDesktopLessonPosition(position) {
+  const target = position.anchor && main.querySelector(position.anchor);
+  const bounds = target?.getBoundingClientRect();
+  let top = position.top;
+  if (bounds?.height) {
+    // Keep the same part of the page in view when titles and explanations have different heights.
+    const offset = Math.max(position.offset, -Math.max(0, bounds.height - 96));
+    top = window.scrollY + bounds.top - position.visibleTop - offset;
+  }
+  window.scrollTo({ top, behavior: "instant" });
+}
+
 function render(move = true, previousPage, examReturn) {
   clearInterval(examClock);
   stopReadingStory?.();
@@ -2310,6 +2340,9 @@ function render(move = true, previousPage, examReturn) {
   paintNavigation();
   const [section, , pageText, activityKey] = route;
   const views = { overview, learn, activities: activityIndex, templates, terms: glossary, practice, exam: examView, "review-sprint": () => StudyQuickReview.render(course), guide, forwarding };
+  const preservePosition = move && section === "learn" && previousPage && previousPage !== pageText &&
+    !activityKey && !route[4] && !route[5] && !examReturn && matchMedia("(pointer: fine)").matches;
+  const position = preservePosition ? desktopLessonPosition() : undefined;
   const outgoing = StudyCourseMotion.beforePage(main,section,previousPage,pageText);
   main.dataset.section = section;
   main.innerHTML = views[section]();
@@ -2324,7 +2357,17 @@ function render(move = true, previousPage, examReturn) {
     const story=lesson.querySelector("[data-bfs-story]");
     if (story) stopReadingStory=StudyBfsPractice.bindStory(story);
     refreshWritingRating();
-    if (compactLayout.matches && StudyPreferences.get("slides") === "open" && route[5] !== "exam-writing" && !examReturn) {
+    if (position) {
+      const figure = lesson.querySelector(".original-figure");
+      if (figure && position.slideOpen !== undefined) {
+        figure.open = position.slideOpen;
+        main.querySelector("[data-slide-preference]").setAttribute("aria-pressed", String(figure.open));
+      }
+      if (compactLayout.matches && position.pane) {
+        const pane = lesson.querySelector(`[data-lesson-pane="${position.pane}"]`);
+        if (pane) changeLessonPane(pane, { focusPosition:false });
+      }
+    } else if (compactLayout.matches && StudyPreferences.get("slides") === "open" && route[5] !== "exam-writing" && !examReturn) {
       const original = lesson.querySelector('[data-lesson-pane="original"]');
       if (original) changeLessonPane(original, { focusPosition:false });
     }
@@ -2394,12 +2437,13 @@ function render(move = true, previousPage, examReturn) {
     const termLink = !selectedTerm && activeGlossList?.term && [...main.querySelectorAll("[data-gloss-term]")]
       .find(link => link.dataset.glossTerm === activeGlossList.term);
     (termLink || heading).focus({ preventScroll: true });
-    window.scrollTo(0, selectedTerm ? 0 : activeGlossList?.scroll ?? 0);
+    if (position) restoreDesktopLessonPosition(position);
+    else window.scrollTo(0, selectedTerm ? 0 : activeGlossList?.scroll ?? 0);
   }
 }
 
 function show(nextCourse, segments, move, nextStudy, trackReading = true, examReturn) {
-  const previousPage = move && course?.id === nextCourse.id && route?.[0] === "learn"
+  const previousPage = move && course?.id === nextCourse.id && main.dataset.section === "learn"
     ? Number(main.querySelector("[data-done]")?.dataset.done) : undefined;
   rememberGlossList();
   if (course?.id !== nextCourse.id) {
@@ -2715,6 +2759,7 @@ compactLayout.addEventListener("change", () => loadFigure(main.querySelector(".o
 StudySite.registerLectureView({
   show,
   leave() {
+    delete main.dataset.section;
     rememberGlossList();
     clearInterval(examClock);
     StudySlideViewer.close();

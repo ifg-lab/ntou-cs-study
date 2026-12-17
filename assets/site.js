@@ -975,13 +975,13 @@ const StudySite = (() => {
     loading.innerHTML = `<p class="site-message" role="status">正在載入 ${escape(entry.label)}…</p>`;
     try {
       await Promise.all([
-        loadResource("assets/lecture.css?v=study-desk", true),
+        loadResource("assets/lecture.css?v=reader-position", true),
         Promise.all([
           loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=motion-study")),
           loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=database-systems"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=motion-study"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=exam-map")),
+        ]).then(() => loadResource("assets/lecture.js?v=reader-position")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;
