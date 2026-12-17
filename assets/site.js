@@ -63,7 +63,10 @@ const StudySite = (() => {
     return result + escape(content.slice(cursor));
   }
   const blankProgress = firstPage => ({ done: [], practice: {}, guide: {}, lastPage: firstPage, exam: null, review: [], notes: {} });
-  const getProgress = id => saved[id] ??= blankProgress(publishedCourses.find(entry => entry.id === id)?.firstPage ?? 1);
+  const getProgress = id => saved[id] ??= {
+    ...blankProgress(publishedCourses.find(entry => entry.id === id)?.firstPage ?? 1),
+    ...(id === "lecture-08" ? { pageEdition: abstractionEdition } : {})
+  };
 
   function record(value) {
     return value && typeof value === "object" && !Array.isArray(value);
@@ -101,6 +104,22 @@ const StudySite = (() => {
     if (!record(value) || !Array.isArray(value.done) || !record(value.practice)) {
       throw new Error("這份檔案缺少已讀頁或練習紀錄。");
     }
+    if (entry.id === "lecture-08" && value.pageEdition !== abstractionEdition) {
+      const move = abstractionPageFromLegacy;
+      value = {
+        ...value,
+        done: value.done.map(move),
+        lastPage: move(value.lastPage),
+        notes: Object.fromEntries(Object.entries(record(value.notes) ? value.notes : {}).map(([page, note]) =>
+          [move(Number(page)), note])),
+        review: Array.isArray(value.review) ? value.review.map(item => {
+          if (!record(item) || item.type === "exam") return item;
+          const page = move(item.page);
+          const id = ["page", "writing"].includes(item.type) ? String(page) : item.id;
+          return { ...item, page, id };
+        }) : value.review
+      };
+    }
     const firstPage = entry.firstPage ?? 1;
     const lastPage = entry.lastPage ?? firstPage + entry.pages - 1;
     const pageExists = page => Number.isInteger(page) && page >= firstPage && page <= lastPage && !entry.omittedPages?.includes(page);
@@ -130,6 +149,7 @@ const StudySite = (() => {
       if (value.exam.form === "english") exam.form = "english";
     }
     return {
+      ...(entry.id === "lecture-08" ? { pageEdition: abstractionEdition } : {}),
       done, practice: acceptedAnswers(value.practice), guide: record(value.guide) ? acceptedAnswers(value.guide) : {},
       lastPage: pageExists(resumePage) ? resumePage : firstPage,
       lastReadAt: timestamp(value.lastReadAt), exam,
@@ -675,7 +695,7 @@ const StudySite = (() => {
 
   async function loadExamSources() {
     await Promise.all([
-      loadResource("assets/past-exam-data.js?v=exam-map"),
+      loadResource("assets/past-exam-data.js?v=quiz4-2026"),
       loadResource("assets/exam-transcripts.js?v=2"),
       loadResource("assets/midterm-2026.js?v=exam-map")
     ]);
@@ -686,23 +706,23 @@ const StudySite = (() => {
     if (typeof StudyPastExams !== "undefined") return;
     await Promise.all([
       loadExamSources().then(() => loadResource("assets/exam-solutions.js?v=studio")),
-      loadResource("assets/exam-figures.js?v=quiz3-2026"), loadResource("assets/exam-interactions.js?v=worked"),
-      loadResource("assets/midterm-tools.js?v=journey"), loadResource("assets/exam-topics.js?v=exam-map"),
+      loadResource("assets/exam-figures.js?v=quiz4-2026"), loadResource("assets/exam-interactions.js?v=worked"),
+      loadResource("assets/midterm-tools.js?v=quiz4-2026"), loadResource("assets/exam-topics.js?v=quiz4-2026"),
       loadResource("assets/studio-exam.js?v=1"), loadResource("assets/studio-bilingual.js?v=1")
     ]);
-    await loadResource("assets/past-exams.js?v=exam-map");
+    await loadResource("assets/past-exams.js?v=quiz4-2026");
   }
 
   async function loadSlideInk() {
-    await loadResource("assets/slide-ink.js?v=database-reading");
+    await loadResource("assets/slide-ink.js?v=abstraction-78");
     return StudySlideInk;
   }
 
-  const courseDataVersions = { "lecture-02": "answer-conditions", "lecture-05": "packet-lab", "lecture-06": "path-and-loop", "lecture-07": "path-and-loop", "lecture-08": "abstraction", "lecture-09": "database-reading" };
+  const courseDataVersions = { "lecture-02": "answer-conditions", "lecture-05": "packet-lab", "lecture-06": "path-and-loop", "lecture-07": "path-and-loop", "lecture-08": abstractionEdition, "lecture-09": "database-reading" };
   const loadCourseData = entry => loadResource(`assets/${entry.id}/data.js?v=${courseDataVersions[entry.id] ?? "chapters"}`);
 
   async function loadActivities(entry, withSpatial) {
-    const version = ["lecture-04", "lecture-05", "lecture-06", "lecture-07"].includes(entry.id) ? "motion-study" : entry.id === "lecture-08" ? "synced-trace" : "study-edition";
+    const version = ["lecture-04", "lecture-05", "lecture-06", "lecture-07"].includes(entry.id) ? "motion-study" : entry.id === "lecture-08" ? abstractionEdition : "study-edition";
     const hasFirstSpatialRelease = ["lecture-03", "lecture-05", "lecture-06", "lecture-07"].includes(entry.id);
     await Promise.all([
       loadResource("assets/activity-guides.js?v=1"),
@@ -743,7 +763,7 @@ const StudySite = (() => {
       examPractice && loadResource("assets/programming-labs.css?v=journey", true),
       examPractice && loadResource("assets/quick-review.js?v=journey"),
       !indexOnly && entry.id === "lecture-06" && loadResource("assets/lecture-06/labs.css?v=study-motion", true),
-      !indexOnly && entry.id === "lecture-06" && loadResource("assets/exam-figures.js?v=quiz3-2026"),
+      !indexOnly && entry.id === "lecture-06" && loadResource("assets/exam-figures.js?v=quiz4-2026"),
       entry.activities && loadActivities(entry, !indexOnly)
     ]);
     const course = dataset.get(entry.id);
@@ -844,7 +864,7 @@ const StudySite = (() => {
       studio.innerHTML = '<p class="site-message" role="status">正在載入學習工作台…</p>';
       try {
         if (module) {
-          const version = { trace: "learning-surface", booklet: "database-systems", diagnosis: "database-systems" }[area] ?? "motion-study";
+          const version = { trace: abstractionEdition, booklet: "database-systems", diagnosis: abstractionEdition }[area] ?? "motion-study";
           await loadResource(`assets/${module}.js?v=${version}`);
         }
         if (area === "exam" || area === "booklet") await loadPastExams();
@@ -978,10 +998,10 @@ const StudySite = (() => {
         loadResource("assets/lecture.css?v=reader-position", true),
         Promise.all([
           loadSlideInk().then(() => loadResource("assets/slide-viewer.js?v=motion-study")),
-          loadResource("assets/slide-text.js?v=chapter-seven"), loadResource("assets/concept-checks.js?v=database-systems"),
+          loadResource("assets/slide-text.js?v=abstraction-78"), loadResource("assets/concept-checks.js?v=database-systems"),
           loadResource("assets/page-ai-config.js?v=2"), loadResource("assets/page-study.js?v=motion-study"),
           loadResource("assets/exam-writing.js?v=source-audit"), loadExamSources()
-        ]).then(() => loadResource("assets/lecture.js?v=reader-position")),
+        ]).then(() => loadResource("assets/lecture.js?v=abstraction-78")),
         loadCourseContent(entry)
       ]);
       if (revision !== routing) return;
@@ -1034,7 +1054,7 @@ const StudySite = (() => {
       showRecordStatus("目前沒有可匯出的學習紀錄。");
       return;
     }
-    const content = JSON.stringify({ format: backupFormat, version: 1, courses: saved, examDrafts, inkSheets, workspace, readingTime });
+    const content = JSON.stringify({ format: backupFormat, version: 1, courses: saved, examDrafts, inkSheets, inkEdition: abstractionEdition, workspace, readingTime });
     const url = URL.createObjectURL(new Blob([content], { type: "application/json" }));
     const download = document.createElement("a");
     download.href = url;
@@ -1076,7 +1096,7 @@ const StudySite = (() => {
       const examDrafts = StudyExamDrafts.prepareImport(backup.examDrafts);
       const draftCount = Object.keys(examDrafts).length;
       const readingTime = backup.readingTime === undefined ? [] : StudyReadingTime.normalize(backup.readingTime);
-      const inkSheets = backup.inkSheets === undefined ? {} : (await loadSlideInk()).validateSheets(backup.inkSheets);
+      const inkSheets = backup.inkSheets === undefined ? {} : (await loadSlideInk()).validateSheets(backup.inkSheets, backup.inkEdition);
       if (revision !== importRevision) return;
       const inkCount = Object.keys(inkSheets).length;
       const courses = migrateArchiveReviews(backup.courses);

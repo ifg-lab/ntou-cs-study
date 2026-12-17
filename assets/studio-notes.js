@@ -3,7 +3,7 @@
 const StudyNotebook = (() => {
   const imagePath=pageKey=>{
     const [id,page]=pageKey.split("/");
-    return "assets/"+id+"/slides/slide-"+page+".jpg";
+    return originalSlidePath(id, page);
   };
   const clamp=number=>Math.max(0,Math.min(1,number));
   const framePosition=(bounds,rect)=>[

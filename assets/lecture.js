@@ -1049,11 +1049,11 @@ function templates() {
   return head("C++ 競程模板", "每份範例都有 GNU++17 程式、範例輸入輸出和可展開的段落解說。") + Lecture06Templates.render();
 }
 
-const originalPdfPath = () => `assets/${course.id}/original.pdf`;
+const originalPdfPath = () => `assets/${course.id}/original.pdf${course.id === "lecture-08" ? "?v=" + abstractionEdition : ""}`;
 
-function originalSlide({ page, title }) {
+function originalSlide({ page, title, supplemental }) {
   if (!course.figurePages?.has(page)) return "";
-  const source = `assets/${course.id}/slides/slide-${page}.jpg`;
+  const source = originalSlidePath(course.id, page);
   const textKey = `${course.id}/${page}`;
   const previewId = `slide-preview-${page}`;
   const caption = `<span class="slide-figure-page">p.${page}<span class="slide-source-folio" hidden></span></span>
@@ -1064,7 +1064,7 @@ function originalSlide({ page, title }) {
       <button type="button" class="text-button" data-open-slide aria-haspopup="dialog">放大投影片</button>
     </div>
     <label class="slide-ink-comparison" hidden>筆跡對照 <input type="range" min="0" max="100" value="100" aria-label="顯示筆跡範圍"></label>`;
-  const details = `<details class="slide-figure original-figure" ${StudyPreferences.slidesOpen() ? "open" : ""}><summary>原投影片</summary>
+  const details = `<details class="slide-figure original-figure" ${StudyPreferences.slidesOpen() ? "open" : ""}><summary>${supplemental ? "延伸投影片" : "原投影片"}</summary>
     ${lazyFigure(source, `${course.label} 原投影片第 ${page} 頁 · ${title}`, caption, "正在載入投影片…", { textKey, previewId })}
   </details>`;
   return study?.translations?.[page] ? `<div class="original-slide-region">
@@ -1199,7 +1199,7 @@ function preloadNextSlide(lesson) {
   const id = course.id;
   const run = () => {
     if (!lesson.isConnected || course.id !== id) return;
-    new Image().src = `assets/${id}/slides/slide-${next}.jpg`;
+    new Image().src = originalSlidePath(id, next);
   };
   if (typeof requestIdleCallback === "function") requestIdleCallback(run);
   else setTimeout(run, 320);
@@ -2633,7 +2633,7 @@ main.addEventListener("click", event => {
     const image = main.querySelector(".original-figure img");
     const deck = course.slides.filter(({ page }) => course.figurePages?.has(page)).map(({ page, title }) => ({
       page, alt: `${course.label} 原投影片第 ${page} 頁 · ${title}`,
-      src: `assets/${course.id}/slides/slide-${page}.jpg`,
+      src: originalSlidePath(course.id, page),
       textKey: `${course.id}/${page}`, translation: study?.translations?.[page], lesson: lessonHref(page)
     }));
     if (image) StudySlideViewer.open(deck, Number(image.dataset.slideText.split("/")[1]), control, {

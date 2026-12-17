@@ -707,7 +707,7 @@ const StudyPastExams = (() => {
   }
 
   function mockCatalog(container, startMixed = false) {
-    const featured = ["2026-quiz3", "2026-midterm", "2026-quiz1", "2026-quiz2", "2025-quiz2", "2025-midterm"];
+    const featured = ["2026-quiz4", "2026-quiz3", "2026-midterm", "2026-quiz1", "2026-quiz2", "2025-quiz2", "2025-midterm"];
     const list = [...papers].sort((a, b) => Number(!featured.includes(a.id)) - Number(!featured.includes(b.id)));
     const selection = [
       ["2026-quiz1", 1], ["2026-midterm", 1], ["2026-midterm", 2], ["2026-midterm", 3], ["2026-quiz2", 2],

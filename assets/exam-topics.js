@@ -1,6 +1,16 @@
 "use strict";
 
 const examConcepts = [
+  ["crypto-certificate","公鑰加密與數位憑證 · Public-Key Encryption & Certificates",["2026-quiz4/1"]],
+  ["security-privacy","資訊安全與隱私 · Security & Privacy",["2026-quiz4/2"]],
+  ["complexity","時間與空間複雜度 · Time & Space Complexity",["2026-quiz4/3"]],
+  ["membership","搜尋與排序的成本 · Membership Queries",["2026-quiz4/4"]],
+  ["xor-single","XOR 與只出現一次的數 · XOR",["2026-quiz4/6"]],
+  ["paradigms","程式設計典範 · Programming Paradigms",["2026-quiz4/7"]],
+  ["interpret-compile","編譯與直譯 · Compilation & Interpretation",["2026-quiz4/8"]],
+  ["parameters","形參與引數 · Parameters & Arguments",["2026-quiz4/9"]],
+  ["branch","結構化分支 · If–Else",["2026-quiz4/10"]],
+  ["kadane","最大子陣列 · Maximum Subarray",["2026-quiz4/11"]],
   ["stored-program","儲存程式 · Stored-program Concept",["2026-quiz1/1","2022-quiz1/5"]],
   ["algorithm-cost","演算法成本 · Algorithm Complexity",["2025-quiz3/1","2025-final/4"]],
   ["boolean","真值表與卡諾圖 · Boolean Logic & K-map",["2026-quiz1/2","2022-quiz1/1"]],
@@ -46,7 +56,7 @@ const examConcepts = [
   ["cloud","雲端與分散式系統 · Cloud & Distributed Systems",["2025-quiz2/12","2018-quiz2/6"]],
   ["binary-search","二分搜尋 · Binary Search",["2025-quiz3/2"]],
   ["josephus","約瑟夫問題 · Josephus",["2025-quiz3/3"]],
-  ["mst","最小生成樹 · Minimum Spanning Tree",["2025-final/10","2025-quiz3/4"]],
+  ["mst","最小生成樹 · Minimum Spanning Tree",["2026-quiz4/5","2025-final/10","2025-quiz3/4"]],
   ["loops","迴圈結構 · While & Do–while",["2025-quiz3/5"]],
   ["compiler","編譯與文法 · Compiler & CFG",["2025-final/5","2025-quiz3/6","2025-quiz3/7","2025-quiz3/9"]],
   ["html","網頁標記 · HTML",["2025-quiz3/10","networks-homework/6"]],
@@ -78,6 +88,8 @@ const examRepetitions = [
 ];
 
 const examPartSteps = {
+  "2026-quiz4/3": { a: [0], b: [1] },
+  "2026-quiz4/4": { a: [0,3], b: [1,2,3] },
   "2026-midterm/6": { a: [0], b: [1,2] },
   "2026-quiz2/8": { a: [0], b: [1,2] },
   "2026-midterm/7": { a: [0], b: [1], c: [2], d: [3] },

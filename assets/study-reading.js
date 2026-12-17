@@ -92,7 +92,7 @@ const StudyReading = (() => {
     function paint(section, slide) {
       const scan = course.figurePages?.has(slide.page);
       section.innerHTML = `<h3><span>p.${slide.page}</span> ${esc(slide.title)}</h3>
-        ${scan ? `<img alt="原投影片第 ${slide.page} 頁" src="assets/${course.id}/slides/slide-${slide.page}.jpg">` : ""}
+        ${scan ? `<img alt="原投影片第 ${slide.page} 頁" src="${originalSlidePath(course.id, slide.page)}">` : ""}
         ${summaries?.[slide.page]?.summary ? `<p class="workspace-compare-summary">${esc(summaries[slide.page].summary)}</p>` : ""}
         <a href="${lessonHref(slide.page)}">閱讀這一頁 →</a></section>`;
     }

@@ -2,7 +2,7 @@
 
 const StudyWorkspace = (() => {
   const key = "ntou-study-workspace-v1";
-  const empty = () => ({ clips: {}, attempts: {}, confidence: {}, plan: [], resume: null });
+  const empty = () => ({ clips: {}, attempts: {}, confidence: {}, plan: [], resume: null, pageEdition: abstractionEdition });
   const object = value => value && typeof value === "object" && !Array.isArray(value);
   const copy = value => JSON.parse(JSON.stringify(value));
   const route = value => typeof value === "string" && /^#[a-z0-9][a-z0-9/%_()-]{0,1800}$/i.test(value);
@@ -12,16 +12,24 @@ const StudyWorkspace = (() => {
   function normalize(value) {
     const next = empty();
     if (!object(value)) return next;
+    const legacy = value.pageEdition !== abstractionEdition;
+    const migratedHref = href => legacy ? href.replace(/^(#(?:chapter-07|lecture-08)\/learn\/[^/]*\/)(\d+)(?=\/|$)/,
+      (_, prefix, page) => prefix + abstractionPageFromLegacy(Number(page))) : href;
     for (const [id, entry] of Object.entries(value.clips ?? {}).slice(0, 500)) {
       if (!/^[a-f0-9-]{36}$/.test(id) || !object(entry) || !route(entry.href)) continue;
       const quote = label(entry.quote, 1600);
       const source = label(entry.source, 100);
+      const href = migratedHref(entry.href);
+      const sourceLabel = href !== entry.href ? source.replace(/\bp\.(\d+)\b/, (_, page) =>
+        "p." + abstractionPageFromLegacy(Number(page))) : source;
       const region = Array.isArray(entry.region) && entry.region.length === 4 &&
         entry.region.every(value => typeof value === "number" && value >= 0 && value <= 1) &&
         entry.region[0] < entry.region[2] && entry.region[1] < entry.region[3] ? entry.region : null;
-      const pageKey = typeof entry.pageKey === "string" && /^lecture-0[1-9]\/[1-9]\d{0,2}$/.test(entry.pageKey) ? entry.pageKey : "";
-      if ((quote || (region && pageKey)) && source) next.clips[id] = {
-        quote: quote || "投影片截取", source, note: label(entry.note, 800), href: entry.href,
+      const storedPageKey = typeof entry.pageKey === "string" && /^lecture-0[1-9]\/[1-9]\d{0,2}$/.test(entry.pageKey) ? entry.pageKey : "";
+      const pageKey = legacy ? storedPageKey.replace(/^lecture-08\/(\d+)$/, (_, n) =>
+        "lecture-08/" + abstractionPageFromLegacy(Number(n))) : storedPageKey;
+      if ((quote || (region && pageKey)) && sourceLabel) next.clips[id] = {
+        quote: quote || "投影片截取", source: sourceLabel, note: label(entry.note, 800), href,
         ...(region && pageKey ? { region, pageKey } : {}),
         ...(entry.kind === "region" && region && pageKey ? { kind: "region" } : {})
       };
@@ -42,7 +50,7 @@ const StudyWorkspace = (() => {
       /^(?:clip:[a-f0-9-]{36}|lecture-0[1-9]:[a-z-]+:[a-z0-9/%():_.!~*'-]{1,750})$/i.test(id)))].slice(0, 500);
     const resume = value.resume;
     if (object(resume) && route(resume.href) && label(resume.title, 140) && time(resume.at)) {
-      next.resume = { href: resume.href, title: label(resume.title, 140), at: time(resume.at) };
+      next.resume = { href: migratedHref(resume.href), title: label(resume.title, 140), at: time(resume.at) };
     }
     return next;
   }
@@ -84,7 +92,7 @@ const StudyWorkspace = (() => {
 
   function saveClip(entry) {
     const id = crypto.randomUUID();
-    const next = normalize({ clips: { [id]: entry } }).clips[id];
+    const next = normalize({ pageEdition: abstractionEdition, clips: { [id]: entry } }).clips[id];
     if (!next || Object.keys(state.clips).length >= 500) return null;
     state.clips[id] = next;
     if (write()) return id;

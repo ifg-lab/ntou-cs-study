@@ -4,8 +4,8 @@
 const StudyTrace = (() => {
   const entries = {
     binary:{name:"二元搜尋",chapter:"Chapter 5",lesson:"#chapter-05/learn/recursion/37/binary-search",page:37},
-    heap:{name:"最小堆積",chapter:"Chapter 7",lesson:"#chapter-07/learn/search-heap/46/heap-lab",page:46},
-    linked:{name:"單向鏈結串列",chapter:"Chapter 7",lesson:"#chapter-07/learn/lists/24/linked-edit",page:24}
+    heap:{name:"最小堆積",chapter:"Chapter 7",lesson:"#chapter-07/learn/extensions/80/heap-lab",page:80},
+    linked:{name:"單向鏈結串列",chapter:"Chapter 7",lesson:"#chapter-07/learn/lists/26/linked-edit",page:26}
   };
   const addresses={C:"0x120",A:"0x280",F:"0x310",B:"0x400"};
   const positions=[[50,18],[25,50],[75,50],[12.5,82],[37.5,82],[62.5,82],[87.5,82]];

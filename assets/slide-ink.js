@@ -5,6 +5,37 @@ const StudySlideInk = (() => {
   const memory = new Map();
   let opening;
   let restored = 0;
+  function updatedSheetId(id) {
+    if (typeof id !== "string") return id;
+    return id.replace(/^lecture-08\/(\d+)\/(slide|paper)$/, (_, page, surface) =>
+      `lecture-08/${abstractionPageFromLegacy(Number(page))}/${surface}`);
+  }
+
+  function migrateAbstractionSheets(db) {
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(storeName, "readwrite");
+      const store = transaction.objectStore(storeName);
+      const marker = "edition:lecture-08";
+      const edition = store.get(marker);
+      edition.onsuccess = () => {
+        if (edition.result === abstractionEdition) return;
+        const keys = store.getAllKeys();
+        const sheets = store.getAll();
+        sheets.onsuccess = () => {
+          const moved = keys.result.flatMap((id, index) => {
+            const next = updatedSheetId(id);
+            return next !== id ? [{ id, next, strokes: sheets.result[index] }] : [];
+          });
+          for (const { id } of moved) store.delete(id);
+          for (const { next, strokes } of moved) store.put(strokes, next);
+          store.put(abstractionEdition, marker);
+        };
+      };
+      transaction.oncomplete = () => resolve(db);
+      transaction.onabort = () => reject(transaction.error ?? new Error("The handwriting migration was interrupted."));
+    });
+  }
+
   function database() {
     if (!opening) {
       opening = new Promise((resolve, reject) => {
@@ -13,7 +44,7 @@ const StudySlideInk = (() => {
         request.onsuccess = () => {
           const db = request.result;
           db.onversionchange = () => { db.close(); opening = undefined; };
-          resolve(db);
+          migrateAbstractionSheets(db).then(resolve, error => { db.close(); reject(error); });
         };
         request.onerror = () => reject(request.error);
         request.onblocked = () => reject(new Error("The handwriting database is busy."));
@@ -46,10 +77,10 @@ const StudySlideInk = (() => {
     }).catch(() => []);
     const combined = new Map(rows.map((value, index) => [keys.result[index], value]));
     for (const [id, value] of memory) combined.set(id, value);
-    return Object.fromEntries([...combined].filter(([, strokes]) => strokes.length));
+    return Object.fromEntries([...combined].filter(([, strokes]) => Array.isArray(strokes) && strokes.length));
   }
 
-  function validateSheets(value) {
+  function validateSheets(value, edition) {
     if (value === undefined) return {};
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("手寫筆記備份格式有誤。");
     const chapters = new Map(studyCatalog.filter(chapter => !chapter.pending).map(chapter => [chapter.id, chapter]));
@@ -57,7 +88,7 @@ const StudySlideInk = (() => {
     for (const [id, strokes] of Object.entries(value)) {
       const [chapter, page, surface, extra] = id.split("/");
       const entry = chapters.get(chapter);
-      const maxPage = entry?.sourcePages ?? entry?.pages ?? 0;
+      const maxPage = Math.max(entry?.sourcePages ?? 0, entry?.lastPage ?? entry?.pages ?? 0);
       if (extra !== undefined || !/^[1-9]\d*$/.test(page) || Number(page) > maxPage ||
         !["slide", "paper"].includes(surface) || !Array.isArray(strokes) || strokes.some(stroke => !stroke ||
           !["pen", "highlight"].includes(stroke.tool) || !/^#[\da-f]{6}$/i.test(stroke.color) ||
@@ -67,7 +98,8 @@ const StudySlideInk = (() => {
         throw new Error("備份中含有無法識別的手寫筆記。");
       }
     }
-    return value;
+    return edition === abstractionEdition ? value :
+      Object.fromEntries(Object.entries(value).map(([id, strokes]) => [updatedSheetId(id), strokes]));
   }
 
   async function restoreSheets(sheets) {

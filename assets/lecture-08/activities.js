@@ -342,6 +342,70 @@
     return action=>{step=action==="reset"?0:step+1;render();};
   });
 
+  const traversal = scene(parts(select("order", "選擇走訪方式", [
+    ["breadth","廣度優先 · 佇列"], ["pre","前序 · 根左右"], ["in","中序 · 左根右"], ["post","後序 · 左右根"]
+  ]), btn("上一步","prev") + btn("下一步","next") + btn("重來","reset")), root => {
+    const nodes = new Map([[1,7], [2,6], [3,10], [4,4], [6,8], [7,13], [8,3], [9,5]]);
+    const children = index => [index * 2, index * 2 + 1].filter(child => nodes.has(child));
+    let frames, step;
+    function makeFrames(order) {
+      const frames = [];
+      const output = [];
+      const pending = [1];
+      const save = (active = null) => frames.push({ active, output: [...output], pending: [...pending] });
+      save();
+      if (order === "breadth" || order === "pre") {
+        while (pending.length) {
+          const node = order === "breadth" ? pending.shift() : pending.pop();
+          const next = children(node);
+          pending.push(...(order === "breadth" ? next : next.reverse()));
+          output.push(node);
+          save(node);
+        }
+      } else {
+        pending.pop();
+        function walk(node) {
+          if (!nodes.has(node)) return;
+          pending.push(node);
+          walk(node * 2);
+          if (order === "in") { output.push(node); save(node); }
+          walk(node * 2 + 1);
+          if (order === "post") { output.push(node); save(node); }
+          pending.pop();
+        }
+        walk(1);
+      }
+      return frames;
+    }
+    function draw() {
+      const order = value(root,"order");
+      const { active, output, pending } = frames[step];
+      const pendingLabel = order === "breadth" ? "佇列 · 左為隊首" : order === "pre" ? "堆疊 · 右為棧頂" : "目前的遞迴路徑";
+      setOutput(root, treeGraph([...nodes], active) + grid(
+        box("已輸出", cells(output.map(key => nodes.get(key)))),
+        box(pendingLabel, pending.length ? cells(pending.map(key => nodes.get(key))) : para("已空"))
+      ));
+      root.querySelector('[data-c7="prev"]').disabled = step === 0;
+      root.querySelector('[data-c7="next"]').disabled = step === frames.length - 1;
+      result(root, step === 0 ? "先猜第一個會輸出的節點，再按下一步。"
+        : "這一步輸出 " + nodes.get(active) + "。已造訪 " + step + "／" + nodes.size + " 個節點。");
+    }
+    function reset() {
+      frames = makeFrames(value(root,"order"));
+      step = 0;
+      draw();
+    }
+    root.querySelector('[name="order"]').addEventListener("change",reset);
+    reset();
+    return action => {
+      if (action === "reset") reset();
+      if (action === "next" || action === "prev") {
+        step = Math.max(0, Math.min(frames.length - 1, step + (action === "next" ? 1 : -1)));
+        draw();
+      }
+    };
+  });
+
   const activities = [
     ["stack-adt",9,"用兩種實作做堆疊","先 push 7、push 9，依序 peek、pop。","比較陣列下標與鏈結 head，兩者頂端值是否一致？","peek 和第一次 pop 都得到 9，下一個頂端變回 7。",stackScene(false)],
     ["array-storage",16,"列優先與欄優先同步定位","定位 A[2][3]，再把每項改為 4 bytes。","比較放完一列與放完一欄時需要移動幾格。","元素位移分別是 13 和 14，乘元素大小後才加基址。",arrays],
@@ -353,7 +417,16 @@
     ["heap-lab",46,"在最小堆積移動一個值","把 2 插入，再取出根。先預測下一個交換對象。","先維持完全樹形狀，再沿一條路徑調整。","2 從末端向上成為根，移除後重新向下調整。",heap],
     ["adt-contract",49,"測試堆疊介面的邊界","試空堆疊的 pop，再把合法數值 0 放入。","兩種實作的表示不同，卻都判斷同樣的空與滿。","空回傳無項目，合法的 0 是有項目。",stackScene(true)],
     ["address-modes",52,"逐步走過四種定址方式","在讀取前猜 R5，然後切換定址方式。","第一次讀到的值可能是資料，也可能是下一個地址。","依預設值，四種載入結果分別為 0x10、0x20、0x07、0x07。",address]
-  ].map(([concept,page,title,task,observation,check,scene])=>({concept,page,title,category:"DATA ABSTRACTION",intro:task,starter:[task,observation,check],scene}));
+  ].map(([concept, page, title, task, observation, check, scene]) => ({
+    concept, page: abstractionPageFromLegacy(page), title, category: "DATA ABSTRACTION", intro: task,
+    starter: [task, observation, check], scene
+  }));
+  activities.push({
+    concept: "tree-traversal", page: 47, title: "比較同一棵樹的四種走訪",
+    category: "DATA ABSTRACTION", intro: "逐步查看節點、待處理的容器和輸出順序。",
+    starter: ["從廣度優先開始。", "比較前序、中序、後序何時輸出根節點。", "層序先看距離，深度優先三種差異在何時造訪根。"],
+    scene: traversal
+  });
   const traceIds={"linked-edit":"linked","heap-lab":"heap"};
   for(const activity of activities) activity.traceId=traceIds[activity.concept];
   StudyActivities.register("lecture-08",activities);

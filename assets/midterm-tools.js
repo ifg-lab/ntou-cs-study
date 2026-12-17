@@ -33,7 +33,8 @@ const StudyMidterm = (() => {
       ${question.diagram || question.figure === "timeline" ? `<figure class="midterm-diagram"><figcaption>Interrupts force process switches</figcaption>
         <div>${[1, 2, 1, 2].map(process => `<span>Process ${process}<small>Time Slice</small></span>`).join("")}</div></figure>` : ""}
       ${question.figureBeforeContinuation ? "" : figure(question.figure)}
-      ${question.parts ? `<ol type="a">${question.parts.map(([label, points, text]) => `<li data-exam-subpart="${escape(label)}" value="${label.charCodeAt(0) - 96}">(${points} points) ${formatTechnical(text)}</li>`).join("")}</ol>` : ""}
+      ${question.parts ? `<ol type="a">${question.parts.map(([label, points, text]) => `<li data-exam-subpart="${escape(label)}" value="${label.charCodeAt(0) - 96}">(${points} points) ${formatTechnical(text)}${question.partCode?.[label] ?
+        `<pre tabindex="0"><code>${escape(question.partCode[label])}</code></pre>` : ""}</li>`).join("")}</ol>` : ""}
     </div>`;
   }
 

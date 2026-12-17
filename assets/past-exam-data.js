@@ -4,6 +4,175 @@
 // Older rows: title | summary | search terms. Chapter/page mappings live in exam-coverage.js.
 const studyPastExams = [
   {
+    id: "2026-quiz4", year: 2026, month: 12, name: "第四次小考",
+    note: "2026 年 12 月原題。第 1～10 題共 100 分，第 11 題為 10 分加分題。題圖依原卷重繪，參考答案由本站整理。",
+    items: [
+      {
+        number: 1, title: "Public-Key Encryption and Digital Certificates", points: 10,
+        keywords: "公開金鑰加密 非對稱加密 數位憑證 公鑰 私鑰 CA",
+        prompt: "What is public key encryption scheme versus digital certificates?",
+        exam: "公鑰加密使用成對的公鑰與私鑰。寄件者用收件者的公鑰加密，收件者用對應私鑰解密。數位憑證由憑證授權機構（CA）簽署，把主體身分與其公鑰綁定，讓接收者能驗證這把公鑰屬於誰。",
+        examEnglish: "Public-key encryption uses the recipient's public key to encrypt data and the corresponding private key to recover it. A digital certificate binds a public key to its subject's identity through a certification authority's digital signature.",
+        steps: [
+          "先釐清兩把鑰匙的角色。公開的是收件者的公鑰，能解開密文的是收件者的私鑰。",
+          "公鑰要先對到正確身分。憑證含主體資訊、公鑰、效期與簽發者簽章。",
+          "以 HTTPS 為例，瀏覽器會檢查信任鏈、網域名稱和效期。CA 的簽章能用來驗證憑證的來源與完整性。"
+        ],
+        rubric: "說明加密／解密各使用哪一把鑰匙，再說明憑證如何驗證公鑰和主體身分的關聯。",
+        sources: [["RFC 5280 `3.1 · X.509 憑證","https://www.rfc-editor.org/rfc/rfc5280.html#section-3.1"]]
+      },
+      {
+        number: 2, title: "Security and Privacy", points: 10,
+        keywords: "資訊安全 個人隱私 機密性 完整性 可用性 個資",
+        prompt: "Describe the concept of security and privacy.",
+        exam: "資訊安全保護資料及系統的機密性、完整性和可用性。隱私關心個人資料蒐集的必要性、使用目的、分享對象與保存期限，以及當事人能否掌握這些用途。",
+        examEnglish: "Security protects the confidentiality, integrity, and availability of systems and data. Privacy concerns how personal information is collected, used, shared, and retained and how those practices affect individuals.",
+        steps: [
+          "資安可舉系統用權限避免未經授權的讀取、用完整性檢查發現竄改、用備援維持服務。",
+          "隱私可舉 App 只為導航取得當下位置、清楚說明用途，並設定適當的保留期限。",
+          "即使資料庫有加密和權限控管，若 App 額外保存一年定位紀錄，仍要檢視這項蒐集是否必要。"
+        ],
+        rubric: "分別寫出保護資料與系統的目標，以及個人資料的使用與控制。能舉例說明兩者的差異。",
+        sources: [["NIST · 資訊安全與隱私","https://www.nccoe.nist.gov/relationship-between-cybersecurity-and-privacy"]]
+      },
+      {
+        number: 3, title: "Space and Time Complexity", points: 10,
+        keywords: "時間複雜度 空間複雜度 除以二 三角形迴圈 Big O",
+        prompt: "Algorithm analysis can be measured in both time and space.",
+        parts: [
+          ["a",5,"Compute the space and time complexity of the following code fragments for an input of N."],
+          ["b",5,"Compute the space and time complexity of the following code fragments for an input of N."]
+        ],
+        partCode: {
+          a: "int a = 0, i = N;\nwhile (i > 0) {\n    a += i;\n    i /= 2;\n}",
+          b: "int a[N];\nfor (i = 0; i < N; i++) {\n    for (j = i; j < N; j++) {\n        a[i] = a[i] + a[j];\n    }\n}"
+        },
+        exam: "(a) 空間 Θ(1)，時間 Θ(log N)。正整數 i 每回合除以 2 取整，直到 0。\n(b) 空間 Θ(N)，時間 Θ(N²)。陣列 a 有 N 個元素，內迴圈共執行 N+(N−1)+⋯+1 次。",
+        examEnglish: "(a) Θ(1) space and Θ(log N) time. (b) Θ(N) space for the allocated array and Θ(N²) time for the triangular loop.",
+        steps: [
+          "(a) 用固定數量的整數。N ≥ 1 時，i 在第 ⌊log₂ N⌋+1 輪後變成 0。",
+          "(b) 固定 i 時，j 從 i 到 N−1，所以內層執行 N−i 次。累加得 N(N+1)/2。題中的 a[N] 需要 Θ(N) 空間。若另外問已給定輸入陣列之外的輔助空間，迴圈變數只占 Θ(1)。"
+        ],
+        rubric: "兩小題各 5 分。分別寫出時間、空間與成立原因。"
+      },
+      {
+        number: 4, title: "Membership Queries on an Unsorted List", points: 10,
+        keywords: "循序搜尋 二元搜尋 排序成本 查表 布林陣列 membership threshold",
+        prompt: "Given a random list of numbers, please create an algorithm with the highest efficiency to solve the following problems. You may describe your approach in pseudocodes.",
+        code: "[10 67 53 45 74 13 49 44 51 65 48 38 71 70 28 32 68\n 36 6 58 56 17 69 12 62 41 75 21 25 3 64 29 23 61 72 35 60 31 79 39 63 4 7 9 76\n 46 66 78 57 11 59 5 50 20 54 40 24 16 33 30 34 80 77 37]",
+        parts: [
+          ["a",5,"Check to see if 3 random values (as 3 inputs) are in the list."],
+          ["b",5,"Check to see if 7 random values (as 7 inputs) are in the list."]
+        ],
+        exam: "用課堂的簡化比較模型，(a) 3 次查詢直接循序搜尋，(b) 7 次可先用 O(n log n) 的比較排序排一次，再做二元搜尋。若可利用本題的整數範圍，可先標記長度 81 的 present 表，兩小題都能以 O(1) 檢查每筆查詢。",
+        examEnglish: "In the simplified comparison model, use linear search for 3 queries and sort once followed by binary search for 7. For this bounded integer data, a presence table also supports constant-time queries after preprocessing.",
+        steps: [
+          "(a) 每次從頭檢查元素，找到便回報並停止。本題 n=64，用每次最多 64 次比較估算，3 次最多 192。",
+          "(b) 按 n log₂ n 作為排序的簡化估算，先花 384，再做 7 次二元搜尋，每次估 6 步，合計約 426。7 次掃描的最壞估算為 448。選合併排序或其他 O(n log n) 方法，排序只做一次。",
+          "令查詢次數為 q。比較 64q 與 384+6q 得門檻 384/58≈6.62。這是給定估算模型的結果。64 個元素的二元搜尋最多可能做 7 次比較，此時估算為 433。實際成本隨排序實作和查詢命中位置改變。",
+          "直接查表利用資料值都在 0～80。初始化 present[0..80]=false，掃過串列做 present[x]=true，查詢時先確認 q 在 0～80，再讀 present[q]。建表 Θ(81+n)，每次 Θ(1)。"
+        ],
+        rubric: "清楚說明如何回報存在或不存在。若比較搜尋策略，要把排序成本計進去。若使用查表，寫出範圍檢查和一次建表。"
+      },
+      {
+        number: 5, title: "Minimum Spanning Tree of a 12-Vertex Graph", points: 10,
+        keywords: "Kruskal 最小生成樹 61 加權圖 DSU",
+        prompt: "Find the minimum spanning tree of the following undirected weighted graph.",
+        figure: "mst-quiz4-2026", interactive: "mst",
+        exam: "Kruskal 可選 9–10(1)、8–12(2)、3–7(3)、5–9(4)、5–6(4)、8–10(5)、2–3(7)、4–5(7)、8–11(8)、6–7(9)、1–11(11)。11 條邊的總權重為 61。",
+        examEnglish: "A minimum spanning tree has the 11 edges listed in the solution, with total weight 61.",
+        steps: [
+          "將無向邊依權重排序。每次只接目前屬於不同連通分量的端點。",
+          "收錄 8–10 後，8 和 9 已經可經過 10 互通，因此略過權重 6 的 8–9。",
+          "權重 9 的 6–7 接合左右兩個分量，最後以 1–11 把剩下的節點 1 接上。",
+          "檢查 12 個點都連通且恰有 11 條邊。權重加總 1+2+3+4+4+5+7+7+8+9+11=61。"
+        ],
+        rubric: "完整標出 11 條邊與總權重，能解釋成環的邊何時略過。"
+      },
+      {
+        number: 6, title: "Find the Single Number Using XOR", points: 10,
+        keywords: "XOR 互斥或 單一數字 只出現一次 O(1) extra space",
+        prompt: "Please devise an algorithm to complete the following task: You have an array of integers where every number appears twice, except for one number that appears once. Find the single number in O(n) time and O(1) extra space.",
+        exam: "令 ans=0，依序與每個元素做 ans ^= x，最後回傳 ans。XOR 可交換、可結合，任何重複兩次的 x 都因 x ^ x = 0 抵消，唯一出現一次的數留下。",
+        examEnglish: "Start with zero and XOR every element into an accumulator. Each pair cancels because x XOR x is zero, leaving the single value. This takes O(n) time and O(1) extra space.",
+        drawing: "int singleNumber(const vector<int>& a){\n    int ans=0;\n    for (int x:a) ans^=x;\n    return ans;\n}",
+        steps: [
+          "以 [4,1,2,1,2] 為例，重排 XOR 為 4 ^ (1 ^ 1) ^ (2 ^ 2) = 4。",
+          "逐個讀取元素，重用同一個累積變數。原陣列不需排序，也不需要額外容器。"
+        ],
+        rubric: "要寫出 XOR 的更新式，解釋成對抵消，並滿足一次掃描與常數額外空間。"
+      },
+      {
+        number: 7, title: "Imperative and Declarative Programming", points: 10,
+        keywords: "命令式 宣告式 程式設計典範 SQL Prolog",
+        prompt: "Explain the distinction between the imperative and declarative programming paradigms.",
+        exam: "命令式程式指定步驟、控制流程和狀態更新，例如用 C 的迴圈逐列掃描並累計。宣告式程式描述結果應滿足的條件，例如 SQL 的 SELECT 搭配 WHERE，資料庫可自行選擇掃描或索引。",
+        examEnglish: "Imperative programming specifies the operations and control flow that update state. Declarative programming describes the desired result or its constraints, leaving the execution strategy to the system.",
+        steps: [
+          "以挑出所有及格分數為例。命令式會寫出迴圈、逐項比較和加入結果的步驟。",
+          "宣告式可寫 SELECT score FROM grades WHERE score >= 60，只說明要取的資料和條件。",
+          "區分典範時指出誰決定執行步驟，並舉一個具體例子。"
+        ],
+        rubric: "說出命令式的步驟與狀態變化，以及宣告式所描述的目標或條件。"
+      },
+      {
+        number: 8, title: "Compilation and Interpretation", points: 10,
+        keywords: "編譯 直譯 解譯 compiler interpreter",
+        prompt: "Describe how a compile language and interpreted language works.",
+        exam: "編譯把來源程式轉成目標程式，再執行目標產物。同一產物通常可重複執行。直譯由直譯器在執行時控制流程並處理來源碼或中間表示，常用於互動式開發。實作也可能先編譯成位元碼，再直譯或 JIT。",
+        examEnglish: "Compilation translates source into a target representation that can be executed later. Interpretation executes source or an intermediate representation under an interpreter's control at run time. A language implementation can combine both approaches.",
+        steps: [
+          "先標明翻譯與執行發生的時間。以常見 C 工具鏈為例，編譯和連結後得到可執行檔。",
+          "直譯器讀取程式或位元碼，按執行時的資料與分支決定下一個動作。",
+          "常見取捨是前置翻譯成本、執行效率和互動性。具體表現取決於實作。"
+        ],
+        rubric: "分別描述來源、產物或直譯器，以及程式何時、由誰執行。"
+      },
+      {
+        number: 9, title: "Formal and Actual Parameters", points: 10,
+        keywords: "形式參數 實際參數 引數 argument formal actual parameter",
+        prompt: "Explain the distinction between a formal parameter and an actual parameter.",
+        exam: "形式參數是在函式宣告或定義中命名的輸入，例如 int add(int x, int y) 的 x、y。實際參數（引數）是在呼叫時寫入的值或運算式，例如 add(a, 2+3) 的 a 與 2+3。如何傳遞由參數型別與語言規則決定。",
+        examEnglish: "Formal parameters are the names declared in a function definition such as x and y in add(int x, int y). Actual parameters, or arguments, are the expressions supplied at a call such as a and 2+3 in add(a, 2+3).",
+        steps: [
+          "在定義處圈出 x 與 y。函式本體用這些名字取值；每次呼叫都可傳不同引數。",
+          "在呼叫處辨認 a 與 2+3。傳值時評估出來的值用來初始化對應形式參數。",
+          "形式／實際描述程式碼出現在哪裡。傳值或傳參考描述引數如何綁定到形式參數。"
+        ],
+        rubric: "用一組函式定義與呼叫各指出形參和引數，並避免把形參直接等同於傳值。"
+      },
+      {
+        number: 10, title: "Rewrite Goto as a Single If–Else", points: 10,
+        keywords: "goto if else 跳躍 結構控制 判斷式",
+        prompt: "Rewrite the following instructions using a single if-else statement.",
+        code: "if (X == 5) goto 50\ngoto 60\n50 print(Z)\ngoto 100\n60 print(Y)\n100 ...",
+        exam: "X == 5 時印 Z，否則印 Y。兩條路徑都在 if–else 後接著執行原本標號 100 的內容。",
+        examEnglish: "Print Z when X equals 5, otherwise print Y. Both branches continue with the code originally at label 100.",
+        drawing: "if (X == 5) {\n    print(Z)\n} else {\n    print(Y)\n}\n// Continue with the instructions at label 100.",
+        steps: [
+          "條件真時到 50 印 Z，再跳到 100，因此會跳過 60。",
+          "條件假時執行 goto 60，印 Y 後自然走到 100。",
+          "共同後續放在整個 if–else 外面，兩個分支各只印一次。"
+        ],
+        rubric: "保持判斷條件、兩支的輸出及共同後續行為。"
+      },
+      {
+        number: 11, title: "Maximum-Sum Contiguous Subarray", points: 10, bonus:true,
+        keywords: "最大子陣列 Kadane 子陣列最大和 前綴和",
+        prompt: "Devise an algorithm to find the maximum subarray of an array of integers (containing negative numbers). The algorithm is evaluated and scored according to correctness and running time. A maximum subarray is defined to be a contiguous, non-empty subarray within a one-dimensional integer array that has the largest sum. For example, if the array is [-2, 1, -3, 4, -1, 2, 1, -5, 4], the maximum subarray is [4, -1, 2, 1], with sum 6.",
+        exam: "使用 Kadane 演算法。掃到 a[i] 時，在單獨選 a[i] 和延長前一格結尾的最佳段之間取較大值。同步記錄目前段的起點與全域最佳左右界，回傳非空區間與和。時間 Θ(n)，額外空間 Θ(1)。",
+        examEnglish: "Use Kadane's algorithm. At each index, choose between starting at that element and extending the best subarray ending at the previous index. Track the overall best sum and both endpoints in linear time with constant extra space.",
+        drawing: "long long ending=a[0], best=a[0];\nint start=0, left=0, right=0;\nfor (int i=1;i<(int)a.size();i++){\n    if (ending<0){\n        ending=a[i];\n        start=i;\n    }\n    else ending+=a[i];\n    if (ending>best){\n        best=ending;\n        left=start;\n        right=i;\n    }\n}\n// best is the sum, and a[left..right] is one optimal subarray.",
+        steps: [
+          "定義 ending 為所有以 i 結尾的非空連續段中最大的和。新段只能從 i 開始，或在上一段後面附加 a[i]。",
+          "由 a[0] 初始化，所有輸入皆負時仍會挑一個最大元素。記錄區間時，重新開段才改 start，得到更大的 best 才更新答案界線。",
+          "題例得到 0 起算索引 3～6、總和 6。排序會破壞連續性。前綴和加雙迴圈可求正解，但要 Θ(n²) 時間。"
+        ],
+        rubric: "解法必須能處理負數與只含一項的最佳區間，交代如何得到最大和及其連續區間。"
+      }
+    ]
+  },
+  {
     id: "2026-quiz3", year: 2026, month: 11, name: "第三次小考",
     note: "原卷照片第 1 頁列出第 1–11 題。第 1–10 題共 110 分，第 11 題為 10 分加分題。詳解和給分重點由本站整理。",
     items: [

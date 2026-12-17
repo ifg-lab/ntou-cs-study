@@ -3,15 +3,18 @@
 (() => {
   const id = "lecture-08";
   const units = [
-    ["structures", 1, 13, "基本資料結構", "陣列、聚合、串列、堆疊、佇列與樹"],
-    ["memory", 14, 20, "抽象、指標與位址", "實體儲存、二維陣列位移與結構欄位"],
-    ["lists", 21, 29, "串列、堆疊與環形佇列", "用陣列或指標實作，追蹤插入和刪除"],
-    ["trees", 30, 36, "樹的儲存與操作", "節點圖、陣列索引和鏈結走訪"],
-    ["search-heap", 37, 47, "搜尋樹與堆積", "用比較走訪、插入，維護優先順序"],
-    ["adt", 48, 51, "抽象資料型別與類別", "介面、實作、封裝與邊界行為"],
-    ["addressing", 52, 55, "機器指標與圖", "立即、直接、間接定址及延伸圖結構"]
+    ["structures", 1, 15, "基本資料結構", "陣列、聚合、堆疊、佇列與樹"],
+    ["memory", 16, 22, "抽象、指標與位址", "連續儲存、陣列位移和結構欄位"],
+    ["lists", 23, 31, "串列、堆疊與環形佇列", "用陣列或指標實作，追蹤插入和刪除"],
+    ["trees", 32, 38, "二元樹的儲存", "節點結構、陣列位置與鏈結走訪"],
+    ["search-heap", 39, 46, "二元搜尋樹", "用比較走訪、插入和列印"],
+    ["traversal", 47, 62, "樹的走訪", "從 BFS 佇列到前序、中序、後序"],
+    ["expressions", 63, 71, "運算式樹與表示法", "建立樹、轉換中綴／前綴／後綴、計算結果"],
+    ["adt", 72, 75, "抽象資料型別與類別", "介面、實作、封裝與邊界行為"],
+    ["addressing", 76, 78, "機器語言中的指標", "立即、直接、間接定址"],
+    ["extensions", 79, 82, "延伸教材", "堆積操作與圖的基本觀念"]
   ].map(([id,start,end,title,description]) => ({id,start,end,title,description}));
-  const rows = [
+  const previousRows = [
     ["資料抽象入門","Abstraction;Data structure",
       "資料抽象把資料要提供的行為寫成一份契約，使用者可以依契約操作，儲存方式由實作者決定。網站章次沿用 Chapter 7，原投影片封面標為 Chapter 8。",
       "從堆疊開始想。呼叫 push(7) 之後，下一次有效的 pop 應拿到 7。只要保證這件事，外部程式就能用陣列或鏈結串列實作的堆疊。",
@@ -22,7 +25,7 @@
       "A stack follows last-in, first-out. A queue follows first-in, first-out."],
     ["本章大綱","Abstraction;ADT;Pointer",
       "前半章由抽象的陣列、串列與樹，走到連續或分散的實體儲存。後半章透過搜尋樹、堆積和整數堆疊示範介面與實作，再回到機器指令如何使用指標。",
-      "若不熟位址，先讀 p.14 與 p.16–18。若是要練手畫資料結構，從 p.23–29 的串列與環形佇列開始。",
+      "若不熟位址，先讀 p.16 與 p.18–20。若是要練手畫資料結構，從 p.25–31 的串列與環形佇列開始。",
       "解題順序可寫成「列出對外操作 → 畫出儲存狀態 → 追蹤一次實作」。"],
     ["怎麼選基本資料結構","Data structure;Array;Aggregate;List;Tree",
       "陣列以位置存取同型別元素，聚合型別以欄位名組合可能不同的資料，串列強調順序，樹用父子關係表示階層。堆疊與佇列對串列的加入和取出另有規則。",
@@ -56,10 +59,10 @@
       "根節點沒有父節點，葉節點沒有子節點。兄弟節點共享同一個父節點。祖先與後代可跨多層，父與子只跨一條邊。",
       "A 為根，A 的子節點是 B、C，B 的子節點是 D。D 的父節點是 B，祖先是 B、A。B 和 C 才是兄弟。",
       "A leaf has no children. Sibling nodes have the same parent. The root has no parent."],
-    ["二元樹、滿樹與完全樹","Binary tree;Complete binary tree;Depth",
-      "二元樹最多有左右兩個孩子。Full binary tree 常指每個節點有 0 或 2 個孩子。Complete binary tree 除末層外全滿，末層靠左填。講義本頁把最長根葉路徑的節點數稱 depth。",
+    ["二元樹與深度","Binary tree;Depth",
+      "二元樹的每個節點最多有兩個子節點。新版投影片把最長根葉路徑的節點數稱 depth。",
       "路徑 A → B → C 有 3 個節點、2 條邊。若歷屆題寫 height in edges，就寫 2。遇到未指定的題目可交代自己的計數方式。",
-      "A complete binary tree fills the last level from left to right. 圖形題應明寫高度是按節點還是按邊數。"],
+      "A binary tree has at most two children per node. 圖形題應明寫高度是按節點還是按邊數。"],
     ["從樹圖辨認子樹","Tree;Root;Leaf",
       "看圖時先定位根，再沿一個節點往下畫出所有後代，這會得到以它為根的子樹。是否為葉節點由它有沒有孩子決定。",
       "若同一層有 A 的孩子 B 和 C，另一支上的 D 即使與 B 同高，也不能因此判定是 B 的兄弟。",
@@ -229,12 +232,139 @@
       "若 R4=0x1A，而 M[0x1A]=0x37，指令把 R4 指向的內容載入 R5，結果 R5=0x37，R4 保持 0x1A。",
       "Register indirect loads from memory at the address held in the source register, for example R5 = M[R4]."],
     ["圖作為延伸","Graph;Tree",
-      "最後一頁帶到圖。一般圖可有環，也可不連通。樹是節點與邊所形成的特殊結構，無向樹同時連通且無環。",
+      "這頁是延伸教材。一般圖可有環，也可不連通。樹是節點與邊所形成的特殊結構，無向樹同時連通且無環。",
       "三點 A、B、C 若彼此圍成三角形，就是有環的圖。移除其中一條邊後仍連通，變成一棵樹。圖的走訪可回 Chapter 5。",
       "A graph is made of vertices and edges. An undirected tree is a connected graph with no cycles."]
   ];
 
+  const newRows = {
+    11: ["從組織圖辨認樹", "Tree;Parent;Child",
+      "公司職務從總裁往下分成業務、財務和服務三支。每一條線只連直接負責的上層與下層。",
+      "總裁是根。財務副總裁沒有畫出下屬，所以在這張圖裡也是葉節點。",
+      "根判斷是否沒有父節點。葉判斷是否沒有子節點。"],
+    13: ["用 R、X、Y、Z 辨認子樹", "Tree;Subtree;Root;Depth",
+      "子樹包含指定節點和它底下的所有後代。節點所在的層數可用從根到它的邊數計算。",
+      "圖中 X 在第 2 層。以 X 為根的子樹包含 X、Y、Z。Y 與 Z 的父節點都是 X。",
+      "要寫「以哪個節點為根」。第 0 層是整棵樹的根。"],
+    47: ["樹的走訪要決定什麼", "Tree;Traversal;Root",
+      "樹的走訪由根出發，依規則處理每個節點一次。廣度優先先處理層，深度優先依各子樹的結構追下去。",
+      "根 A 有 B、C，B 有 D。層序是 A、B、C、D，前序先走完 B 的子樹，得到 A、B、D、C。",
+      "寫出順序前先辨明題目要層序、前序、中序或後序。"],
+    48: ["同一層走完才往下一層", "Traversal;Breadth-first traversal;Queue",
+      "廣度優先按根到節點的距離排序。同一層按圖中的左到右讀。",
+      "圖裡先輸出 7。再輸出第二層 6、10，然後是 4、8、13，最後才輪到 3 和 5。",
+      "輸出 7、6、10、4、8、13、3、5。"],
+    49: ["用 FIFO 佇列寫出樹的 BFS", "Breadth-first traversal;Queue;Traversal",
+      "每次取出最早入列的節點，輸出它並把孩子由左到右放到隊尾。",
+      "以 [7] 開始。取出 7 加入 6 和 10。取出 6 再加入 4，此時佇列是 [10,4]，所以 10 先輸出。",
+      "佇列放的是還沒處理的節點。每輪取隊首、輸出、加孩子。"],
+    50: ["逐列追蹤廣度優先佇列", "Breadth-first traversal;Queue;Traversal",
+      "表格列出每次取出誰和更新後的佇列。隊首在左邊。",
+      "第 1 步取出 α 後加入 ε、δ。第 2 步取出 ε，把 ι、β 接到右側，剩下 δ、ι、β。δ 仍排在孩子前。",
+      "每一列都從上一列的隊首開始。空佇列代表走訪結束。"],
+    51: ["用 V、L、R 記深度優先順序", "Traversal;Preorder;Inorder;Postorder",
+      "V 是處理目前節點，L 是完整走訪左子樹，R 是完整走訪右子樹。投影片列出的三種常用走法由 V 的位置區分。",
+      "根 7，左 6，右 10。VLR 是 7、6、10，LVR 是 6、7、10，LRV 是 6、10、7。",
+      "投影片標成 8 種但列出 6 種。若限定 V、L、R 各做一次，排列數為 3!=6。"],
+    52: ["前序從根開始", "Preorder;Tree;Traversal",
+      "前序先造訪目前節點，再遞迴走左子樹和右子樹。",
+      "根 7 第一個輸出。以 6 為根的一支完整得到 6、4、3、5，才去處理 10 的一支。",
+      "VLR 的範例輸出 7、6、4、3、5、10、8、13。"],
+    53: ["堆疊版前序為什麼先推右邊", "Preorder;Stack;LIFO",
+      "用 LIFO 堆疊模擬前序。要讓左孩子先拿出來，須先推右孩子再推左孩子。",
+      "取出 A 後，依序 push(C)、push(B)。B 位於頂端，下一輪從 B 開始。",
+      "先 pop 並輸出，再由右到左 push 孩子。"],
+    54: ["逐列追蹤前序堆疊", "Preorder;Stack;LIFO",
+      "這張表把棧頂寫在右側。只要左支還有節點在上方，右支的節點就繼續等待。",
+      "α 先出，依序推 δ、ε。拿 ε 後，依序推 β、ι。下一步取 ι，早於右支的 δ。",
+      "列出每輪的棧頂和輸出。別把表格右端的棧頂當成佇列尾端。"],
+    55: ["多子樹的前序", "Preorder;Tree;Subtree",
+      "多子樹的前序仍從根開始，再把從左到右的每棵子樹走完。",
+      "先輸出 M，接 A、J。然後才進 Y 的子樹，最後輸出右端的 E。",
+      "本圖前序是 M、A、J、Y、R、H、P、Q、T、E。"],
+    56: ["節點地址如何表示前序", "Preorder;Tree;Index",
+      "以點分隔的子序號表示路徑，先輸出較短的共同前綴，再按每層孩子順序遞迴。",
+      "Y 的地址是 2，H 的是 2.2，P 的是 2.2.1。先訪 Y，再走其第一個孩子 R，接著才造訪 H 和 P。",
+      "用子序號逐層比較。地址不是小數。"],
+    57: ["中序何時輸出目前節點", "Inorder;Tree;Traversal",
+      "中序先走完左子樹，再處理根，最後走右子樹。對二元搜尋樹使用這個順序會得到遞增鍵值。",
+      "先走 7 的左支，輸出 3、4、5、6。接著輸出 7，最後走右支得到 8、10、13。",
+      "LVR 的結果是 3、4、5、6、7、8、10、13。"],
+    58: ["照投影片規則走多子樹中序", "Inorder;Tree;Subtree",
+      "投影片對有多個孩子的節點給定一種中序規則。先完成第一棵子樹、處理根，再依序完成剩下的子樹。",
+      "A 有 B、C、D，三者都是葉時，依這條規則走得到 B、A、C、D。若只有一個孩子也要按題目給的規則。",
+      "多子樹先確認題目約定。二元樹則依左、根、右。"],
+    59: ["找出多子樹中序表的根", "Inorder;Tree;Subtree",
+      "第一棵子樹走完就訪根。後面每棵子樹各自使用相同規則。",
+      "先得到 J、A，接 M。Y 子樹輸出 R、Y、P、H、Q、T。最後接 E。",
+      "本圖輸出 J、A、M、R、Y、P、H、Q、T、E。"],
+    60: ["後序將根留到最後", "Postorder;Tree;Traversal",
+      "先走完所有孩子，最後處理自己。這適合父節點需要使用子節點的結果時。",
+      "左支輸出 3、5、4、6，右支輸出 8、13、10。最後才輸出根 7。",
+      "LRV 的範例結果為 3、5、4、6、8、13、10、7。"],
+    61: ["多子樹後序逐支完成", "Postorder;Tree;Subtree",
+      "每棵子樹各自走完才換下一棵。等 T₁ 到 Tₙ 都完成，再輸出根。",
+      "根 A 有 B、C、D，且 C 另有 E。後序得到 B、E、C、D、A。E 的結果可在處理 C 時使用。",
+      "父節點必定出現在全部後代之後。"],
+    62: ["同一張樹圖的後序", "Postorder;Tree;Subtree",
+      "後序在父節點之前處理它所有的子樹。把大圖先拆成 A、Y、E 三支再合起來。",
+      "A 支是 J、A。Y 支是 R、P、Q、T、H、Y。E 是葉，最後接整棵樹的根 M。",
+      "本圖輸出 J、A、R、P、Q、T、H、Y、E、M。"],
+    63: ["運算式樹的運算子與運算元", "Expression tree;Tree;Operator;Operand",
+      "運算子是內部節點，運算元是葉。二元運算子左右孩子的位置決定了它的左、右運算元。",
+      "把 (a+b)*c 拆成左部分 a+b 和右部分 c。建好加法子樹，再把它和 c 接到乘法根。",
+      "畫減法或除法時保留左右，兩邊掉換會改變值。"],
+    64: ["拆解含次方與除法的樹", "Expression tree;Operator;Operand",
+      "找最後才做的運算，整棵樹的根是加法。左支是次方，右支是除法。",
+      "左邊的 ^ 以 (x+y) 當底數、2 當指數。右邊的 / 以 x−3 為分子、y+2 為分母。",
+      "將運算式解讀為 (x+y)^2 + (x−3)/(y+2)。"],
+    65: ["中序加括號得到中綴", "Inorder;Infix;Expression tree",
+      "在兩個運算元之間寫運算子。對每個子式保留括號，可以重建原來的運算式樹。",
+      "對根為 ×、左支為 a+b、右支為 c 的樹，結果是 ((a+b)×c)。括號保住加法子樹的結構。",
+      "中序走訪遇運算子就組成 (左式 運算子 右式)。"],
+    66: ["先寫運算子得到前綴", "Preorder;Prefix;Expression tree",
+      "前綴直接用前序列出節點。每個二元運算子緊接兩段運算式，所以固定元數時可依結構還原。",
+      "(a+b)*c 用前序得到 * + a b c。乘法的第一個運算元是整段 + a b。",
+      "前綴是「運算子、左式、右式」。"],
+    67: ["由右到左計算前綴", "Prefix;Stack;Operand",
+      "從尾端掃向開頭。遇數字放入堆疊，遇二元運算子時先取左運算元，再取右運算元，算完放回。",
+      "前綴 − 8 3。先推 3，再推 8。遇到減號，先 pop 得 8，再得 3，算 8−3=5。",
+      "非交換運算務必保留運算元順序。掃描完應只剩一個結果。"],
+    68: ["手算前綴到結果 3", "Prefix;Stack;Expression tree",
+      "投影片的式子可拆成兩個除法相加。先算內部的 + 與 −，再除，最後相加。",
+      "左支是 (2+2)/2=2，右支是 (3−2)/(1+0)=1。做最外層加法得 3。",
+      "先化成兩個可讀子式，或寫出每次把運算子與兩個值替換為何值。"],
+    69: ["先寫兩邊子式得到後綴", "Postorder;Postfix;Expression tree",
+      "後綴的每個運算子放在它的兩個已展開運算元後。從樹輸出時就是後序。",
+      "(a+b)*c 先輸出左支 a b +，接右支 c，再輸出乘法。得到 a b + c *。",
+      "後綴是「左式、右式、運算子」。"],
+    70: ["從左往右用堆疊算後綴", "Postfix;Stack;Operand",
+      "遇到數字就推入堆疊。遇運算子先取右值、再取左值，依左運算子右算完推回。",
+      "算 8 3 − 時棧頂是 3，第二個拿的是 8，因此算出 5。若反過來會得到 −5。",
+      "口訣是先 pop 右運算元。對括號、除法和減法尤其重要。"],
+    71: ["用兩次除法驗算後綴", "Postfix;Stack;Expression tree",
+      "用左右兩段分別算完，再對最外層的 + 操作。用堆疊寫時，上一段的結果會待在底部。",
+      "2 2 + 2 / 算出 2。3 2 − 1 0 + / 算出 1。最後的 + 拿兩個結果，得到 3。",
+      "同一棵樹的前綴與後綴求值應一致。"],
+  };
+  const rows = Object.fromEntries(previousRows.map((row, index) => [abstractionPageFromLegacy(index + 1), row]));
+  Object.assign(rows, newRows);
+
   const glossary = {
+    "Parent": ["父節點","直接連到指定節點的上一層節點。"],
+    "Child": ["子節點","由指定節點直接連到的下一層節點。"],
+    "Subtree": ["子樹","以某節點為根，包含它的全部後代。"],
+    "Traversal": ["走訪","按特定規則各處理一次資料結構的節點。"],
+    "Breadth-first traversal": ["廣度優先走訪","由根分層，先訪完一層再到下一層。"],
+    "Preorder": ["前序","先訪根，再走左子樹與右子樹。"],
+    "Inorder": ["中序","二元樹中先走左子樹，訪根後走右子樹。"],
+    "Postorder": ["後序","走完左、右子樹後才訪根。"],
+    "Expression tree": ["運算式樹","以內部節點表示運算子、葉表示運算元的有序樹。"],
+    "Operator": ["運算子","表示一種計算操作，例如加法或除法。"],
+    "Operand": ["運算元","運算所使用的值，或能求得一個值的子式。"],
+    "Infix": ["中綴表示法","二元運算子放在兩個運算元之間。"],
+    "Prefix": ["前綴表示法","二元運算子寫在兩個運算元之前。"],
+    "Postfix": ["後綴表示法","二元運算子寫在兩個運算元之後。"],
     "Abstraction": ["抽象","透過明確的對外行為描述資料，隱藏內部細節。"],
     "Data structure": ["資料結構","組織資料及其關係的方式。"],
     "Array": ["陣列","以索引定位的一組同型別元素。"],
@@ -255,7 +385,7 @@
     "Leaf": ["葉節點","沒有子節點的節點。"],
     "Binary tree": ["二元樹","每個節點的左孩子和右孩子各至多一個。"],
     "Complete binary tree": ["完全二元樹","除最後一層外都填滿，最後一層由左向右連續填。"],
-    "Depth": ["深度","一般節點深度可用它至根的邊數表示。p.12 的 depth 特指整棵樹最長根葉路徑的節點數。"],
+    "Depth": ["深度","一般節點深度可用它至根的邊數表示。p.14 的 depth 特指整棵樹最長根葉路徑的節點數。"],
     "Pointer": ["指標","保存地址或參考，供程式定位資料。"],
     "Row-major": ["列優先","從第一列開始，一次儲存一整列。"],
     "Column-major": ["欄優先","從第一欄開始，一次儲存一整欄。"],
@@ -280,9 +410,9 @@
     structure:"資料結構辨認", "stack-adt":"堆疊介面", "circular-queue":"環形佇列",
     "array-storage":"陣列位址", "aggregate-layout":"結構欄位", "linked-edit":"鏈結串列",
     "tree-storage":"二元樹布局", "bst-operations":"搜尋樹", "heap-lab":"堆積",
-    "adt-contract":"資料抽象與封裝", "address-modes":"機器定址", "graph-term":"樹與圖"
+    "adt-contract":"資料抽象與封裝", "address-modes":"機器定址", "graph-term":"樹與圖", "tree-traversal":"樹的走訪", "expression-notation":"運算式表示法"
   };
-  const activityLinks = {
+  const legacyActivityLinks = {
     5:["stack-adt","circular-queue"],9:["stack-adt"],10:["circular-queue"],
     14:["adt-contract","address-modes"],16:["array-storage"],17:["array-storage"],18:["array-storage"],
     19:["aggregate-layout"],20:["aggregate-layout"],21:["linked-edit"],23:["linked-edit"],24:["linked-edit"],25:["linked-edit"],
@@ -292,6 +422,10 @@
     43:["bst-operations"],44:["bst-operations"],45:["heap-lab"],46:["heap-lab"],47:["heap-lab"],
     48:["aggregate-layout"],49:["adt-contract","stack-adt"],50:["adt-contract"],51:["stack-adt"],52:["address-modes"],53:["address-modes"],54:["address-modes"]
   };
+  const activityLinks = Object.fromEntries(Object.entries(legacyActivityLinks).map(([page, links]) =>
+    [abstractionPageFromLegacy(Number(page)), links]));
+  for (const page of [47,48,49,50,51,52,53,54,57,60]) activityLinks[page] = ["tree-traversal"];
+
   const quiz = [
     [4,"structure","Which structure fits a folder hierarchy?","Tree","Array","Queue","Accumulator","資料夾的包含關係形成父子階層。","陣列按索引存取，沒有內建階層。","佇列處理先後到達的項目。","累計變數只保留合計。"],
     [6,"structure","In C, what is the last valid element of int a[4][5]?","a[3][4]","a[4][5]","a[0][4]","a[4][3]","索引 0 起算，列 0–3、欄 0–4。","兩個索引都超出範圍。","這是第一列的最後一格。","第 4 列索引已越界。"],
@@ -330,17 +464,36 @@
     [55,"graph-term","Which property characterizes a finite undirected tree?","Connected with no cycles","Every vertex has two neighbors","Every pair of vertices is adjacent","It has at least one cycle","無向樹連通且無環。","葉節點通常只有一個鄰居。","完全圖一般有環。","有環會違反樹的定義。"]
   ];
   const findUnit = page => units.find(unit => unit.start <= page && unit.end >= page).id;
-  const slides = rows.map(([title,terms,summary,example,exam],i) => ({page:i+1,unit:findUnit(i+1),title,terms:terms.split(";"),paragraphs:[summary,example],exam}));
+  const slides = Object.entries(rows).map(([key, [title, terms, summary, example, exam]]) => {
+    const page = Number(key);
+    return { page, unit: findUnit(page), title, terms: terms.split(";"), paragraphs: [summary, example], exam,
+      supplemental: page > 78 };
+  });
   const orders = [[1,0,3,2],[2,3,0,1],[3,1,2,0],[0,2,1,3]];
-  const practice = quiz.map(([page,concept,prompt,...tail],i) => ({
+  const legacyPractice = quiz.map(([page, ...question]) => [abstractionPageFromLegacy(page), ...question]);
+  const traversalPractice = [
+    [11,"tree-traversal","Which position is at the root of the chart?","President","Vice-President of Sales","Regional Sales Manager","Regional Service Manager","圖頂端的總裁沒有父節點。","業務副總裁的上層是總裁。","區域經理是更下層的子節點。","區域經理是更下層的子節點。"],
+    [13,"tree-traversal","Which nodes are in the subtree rooted at X?","X, Y, Z","R, S, X","Y, Z only","T, U, V, W","子樹包含 X 與它的全部後代。","R 和 S 是 X 的祖先。","需要包含子樹的根 X。","這些節點在另一支。"],
+    [48,"tree-traversal","A has children B and C, and B has child D. Which order is breadth-first?","A, B, C, D","A, B, D, C","D, B, C, A","B, A, D, C","同一層的 B、C 先於下一層的 D。","這是前序。","這是後序。","廣度優先從根 A 開始。"],
+    [49,"tree-traversal","The BFS queue is [B,C]. B has children D and E. What is the queue after visiting B?","[C,D,E]","[D,E,C]","[B,C,D,E]","[E,D,C]","取出 B 後將 D、E 接到隊尾。","C 較早入列，排在孩子前。","造訪 B 前會取出它。","孩子依左到右入列。"],
+    [51,"tree-traversal","Which order denotes postorder in a binary tree?","LRV","VLR","LVR","RVL","在左右子樹之後訪根。","這是前序。","這是中序。","這是右、根、左。"],
+    [53,"tree-traversal","For an iterative preorder, which child is pushed onto the stack first?","The right child","The left child","Both in any order","Neither child","右先入棧，左後入棧先取出。","左先推會被右蓋住。","順序影響 LIFO 取出順序。","孩子都要加入待處理集合。"],
+    [57,"tree-traversal","Which traversal produces sorted keys in a binary search tree?","Inorder","Preorder","Postorder","Breadth-first","BST 的左側小於根而右側大於根，按中序輸出可保持遞增。","前序第一個是根。","後序的根在最後。","同一層的值不一定在全樹中相鄰。"],
+    [60,"tree-traversal","In postorder, when is the root visited?","After both subtrees","Before both subtrees","Between left and right","After the left and before the right","後序的順序是左、右、根。","這是前序。","這是中序。","右側也要在根之前。"],
+    [63,"expression-notation","What do the leaves represent in an expression tree?","Operands","Operators","Every intermediate result","Precedence numbers","葉不執行運算，表示參與運算的值。","二元運算子會有兩個子節點。","運算結果可於內部節點求值。","樹的結構已安排分組。"],
+    [66,"expression-notation","What is the prefix form of (a+b)*c?","* + a b c","a b + c *","* a + b c","+ a b * c","先輸出乘法根，再輸出左支 + a b 和右支 c。","這是後綴。","這表示 a*(b+c)。","末端的乘法缺少一個運算元。"],
+    [69,"expression-notation","What is the postfix form of a*(b-c)?","a b c - *","a b * c -","* a - b c","a b c * -","先輸出 a、b c -，最後輸出乘號。","這表示 a*b-c。","這是前綴。","這表示 a-b*c。"],
+    [70,"expression-notation","With real-number division, what is the value of 9 4 2 - /?","4.5","-4.5","2","7","先算 4−2，再算 9/2=4.5（實數除法）。","減法的左值是 4、右值是 2。","2 是中間結果。","最後一項是除法。"]
+  ];
+  const practice = [...legacyPractice, ...traversalPractice].map(([page,concept,prompt,...tail],i) => ({
     id:"practice-"+(i+1),unit:findUnit(page),page,level:"判讀",concept,prompt,
     options:orders[i%4].map(index=>({label:tail[index],explanation:tail[4+index],correct:index===0}))
   }));
   const terms = new Map(Object.entries(glossary).map(([english,[chinese,explanation]]) => [english,{english,chinese,explanation}]));
   StudySite.registerCourse({
     id,label:"Chapter 7",title:"資料抽象",english:"Data Abstraction",
-    lead:"用陣列與指標實作同樣的資料操作，追蹤環形佇列、二元搜尋樹、堆積和機器定址。",
-    availableNote:"以許為元老師的 55 頁課堂投影片為底本。原投影片標為 Chapter 8，站內依課程編排列為 Chapter 7。",
+    lead:"用陣列與指標實作資料操作，再用佇列、堆疊和遞迴走訪樹，讀懂中綴、前綴和後綴運算式。",
+    availableNote:"第 1～78 頁依原投影片 PDF 順序編號，部分投影片右下角的原印頁碼與網站頁碼不同。第 79～82 頁為延伸教材。",
     examSource:"考古題依章節篩選。二維陣列攤平和搜尋樹都有可對照的歷屆原題。",
     questionLanguage:"en",examMinutes:35,originalPdf:true,units,slides,terms,concepts,activityLinks,practice,exam:[],
     figurePages:new Set(slides.map(slide=>slide.page))
@@ -429,10 +582,13 @@
   };
   StudySite.registerCourseStudy?.(id,{
     terms:Object.fromEntries(Object.entries(glossary).map(([word,[,explanation]])=>[word,{explanation}])),
-    lessons:Object.fromEntries(rows.map(([, ,summary,example],i)=>{
-      const extra=expansions[i+1];
-      if (extra?.table) extra.table.caption=extra.title;
-      return [i+1,{summary,sections:[{title:"跟著例子推一遍",paragraphs:[example]},...(extra?[extra]:[])],check:checks[i]}];
+    lessons:Object.fromEntries(slides.map(({ page }) => {
+      const [,,summary,example,exam] = rows[page];
+      const legacy = previousRows.findIndex((_, index) => abstractionPageFromLegacy(index + 1) === page);
+      const extra = expansions[legacy + 1];
+      if (extra?.table) extra.table.caption = extra.title;
+      return [page, { summary, sections:[{title:"跟著例子推一遍",paragraphs:[example]}, ...(extra ? [extra] : [])],
+        check: legacy >= 0 ? checks[legacy] : exam }];
     }))
   });
 })();
